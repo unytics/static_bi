@@ -24,9 +24,10 @@
 
     2/ The query runs everyday with a scheduled query.
 
-    3/ You can reproduce this page by simply copy-pasting the following elements in a html page:
+    3/ You can reproduce this page by simply copy-pasting the following elements in a html page and opening it in a browser:
 
     ``` html
+
     <source-table
         name="release_notes"
         url="https://storage.googleapis.com/public.unytics.io/gcp_release_notes/gcp_release_notes_000000000000.parquet">
@@ -67,7 +68,14 @@
 </source-table>
 
 
+**Google Cloud Product Releases**
+
+> - We see that the number of release by months is increasing.
+> - When we filter on `FEATURE` release type (by clicking on `FEATURE` bar in bar chart) we see that most features are released for BigQuery
+
+
 <bar-chart-grid
+    title="Number of Google Cloud Product Releases over time"
     table="release_notes"
     measure="count(*)"
     by="release_note_type, product_name"

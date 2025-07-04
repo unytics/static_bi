@@ -1,4 +1,4 @@
-import marked from 'https://cdn.jsdelivr.net/npm/marked/marked.min.js/+esm';
+// import marked from 'https://cdn.jsdelivr.net/npm/marked/marked.min.js/+esm';
 import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js/+esm';
 
 
@@ -25,7 +25,8 @@ function humanize(value) {
 }
 
 function markdown2html(markdown_content) {
-  return DOMPurify.sanitize(marked.parse(markdown_content));
+  return markdown_content;
+  // return DOMPurify.sanitize(marked.parse(markdown_content));
 }
 
 function filter2string(filter) {
