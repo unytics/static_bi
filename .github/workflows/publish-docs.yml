@@ -1,0 +1,43 @@
+# Publishes the documentation site (mkdocs, config in docs/mkdocs.yml) to GitHub Pages,
+# served at https://unytics.io/bi-components/.
+#
+# Same mechanism as the manual `mkdocs gh-deploy` used before: the built site is committed
+# on top of the gh-pages branch, whose history is kept.
+name: Publish documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'docs/**'
+      - 'src/**'
+      - '.github/workflows/publish-docs.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push to the gh-pages branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install mkdocs
+        run: pip install 'mkdocs>=1.6,<2' mkdocs-material
+
+      - name: Build and publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages:gh-pages   # publish on top of the current site
+          cd docs
+          mkdocs gh-deploy --strict --message "Deployed {sha} with MkDocs version {version}"
