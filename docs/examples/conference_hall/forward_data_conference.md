@@ -1,6 +1,6 @@
 # <strong><simple-value table="proposals" value="conference_name"></simple-value></strong> Conference Proposals
 
-[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/conference_hall/forward_data_conference.md)
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference_hall/forward_data_conference.md)
 
 
 <style>

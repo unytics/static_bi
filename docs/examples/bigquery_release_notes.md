@@ -1,6 +1,6 @@
 # BigQuery Release Notes
 
-[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/bigquery_release_notes.md)
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/bigquery_release_notes.md)
 
 
 <source-table

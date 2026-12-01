@@ -1,4 +1,4 @@
-// Dashboards as an LLM would generate them: plain HTML made of static_bi components in semantic
+// Dashboards as an LLM would generate them: plain HTML made of BI Components in semantic
 // mode (no `table` attribute, only names from the measures dictionary), plus optional custom scripts
 // that talk to `window.dashboard` exactly like the components do.
 
@@ -14,7 +14,7 @@ export const PRESETS = [
   {
     id: 'sales',
     title: '1 · Sales Management',
-    description: 'static_bi components in semantic mode: score cards compared with last year (a single batched request), monthly series, regions by channel, multi-measure table.',
+    description: 'BI Components in semantic mode: score cards compared with last year (a single batched request), monthly series, regions by channel, multi-measure table.',
     body: `
       <h1>Sales management</h1>
       <p class="lead">Click a region or a table row to filter (Ctrl / Cmd + click to select several).</p>
@@ -45,7 +45,7 @@ export const PRESETS = [
   {
     id: 'mixed',
     title: '2 · Mixed Dashboard + Custom ECharts',
-    description: 'static_bi components next to hand-written ECharts charts (scatter, radar) that call window.dashboard.query(...) directly and share the theme and the filters.',
+    description: 'BI Components next to hand-written ECharts charts (scatter, radar) that call window.dashboard.query(...) directly and share the theme and the filters.',
     body: `
       <h1>Network performance</h1>
       <p class="lead">The scatter plot and the radar are custom ECharts charts: same <code>window.dashboard</code> API, same <code>"app"</code> theme.</p>
@@ -87,7 +87,7 @@ export const PRESETS = [
         }
 
         async function renderScatter() {
-          // Like static_bi charts: keep every store visible, highlight the selected ones
+          // Like BI Components charts: keep every store visible, highlight the selected ones
           const { store_code: selection, ...filters } = dashboard.filters.getAll();
           const { rows } = await dashboard.query({
             metrics: ['revenue', 'margin_rate', 'sales_count'],
@@ -224,10 +224,10 @@ export const PRESETS = [
             cell.textContent = text;
             cell.dataset.outcome = outcome;
             if (outcome === 'blocked') {
-              cell.style.color = 'var(--sbi-success)';
+              cell.style.color = 'var(--bic-success)';
             }
             for (const c of row.cells) {
-              c.style.cssText += '; padding: .4em .5em; border-top: 1px solid var(--sbi-border); vertical-align: top';
+              c.style.cssText += '; padding: .4em .5em; border-top: 1px solid var(--bic-border); vertical-align: top';
             }
           }
           table.dataset.done = 'true';

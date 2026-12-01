@@ -1,0 +1,10 @@
+# Deployed by ../deploy-streamlit.yml, after the Cloud Run service.
+# STREAMLIT_ORIGIN (the Cloud Run URL) is given at deploy time: wrangler deploy --var STREAMLIT_ORIGIN:<url>
+name = "bi-components-router"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = false
+routes = [
+  { pattern = "unytics.io/static_bi*", zone_name = "unytics.io" },
+  { pattern = "unytics.io/bi-components/docs/examples/streamlit*", zone_name = "unytics.io" },
+]

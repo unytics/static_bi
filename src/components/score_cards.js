@@ -20,7 +20,7 @@ class SimpleValue extends ChartElement {
   }
 
   get css() {
-    return ':host { display: inline-block; } .sbi-body { min-height: 1.2em; min-width: 2em; }';
+    return ':host { display: inline-block; } .bic-body { min-height: 1.2em; min-width: 2em; }';
   }
 
   // A value is a single row: the first one when the query returns several rows.
@@ -50,8 +50,8 @@ class ScoreCard extends SimpleValue {
       .title { opacity: .75; }
       .value { font-size: 1.2rem; font-weight: 500; white-space: pre-line; }
       .delta { display: inline-block; margin-top: .2em; padding: .05em .5em; border-radius: 999px; font-size: .8rem; font-weight: 600; }
-      .delta.up { color: var(--sbi-success, #15803d); background: color-mix(in srgb, var(--sbi-success, #15803d) 14%, transparent); }
-      .delta.down { color: var(--sbi-error, #b91c1c); background: color-mix(in srgb, var(--sbi-error, #b91c1c) 14%, transparent); }
+      .delta.up { color: var(--bic-success, #15803d); background: color-mix(in srgb, var(--bic-success, #15803d) 14%, transparent); }
+      .delta.down { color: var(--bic-error, #b91c1c); background: color-mix(in srgb, var(--bic-error, #b91c1c) 14%, transparent); }
     `;
   }
 

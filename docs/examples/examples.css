@@ -1,5 +1,5 @@
 /* Shared look of the examples. Colors use the DaisyUI variable names (--color-base-100, ...):
-   static_bi components and the ECharts "app" theme pick them up automatically. */
+   BI Components and the ECharts "app" theme pick them up automatically. */
 :root {
   --color-base-100: #ffffff;
   --color-base-200: #f3f4f6;

@@ -25,31 +25,31 @@ const FRENCH = (document.documentElement.lang || 'fr').toLowerCase().startsWith(
 export const t = (french, english) => (FRENCH ? french : english);
 
 const BASE_CSS = `
-  :host { display: block; color: var(--sbi-fg, inherit); font: inherit; }
-  .sbi-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
-  .sbi-body { position: relative; min-height: 2.4em; }
-  .sbi-content { transition: opacity .15s; }
-  :host([data-state="loading"]) .sbi-content { opacity: .45; }
-  :host([data-state="empty"]) .sbi-content, :host([data-state="error"]) .sbi-content { visibility: hidden; }
-  .sbi-overlay {
+  :host { display: block; color: var(--bic-fg, inherit); font: inherit; }
+  .bic-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
+  .bic-body { position: relative; min-height: 2.4em; }
+  .bic-content { transition: opacity .15s; }
+  :host([data-state="loading"]) .bic-content { opacity: .45; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content { visibility: hidden; }
+  .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
   }
-  .sbi-overlay[hidden] { display: none; }
-  .sbi-skeleton {
+  .bic-overlay[hidden] { display: none; }
+  .bic-skeleton {
     width: 100%; height: 100%; min-height: 2.4em; border-radius: .4em;
     background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 12%, transparent), transparent)
       color-mix(in srgb, currentColor 6%, transparent);
-    background-size: 200% 100%; animation: sbi-shimmer 1.2s linear infinite;
+    background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
   }
-  .sbi-empty { opacity: .6; }
-  .sbi-error {
-    color: var(--sbi-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
+  .bic-empty { opacity: .6; }
+  .bic-error {
+    color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
     border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
     overflow-wrap: anywhere; white-space: pre-wrap; text-align: left;
   }
-  @keyframes sbi-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) { .sbi-skeleton { animation: none; } }
+  @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
 `;
 
 // `window.dashboard.ready()` is called once, when every component present in the page
@@ -140,15 +140,15 @@ class ChartElement extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `
       <style>${BASE_CSS}${this.css}</style>
-      <div class="sbi-title" hidden></div>
-      <div class="sbi-body">
-        <div class="sbi-content"></div>
-        <div class="sbi-overlay" hidden></div>
+      <div class="bic-title" hidden></div>
+      <div class="bic-body">
+        <div class="bic-content"></div>
+        <div class="bic-overlay" hidden></div>
       </div>
     `;
-    this.titleElement = this.shadowRoot.querySelector('.sbi-title');
-    this.contentElement = this.shadowRoot.querySelector('.sbi-content');
-    this.overlayElement = this.shadowRoot.querySelector('.sbi-overlay');
+    this.titleElement = this.shadowRoot.querySelector('.bic-title');
+    this.contentElement = this.shadowRoot.querySelector('.bic-content');
+    this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
   build_spec() {
@@ -196,9 +196,9 @@ class ChartElement extends HTMLElement {
     const first_load = state === 'loading' && !this.last_result;
     this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
     this.overlayElement.innerHTML = (
-      first_load ? '<div class="sbi-skeleton"></div>' :
-      state === 'empty' ? `<div class="sbi-empty">${t('Aucune donnée', 'No data')}</div>` :
-      state === 'error' ? `<div class="sbi-error" role="alert">${escapeHtml(message)}</div>` :
+      first_load ? '<div class="bic-skeleton"></div>' :
+      state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
       ''
     );
     const title = this.getAttribute('title');
@@ -215,7 +215,10 @@ class ChartElement extends HTMLElement {
     const token = ++this.render_token;
     try {
       const spec = this.build_spec();
-      const spec_json = JSON.stringify(spec);
+      // The answer also depends on the global options the Host may read (a business switch such as
+      // <ui-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
+      const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
+      const spec_json = JSON.stringify([spec, host_options]);
       if (force || spec_json !== this.last_spec_json || !this.last_result) {
         this.set_state('loading');
         const result = await this.get_data(spec);

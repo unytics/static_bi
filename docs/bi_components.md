@@ -1,4 +1,4 @@
-# BI Components
+# Components
 
 ## Bar Chart
 

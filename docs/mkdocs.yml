@@ -1,8 +1,8 @@
-site_name: Static BI
+site_name: BI Components
 site_description: "Create Interactive Dashboards from static files"
-site_url: 'https://unytics.io/static_bi/'
-repo_name: 'unytics/static_bi'
-repo_url: 'https://github.com/unytics/static_bi'
+site_url: 'https://unytics.io/bi-components/'
+repo_name: 'unytics/bi-components'
+repo_url: 'https://github.com/unytics/bi-components'
 edit_uri: 'edit/main'
 copyright: 'Copyright &copy; 2025 Unytics'
 docs_dir: '..'
@@ -22,7 +22,9 @@ nav:
     - Sandboxed Iframe (queries run in the Host):
       - Semantic Playground: docs/examples/02-iframe-semantic-playground/host.html
       - DuckDB-WASM in the Host: docs/examples/03-iframe-duckdb-host-worker/host.html
-  - BI Components: docs/bi_components.md
+    - Python Application:
+      - Streamlit + DuckDB: https://unytics.io/bi-components/docs/examples/streamlit/
+  - Components: docs/bi_components.md
   - Architecture: docs/architecture.md
   - More:
     - Integrations: docs/integrations.md
@@ -30,7 +32,7 @@ nav:
     - Deployment: docs/deployment.md
 theme:
   name: material
-  logo: docs/assets/static_bi_logo_dark.svg
+  logo: docs/assets/bi_components_logo_dark.svg
   favicon: /assets/favicon.ico
   palette:
     primary: cyan
@@ -70,3 +72,4 @@ exclude_docs: |
   /tests/
   /package.json
   /package-lock.json
+  /docs/examples/streamlit/

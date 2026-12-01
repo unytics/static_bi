@@ -115,7 +115,7 @@ export async function open(context, url) {
   return page;
 }
 
-// In-page helpers, available as `window.sbi` in the page and in every frame.
+// In-page helpers, available as `window.bic` in the page and in every frame.
 export const HELPERS = () => {
   const all = (root = document, found = []) => {
     for (const element of root.querySelectorAll('*')) {
@@ -127,14 +127,14 @@ export const HELPERS = () => {
     return found;
   };
   const components = () => all().filter((element) => element.localName.includes('-') && typeof element.render === 'function');
-  window.sbi = {
+  window.bic = {
     components,
     states: () => components().map((element) => `${element.localName}:${element.dataset.state}`),
     settled: () => components().length > 0 && components().every((element) => ['ready', 'empty', 'error'].includes(element.dataset.state)),
     find: (selector, index = 0) => all().filter((element) => element.matches(selector))[index],
     // Pixel position (in the viewport) of a category of a chart
     point(selector, label, index = 0) {
-      const element = window.sbi.find(selector, index);
+      const element = window.bic.find(selector, index);
       const option = element.chart.getOption();
       const horizontal = option.yAxis[0].type === 'category';
       const labels = (horizontal ? option.yAxis : option.xAxis)[0].data;
@@ -144,13 +144,13 @@ export const HELPERS = () => {
       const box = element.contentElement.getBoundingClientRect();
       return { x: box.x + x, y: box.y + y };
     },
-    text: (selector, index = 0) => window.sbi.find(selector, index).shadowRoot.querySelector('.sbi-body').textContent.replace(/\s+/g, ' ').trim(),
+    text: (selector, index = 0) => window.bic.find(selector, index).shadowRoot.querySelector('.bic-body').textContent.replace(/\s+/g, ' ').trim(),
   };
 };
 
 export async function settle(frame, timeout = 60000) {
   await frame.evaluate(HELPERS);
-  await frame.waitForFunction(() => window.sbi.settled(), null, { timeout });
+  await frame.waitForFunction(() => window.bic.settled(), null, { timeout });
   await frame.waitForTimeout(350);  // chart animations
 }
 

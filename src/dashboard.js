@@ -12,19 +12,19 @@ export const DEFAULT_PALETTE = [
 
 const THEME_CSS = `
 :root {
-  --sbi-bg: var(--color-base-100, #ffffff);
-  --sbi-fg: var(--color-base-content, #1f2937);
-  --sbi-border: var(--color-base-300, #e5e7eb);
-  --sbi-primary: var(--color-primary, #00bdd6);
-  --sbi-success: var(--color-success, #15803d);
-  --sbi-error: var(--color-error, #b91c1c);
+  --bic-bg: var(--color-base-100, #ffffff);
+  --bic-fg: var(--color-base-content, #1f2937);
+  --bic-border: var(--color-base-300, #e5e7eb);
+  --bic-primary: var(--color-primary, #00bdd6);
+  --bic-success: var(--color-success, #15803d);
+  --bic-error: var(--color-error, #b91c1c);
 }
 :root[data-theme="dark"] {
-  --sbi-bg: var(--color-base-100, #1d232a);
-  --sbi-fg: var(--color-base-content, #e5e7eb);
-  --sbi-border: var(--color-base-300, #374151);
-  --sbi-success: var(--color-success, #4ade80);
-  --sbi-error: var(--color-error, #f87171);
+  --bic-bg: var(--color-base-100, #1d232a);
+  --bic-fg: var(--color-base-content, #e5e7eb);
+  --bic-border: var(--color-base-300, #374151);
+  --bic-success: var(--color-success, #4ade80);
+  --bic-error: var(--color-error, #f87171);
 }`;
 
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -44,9 +44,9 @@ export function createDashboard(engine, initialState = {}) {
   };
   const listeners = new Set();
 
-  if (doc?.head && !doc.getElementById('sbi-theme')) {
+  if (doc?.head && !doc.getElementById('bic-theme')) {
     const style = doc.createElement('style');
-    style.id = 'sbi-theme';
+    style.id = 'bic-theme';
     style.textContent = THEME_CSS;
     doc.head.prepend(style);
   }

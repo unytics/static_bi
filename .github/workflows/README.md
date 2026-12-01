@@ -1,0 +1,97 @@
+# Workflows
+
+## `deploy-streamlit.yml`: Streamlit example on Cloud Run
+
+Builds the image of [`docs/examples/streamlit`](../../docs/examples/streamlit) (BI Components bundled at build time, tests run during the build) and deploys it to Cloud Run, on every push to `main` that touches `src/` or the example. It can also be started by hand from the Actions tab, on `main`.
+
+It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to two routes of `unytics.io`:
+
+- `/bi-components/docs/examples/streamlit*` is forwarded to the Cloud Run service (WebSockets included);
+- `/static_bi*` redirects permanently to `/bi-components*`, the new name of the project.
+
+GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
+
+### One-time setup
+
+**1. Google Cloud.** Open [Cloud Shell](https://shell.cloud.google.com), set the two variables at the top, and paste the whole block. It is safe to run again: what already exists is kept.
+
+```bash
+(
+  PROJECT_ID=unytics            # Google Cloud project
+  REGION=europe-west1           # Cloud Run and Artifact Registry region
+  GITHUB_REPO=unytics/bi-components
+
+  set -eu
+  # The numeric ID of the repository does not change when the repository is renamed
+  GITHUB_REPO_ID=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPO" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+  gcloud config set project "$PROJECT_ID"
+  PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+  DEPLOYER="bi-components-deployer@$PROJECT_ID.iam.gserviceaccount.com"
+  RUNTIME="bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com"
+  # IAM is eventually consistent: a service account created a few seconds ago may not be visible yet
+  retry() { for attempt in 1 2 3 4 5 6; do "$@" && return 0; echo "Not ready yet, retrying in 10 s ($attempt/6)"; sleep 10; done; return 1; }
+
+  echo "== APIs"
+  gcloud services enable run.googleapis.com artifactregistry.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+
+  echo "== Image repository"
+  gcloud artifacts repositories describe bi-components --location="$REGION" >/dev/null 2>&1 \
+    || gcloud artifacts repositories create bi-components --repository-format=docker --location="$REGION" --description="BI Components examples"
+
+  echo "== Service accounts"
+  gcloud iam service-accounts describe "$RUNTIME" >/dev/null 2>&1 \
+    || gcloud iam service-accounts create bi-components-runtime --display-name="BI Components Streamlit runtime (no role)"
+  gcloud iam service-accounts describe "$DEPLOYER" >/dev/null 2>&1 \
+    || gcloud iam service-accounts create bi-components-deployer --display-name="BI Components GitHub deployer"
+
+  echo "== Deployer permissions"
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$DEPLOYER" --role=roles/run.admin --condition=None --quiet >/dev/null
+  retry gcloud artifacts repositories add-iam-policy-binding bi-components --location="$REGION" --member="serviceAccount:$DEPLOYER" --role=roles/artifactregistry.writer --quiet >/dev/null
+  retry gcloud iam service-accounts add-iam-policy-binding "$RUNTIME" --member="serviceAccount:$DEPLOYER" --role=roles/iam.serviceAccountUser --quiet >/dev/null
+
+  echo "== GitHub Actions identity (main branch of $GITHUB_REPO only)"
+  gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 \
+    || gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
+  MAPPING="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref"
+  CONDITION="assertion.repository_id == '$GITHUB_REPO_ID' && assertion.ref == 'refs/heads/main'"
+  if gcloud iam workload-identity-pools providers describe bi-components --location=global --workload-identity-pool=github >/dev/null 2>&1; then
+    gcloud iam workload-identity-pools providers update-oidc bi-components --location=global --workload-identity-pool=github --attribute-mapping="$MAPPING" --attribute-condition="$CONDITION"
+  else
+    gcloud iam workload-identity-pools providers create-oidc bi-components --location=global --workload-identity-pool=github --display-name="$GITHUB_REPO" \
+      --issuer-uri="https://token.actions.githubusercontent.com" --attribute-mapping="$MAPPING" --attribute-condition="$CONDITION"
+  fi
+  retry gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" --role=roles/iam.workloadIdentityUser --quiet >/dev/null \
+    --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository_id/$GITHUB_REPO_ID"
+
+  echo
+  echo "== Done. GitHub repository variables:"
+  echo "GCP_PROJECT_ID=$PROJECT_ID"
+  echo "GCP_REGION=$REGION"
+  echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/bi-components"
+  echo "GCP_SERVICE_ACCOUNT=$DEPLOYER"
+)
+```
+
+What it creates:
+
+| Resource | Name | Purpose |
+|---|---|---|
+| Artifact Registry repository | `bi-components` | Docker images |
+| Service account | `bi-components-runtime` | Identity of the running app. No role: the app needs no Google Cloud access. |
+| Service account | `bi-components-deployer` | Used by the workflow. Cloud Run Admin on the project, Artifact Registry Writer on the repository, Service Account User on the runtime account. |
+| Workload identity pool / provider | `github` / `bi-components` | Lets GitHub Actions act as the deployer, for this repository and branch `main` only |
+
+**2. GitHub.** Add the four lines printed at the end as repository **variables** (Settings > Secrets and variables > Actions > Variables). None of them is secret.
+
+**3. Cloudflare.** In the Cloudflare dashboard: My Profile > API Tokens > Create Token, template **Edit Cloudflare Workers**, limited to your account and to the `unytics.io` zone. Then in GitHub:
+
+- the token as a repository **secret** named `CLOUDFLARE_API_TOKEN` (Settings > Secrets and variables > Actions > Secrets);
+- your Cloudflare account ID (shown in the dashboard sidebar, on the Workers & Pages overview) as a repository **variable** named `CLOUDFLARE_ACCOUNT_ID`.
+
+**4. Deploy.** Push to `main`, or start the workflow by hand. The Cloud Run service is `bi-components-streamlit`; the Worker is `bi-components-router`.
+
+The `/static_bi` redirect goes live with the first deployment: deploy only once the repository is renamed and the site is published under `/bi-components`.
+
+### If your organisation restricts public services
+
+The service is deployed with `--allow-unauthenticated`. If the organisation policy "Domain restricted sharing" is enforced, that step is refused and an administrator has to allow public access for this project.

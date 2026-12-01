@@ -1,5 +1,9 @@
 
-![logo](docs/assets/static_bi_logo_and_name.svg)
+<p align="center">
+  <img src="docs/assets/bi_components_logo.svg" alt="BI Components logo" width="120">
+</p>
+
+<h1 align="center">BI Components</h1>
 
 
 <p align="center">
@@ -11,9 +15,9 @@
 <br>
 
 
-## Static BI?
+## BI Components?
 
-Static BI is **the easiest way to embed <u>Interactive Dashboards</u> in your website**.
+BI Components is **the easiest way to embed <u>Interactive Dashboards</u> in your website**.
 
 <br>
 
@@ -55,9 +59,9 @@ To follow the evolution of stocks value of some companies over time, create an h
 </line-chart>
 
 
-<script type="module" src="https://unytics.io/static_bi/src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="https://unytics.io/static_bi/src/components/source_tables.js"></script>
-<script type="module" src="https://unytics.io/static_bi/src/components/echarts.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/source_tables.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
 ```
 <br>
 
@@ -79,7 +83,7 @@ The dashboard is interactive! Click on `AMZN` bar in the bar chart to filter the
 
 #### 4. Deploy Anywhere
 
-You can deploy a website with Static BI components anywhere:
+You can deploy a website with BI Components anywhere:
 
 - in your own website, web app
 - in static websites hosting services: github pages, gitlab pages, s3, google cloud storage, netlify, vercel, etc
@@ -129,7 +133,7 @@ window.dashboard.subscribe((change) => render());               // filters, date
 
 Custom scripts (for instance a hand-written ECharts chart) use exactly the same API as the built-in components.
 
-👉 Details: [Architecture](docs/architecture.md) · runnable demos: [`examples/`](docs/examples/README.md)
+👉 Details: [Architecture](docs/architecture.md) · runnable demos: [`examples/`](docs/examples/README.md) · Python: [Streamlit integration](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) (`st.components.v2` + DuckDB)
 
 <br>
 
@@ -163,7 +167,7 @@ npm install && npm run test:e2e
 
 <summary>How it works</summary>
 
-Static BI is Powered by [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview), [ECharts](https://echarts.apache.org/) and [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). No build step: everything is vanilla ES modules.
+BI Components is powered by [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview), [ECharts](https://echarts.apache.org/) and [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). No build step: everything is vanilla ES modules.
 
 1.  **Connector:** a connector script installs `window.dashboard` (DuckDB-WASM in the page, or a `postMessage` bridge to a Host).
 2.  **Data Management (standalone):** `<source-table>` components register their file (Parquet, CSV, JSON) with `window.dashboard.registerSource`; the connector loads it into the in-browser database.
@@ -191,11 +195,11 @@ Static BI is Powered by [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview)
 
 ## Contribute!
 
-Static BI is fully open-source (MIT License). Any contribution is more than welcome 🤗!
+BI Components is fully open-source (MIT License). Any contribution is more than welcome 🤗!
 
-- Add a ⭐ on the [repo](https://github.com/unytics/static_bi) to show your support
+- Add a ⭐ on the [repo](https://github.com/unytics/bi-components) to show your support
 - [Join our Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q) and talk with us
-- [Raise an issue](https://github.com/unytics/static_bi/issues/new/choose)
+- [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose)
 - Open a Pull-Request!
 
 
@@ -219,9 +223,3 @@ Static BI is fully open-source (MIT License). Any contribution is more than welc
 </details>
 
 <br>
-
-<style>
-.md-typeset h1 {
-  font-size: 0px;
-}
-</style>

@@ -228,8 +228,8 @@ test('state: BRIDGE_READY gets STATE_SYNC, FILTER_SET is validated, setState pus
 });
 
 test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
-  const html = buildDashboardDocument({ body: '<score-card measure="revenue"></score-card>', modules: ['@static_bi/src/components/score_cards.js'], theme: 'dark' });
-  assert.match(html, /<script type="module">import "@static_bi\/src\/components\/score_cards\.js";<\/script>/);
+  const html = buildDashboardDocument({ body: '<score-card measure="revenue"></score-card>', modules: ['@bi-components/src/components/score_cards.js'], theme: 'dark' });
+  assert.match(html, /<script type="module">import "@bi-components\/src\/components\/score_cards\.js";<\/script>/);
   assert.match(html, /<head>\n<meta http-equiv="Content-Security-Policy"/);
   assert.match(html, /data-theme="dark"/);
   assert.match(DEFAULT_CSP, /connect-src 'none'/);
@@ -285,15 +285,15 @@ test('libraries inline (default): everything is embedded, the iframe gets no net
   await withFetch(async () => {
     const { modules, importMap, csp } = await bundleModules(ENTRY);
     assert.equal(csp, DEFAULT_CSP);
-    // Each static_bi module is embedded once, under a name; relative imports use those names
-    assert.deepEqual(modules, ['@static_bi/src/components/chart.js']);
-    const chart = decode(importMap.imports['@static_bi/src/components/chart.js']);
+    // Each BI Components module is embedded once, under a name; relative imports use those names
+    assert.deepEqual(modules, ['@bi-components/src/components/chart.js']);
+    const chart = decode(importMap.imports['@bi-components/src/components/chart.js']);
     assert.match(chart, /from 'https:\/\/cdn\.jsdelivr\.net\/npm\/echarts@5\.6\.0\/dist\/echarts\.esm\.min\.js'/);  // resolved by the import map
-    assert.match(chart, /from '@static_bi\/src\/components\/helper\.js'/);
-    assert.equal(decode(importMap.imports['@static_bi/src/components/helper.js']), 'export const helper = 1;');
+    assert.match(chart, /from '@bi-components\/src\/components\/helper\.js'/);
+    assert.equal(decode(importMap.imports['@bi-components/src/components/helper.js']), 'export const helper = 1;');
     // Every library, including what a library imports itself, is a data: URL of the import map
     assert.deepEqual(Object.keys(importMap.imports).sort(), [
-      '@static_bi/src/components/chart.js', '@static_bi/src/components/helper.js',
+      '@bi-components/src/components/chart.js', '@bi-components/src/components/helper.js',
       `${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
     ]);
     assert.ok(Object.values(importMap.imports).every((url) => url.startsWith('data:text/javascript;base64,')));
@@ -451,4 +451,21 @@ test('the number of queries running at the same time is capped', async () => {
   await next;
   assert.deepEqual(sent.map((message) => message.reqId).sort(), ['q1', 'q2', 'q3', 'q4']);
   assert.equal(sent.find((message) => message.reqId === 'q4').error, undefined);
+});
+
+test('answers to the queries of a previous dashboard document are dropped', async () => {
+  const release = [];
+  const { sent, receive } = setup({ resolveQuery: () => new Promise((resolve) => release.push(() => resolve({ rows: [{ old: true }], meta: {} }))) });
+  await receive({ type: 'BRIDGE_READY' });
+  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic() });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await receive({ type: 'BRIDGE_READY' });  // the iframe now holds another dashboard, which will also send "q1"
+  release[0]();
+  await slow;
+  assert.deepEqual(sent.filter((message) => message.type === 'QUERY_RES'), []);
+  const fresh = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic() });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  release[1]();
+  await fresh;
+  assert.equal(sent.filter((message) => message.type === 'QUERY_RES').length, 1);
 });

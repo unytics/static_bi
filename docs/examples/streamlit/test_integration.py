@@ -1,0 +1,263 @@
+"""Tests of the Streamlit integration that need neither a browser nor the network.
+
+    python3 -m unittest docs/examples/streamlit/test_integration.py
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import bundler  # noqa: E402
+from semantic_engine import NAMED_QUERIES, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
+
+ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
+ECHARTS = "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"
+SSF = "https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm"
+# What jsDelivr would answer: ssf imports another file by a root-relative address
+FAKE_CDN = {
+    ECHARTS: 'export const init = () => "echarts"; const text = `see "/not/a/module"`;',
+    SSF: 'import frac from "/npm/frac@1.1.2/+esm";export default frac;',
+    "https://cdn.jsdelivr.net/npm/frac@1.1.2/+esm": 'export default "frac";',
+}
+
+
+def decode(url: str) -> str:
+    return base64.b64decode(url.split(",", 1)[1]).decode()
+
+
+def semantic(**fields) -> dict:
+    return {"mode": "semantic", "metrics": ["revenue"], **fields}
+
+
+class BundlerTest(unittest.TestCase):
+
+    def setUp(self):
+        self.cache = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.fetched: list[str] = []
+
+    def fetch(self, url: str) -> str:
+        self.fetched.append(url)
+        return FAKE_CDN[url]  # KeyError for anything that is not a real file
+
+    def bundle(self) -> dict:
+        return bundler.bundle_dashboard(cache_dir=self.cache, fetch=self.fetch)
+
+    def test_modules_are_read_from_src_and_embedded_once(self):
+        bundle = self.bundle()
+        imports = bundle["importMap"]["imports"]
+        self.assertEqual(bundle["modules"], [f"@bi-components/src/{entry}" for entry in bundler.DASHBOARD_MODULES])
+        for shared in ("@bi-components/src/dashboard.js", "@bi-components/src/components/base_chart.js", "@bi-components/src/query_spec.js"):
+            self.assertIn(shared, imports)
+        # Relative imports are rewritten to the names of the import map: nothing relative is left
+        chart = decode(imports["@bi-components/src/components/echarts.js"])
+        self.assertIn("from '@bi-components/src/components/base_chart.js'", chart)
+        self.assertIn(f"from '{ECHARTS}'", chart)
+        for name, url in imports.items():
+            self.assertTrue(url.startswith("data:text/javascript;base64,"), name)
+            if name.startswith("@bi-components/"):
+                self.assertNotRegex(decode(url), r"""(?:from|import)\s*\(?\s*['"]\.{1,2}/""", name)
+        # The embedded code is the file on disk, not a copy kept somewhere else
+        self.assertEqual(decode(imports["@bi-components/src/format.js"]), (bundler.SRC / "format.js").read_text(encoding="utf-8"))
+
+    def test_libraries_are_inlined_with_their_own_imports_and_cached(self):
+        imports = self.bundle()["importMap"]["imports"]
+        self.assertEqual({name for name in imports if name.startswith("https://")}, set(FAKE_CDN))
+        self.assertIn('from "https://cdn.jsdelivr.net/npm/frac@1.1.2/+esm"', decode(imports[SSF]))
+        self.assertEqual(decode(imports[ECHARTS]), FAKE_CDN[ECHARTS])  # text that only looks like an import is untouched
+        downloads = len(self.fetched)
+        self.bundle()
+        self.assertEqual(len([url for url in self.fetched[downloads:] if url in FAKE_CDN]), 0, "second build reads the cache")
+        self.assertEqual(len(list(self.cache.iterdir())), 3)
+
+    def test_host_component_is_one_inline_module(self):
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch)
+        self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
+        self.assertNotIn("__BUNDLE__", js)
+        self.assertNotIn("__HOST_BRIDGE_URL__", js)
+        host_bridge = decode(js.split('import { HostBridge, buildSrcdoc } from "', 1)[1].split('"', 1)[0])
+        self.assertIn("export class HostBridge", host_bridge)
+        self.assertNotRegex(host_bridge, r"""from\s*['"]\.{1,2}/""")
+        embedded = json.loads(js.split("const BUNDLE = ", 1)[1].split(";\nconst COALESCING_WINDOW_MS", 1)[0])
+        self.assertEqual(embedded, self.bundle())
+        # The rules of the integration, as written in the component
+        self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
+        self.assertIn("allowTableMode: false", js)
+        self.assertIn("COALESCING_WINDOW_MS = 10", js)
+        self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
+        for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
+            self.assertNotIn(legacy, js)
+
+
+class ValidationTest(unittest.TestCase):
+
+    def test_clean_spec(self):
+        spec = validate_spec(semantic(
+            dimensions=["country"], date_granularity="month", date_range=["2026-01-01", "2026-11-30"], filters={"channel": ["Web", "Store"]},
+            period_comparison_method="yoy", sort_by="date", sort_ascending=True, limit=10, params={"exclude_discounts": True},
+        ))
+        self.assertEqual(spec["metrics"], ["revenue"])
+        self.assertEqual(spec["date_range"][0].isoformat(), "2026-01-01")
+        self.assertEqual(spec["params"], {"exclude_discounts": True})
+
+    def test_rejections(self):
+        bad = [
+            None, "select * from orders", [], {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"]},
+            semantic(metrics=["salary"]), semantic(metrics=["sum(revenue)"]), semantic(metrics="revenue"), semantic(metrics=[]),
+            semantic(dimensions=["customer_email"]), semantic(attributes=["anything"]),
+            semantic(filters={"password": "x"}), semantic(filters={"country": {"$ne": None}}), semantic(filters={"country": "x" * 300}),
+            semantic(date_range=["2026-01-01"]), semantic(date_range=["2026-01-01", "2026-11-30' or 1=1"]),
+            semantic(date_granularity="second"), semantic(period_comparison_method="drop"),
+            semantic(sort_by="orders"), semantic(sort_by="date"), semantic(sort_by="revenue; drop table orders"),
+            semantic(limit=0), semantic(limit="5"), semantic(limit=10**9), semantic(limit=True),
+            semantic(params={"exclude_discounts": "yes"}), semantic(params={"is_admin": True}),
+            semantic(row_level_filters={}), semantic(is_admin=True), semantic(sql="select 1"),
+        ]
+        for spec in bad:
+            with self.subTest(spec=spec), self.assertRaises((ValueError, TypeError)):
+                validate_spec(spec)
+
+    def test_sort_on_the_time_column_needs_a_granularity(self):
+        self.assertEqual(validate_spec(semantic(date_granularity="month", sort_by="date"))["sort_by"], "date")
+        self.assertEqual(validate_spec(semantic(dimensions=["country"], sort_by="country"))["sort_by"], "country")
+
+    def test_values_of_a_dimension(self):
+        self.assertEqual(validate_spec({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["metrics"], [])
+
+
+class RowLevelSecurityTest(unittest.TestCase):
+    ALLOWED = {"country": ["France", "Germany", "Spain"]}
+
+    def test_intersection(self):
+        self.assertEqual(restrict_filters(None, self.ALLOWED), {"country": ["France", "Germany", "Spain"]})
+        self.assertEqual(restrict_filters({"channel": "Web"}, self.ALLOWED), {"channel": "Web", "country": ["France", "Germany", "Spain"]})
+        self.assertEqual(restrict_filters({"country": "France"}, self.ALLOWED), {"country": ["France"]})  # a click still narrows
+        self.assertEqual(restrict_filters({"country": ["Spain", "Italy"]}, self.ALLOWED), {"country": ["Spain"]})
+        self.assertEqual(restrict_filters({"country": "Italy"}, {}), {"country": "Italy"})
+
+    def test_fails_closed(self):
+        for empty in ([], None):
+            with self.subTest(allowed=empty), self.assertRaisesRegex(PermissionError, "Access denied"):
+                restrict_filters(None, {"country": empty})
+            with self.subTest(allowed=empty, asked="France"), self.assertRaisesRegex(PermissionError, "Access denied"):
+                restrict_filters({"country": "France"}, {"country": empty})
+        with self.assertRaisesRegex(PermissionError, "Access denied"):
+            restrict_filters({"country": "Italy"}, self.ALLOWED)
+        with self.assertRaisesRegex(PermissionError, "Access denied"):
+            restrict_filters({"country": ["Italy", "Belgium"]}, self.ALLOWED)
+
+
+class EngineTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = SemanticEngine(ORDERS)
+
+    def test_dataset_and_dictionary(self):
+        self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
+        self.assertEqual(self.engine.dictionary, {
+            "metrics": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"],
+            "dimensions": ["country", "channel", "category"],
+            "attributes": [],
+        })
+
+    def test_metrics_and_formats(self):
+        result = self.engine.query(semantic(metrics=list(self.engine.dictionary["metrics"])))
+        row = result["rows"][0]
+        self.assertEqual(row["orders"], 3836)
+        self.assertAlmostEqual(row["revenue"], 1121103.01, places=2)
+        self.assertAlmostEqual(row["avg_order_value"], row["revenue"] / row["orders"])
+        self.assertLess(row["net_revenue"], row["revenue"])
+        self.assertTrue(0 < row["discount_rate"] < 0.1)
+        self.assertEqual(result["meta"]["formats"], {"revenue": "eur", "net_revenue": "eur", "orders": "int", "units": "int", "avg_order_value": "eur", "discount_rate": "pct"})
+        self.assertEqual(result["meta"]["labels"]["avg_order_value"], "Average order value")
+        json.dumps(result)  # everything is JSON friendly
+
+    def test_dimensions_filters_sort_and_limit(self):
+        rows = self.engine.query(semantic(dimensions=["country"], sort_by="revenue"))["rows"]
+        self.assertEqual([row["country"] for row in rows], ["France", "Germany", "Spain", "Italy", "Belgium"])
+        rows = self.engine.query(semantic(dimensions=["country"], filters={"country": ["Italy", "Spain"], "channel": "Web"}, sort_by="country", sort_ascending=True, limit=1))["rows"]
+        self.assertEqual([row["country"] for row in rows], ["Italy"])
+        self.assertEqual(self.engine.query(semantic(filters={"country": "Atlantis"}, dimensions=["country"]))["rows"], [])
+
+    def test_values_are_parameters_never_sql(self):
+        hostile = "x'); drop table orders; --"
+        self.assertEqual(self.engine.query(semantic(dimensions=["country"], filters={"country": hostile}))["rows"], [])
+        self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
+
+    def test_time_series(self):
+        result = self.engine.query(semantic(date_granularity="month", date_range=["2026-09-01", "2026-11-30"]))
+        self.assertEqual([row["date"] for row in result["rows"]], ["2026-09-01", "2026-10-01", "2026-11-01"])
+        self.assertEqual(result["meta"]["time_col"], "date")
+        for granularity, first in (("day", "2026-09-01"), ("week", "2026-08-31"), ("quarter", "2026-07-01"), ("year", "2026-01-01")):
+            rows = self.engine.query(semantic(date_granularity=granularity, date_range=["2026-09-01", "2026-11-30"]))["rows"]
+            self.assertEqual(rows[0]["date"], first, granularity)
+        latest_first = self.engine.query(semantic(date_granularity="month", sort_by="date"))["rows"]
+        self.assertEqual(latest_first[0]["date"], "2026-11-01")
+
+    def test_period_comparisons(self):
+        current = self.engine.query(semantic(date_range=["2026-09-01", "2026-11-30"], period_comparison_method="yoy"))
+        last_year = self.engine.query(semantic(date_range=["2025-09-01", "2025-11-30"]))["rows"][0]["revenue"]
+        row = current["rows"][0]
+        self.assertAlmostEqual(row["revenue_prev"], last_year)
+        self.assertAlmostEqual(row["revenue_variation"], (row["revenue"] - last_year) / last_year)
+        self.assertEqual(current["meta"]["comparisons"], {"revenue": "revenue_prev"})
+        # month over month and previous period, aligned on the buckets of the current period
+        october = self.engine.query(semantic(date_range=["2026-10-01", "2026-10-31"]))["rows"][0]["revenue"]
+        mom = self.engine.query(semantic(date_range=["2026-11-01", "2026-11-30"], period_comparison_method="mom"))["rows"][0]
+        self.assertAlmostEqual(mom["revenue_prev"], october)
+        previous = self.engine.query(semantic(date_range=["2026-11-11", "2026-11-20"]))["rows"][0]["revenue"]
+        prev_period = self.engine.query(semantic(date_range=["2026-11-21", "2026-11-30"], period_comparison_method="prev_period", date_granularity="year"))["rows"][0]
+        self.assertAlmostEqual(prev_period["revenue_prev"], previous)
+        self.assertEqual(prev_period["date"], "2026-01-01")
+        # No data one year before the first months: no comparison value, no division by zero
+        early = self.engine.query(semantic(date_range=["2025-06-01", "2025-06-30"], period_comparison_method="yoy"))["rows"][0]
+        self.assertIsNone(early["revenue_prev"])
+        self.assertIsNone(early["revenue_variation"])
+
+    def test_exclude_discounts_param(self):
+        everything = self.engine.query(semantic(metrics=["orders", "discount_rate"]))["rows"][0]
+        without = self.engine.query(semantic(metrics=["orders", "discount_rate"], params={"exclude_discounts": True}))["rows"][0]
+        self.assertLess(without["orders"], everything["orders"])
+        self.assertEqual(without["discount_rate"], 0)
+
+    def test_values_of_a_dimension(self):
+        rows = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["rows"]
+        self.assertEqual(rows, [{"channel": "Marketplace"}, {"channel": "Store"}, {"channel": "Web"}])
+
+    def test_named_queries_stay_on_the_server(self):
+        self.assertEqual(list(NAMED_QUERIES), ["category_mix"])
+        result = self.engine.query({"named": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}})
+        self.assertEqual({row["category"] for row in result["rows"]}, {"Glasses", "Sunglasses", "Lenses", "Accessories"})
+        self.assertEqual(set(result["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
+        for hostile in ({"named": "users"}, {"named": ["category_mix"]}, {"named": "category_mix", "filters": {"password": "x"}}):
+            with self.subTest(payload=hostile), self.assertRaises(ValueError):
+                self.engine.query(hostile)
+        # The stored definition wins over anything sent next to the name
+        overridden = self.engine.query({"named": "category_mix", "metrics": ["units"], "dimensions": ["country"]})
+        self.assertEqual(set(overridden["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
+
+    def test_row_level_security_in_queries(self):
+        western_europe = {"country": ["France", "Germany", "Spain"]}
+        rows = self.engine.query(semantic(dimensions=["country"]), western_europe)["rows"]
+        self.assertEqual({row["country"] for row in rows}, {"France", "Germany", "Spain"})
+        clicked = self.engine.query(semantic(dimensions=["country"], filters={"country": "Spain"}), western_europe)["rows"]
+        self.assertEqual([row["country"] for row in clicked], ["Spain"])
+        values = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["country"]}, western_europe)["rows"]
+        self.assertEqual(len(values), 3)  # filter controls only list what the user may see
+        for filters, allowed in (({"country": "Italy"}, western_europe), (None, {"country": []}), (None, {"country": None})):
+            with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(PermissionError, "Access denied"):
+                self.engine.query(semantic(filters=filters) if filters else semantic(), allowed)
+        with self.assertRaisesRegex(PermissionError, "Access denied"):
+            self.engine.query({"named": "category_mix"}, {"country": []})
+
+
+if __name__ == "__main__":
+    unittest.main()

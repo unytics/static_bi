@@ -41,10 +41,10 @@ export function registerAppTheme(theme = {}) {
   }
   registeredTheme = signature;
   const dark = theme.mode === 'dark';
-  const text = cssColor('--sbi-fg', dark ? '#e5e7eb' : '#1f2937');
+  const text = cssColor('--bic-fg', dark ? '#e5e7eb' : '#1f2937');
   const muted = echarts.color.modifyAlpha(text, 0.65);
-  const line = cssColor('--sbi-border', dark ? '#374151' : '#e5e7eb');
-  const background = cssColor('--sbi-bg', dark ? '#1d232a' : '#ffffff');
+  const line = cssColor('--bic-border', dark ? '#374151' : '#e5e7eb');
+  const background = cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff');
   const axis = {
     axisLine: { lineStyle: { color: line } },
     axisTick: { lineStyle: { color: line } },
@@ -96,7 +96,7 @@ class Chart extends ChartElement {
   }
 
   get css() {
-    return `.sbi-content { width: 100%; height: ${this.getAttribute('height') || '400px'}; }`;
+    return `.bic-content { width: 100%; height: ${this.getAttribute('height') || '400px'}; }`;
   }
 
   connectedCallback() {

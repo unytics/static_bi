@@ -1,5 +1,5 @@
 {
-  "name": "static_bi",
+  "name": "bi-components",
   "private": true,
   "type": "module",
   "description": "Embed Analytics Everywhere: BI web components (no build step needed, this file is only used to run the tests)",

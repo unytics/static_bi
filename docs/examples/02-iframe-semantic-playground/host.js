@@ -1,5 +1,5 @@
 // Host application of the playground: owns the data, the state and the security rules.
-// The sandboxed iframe only receives HTML + the static_bi modules, and talks through postMessage.
+// The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
 
 import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from '../../../src/connectors/host-bridge.js';
 import * as engine from './mock_semantic_backend.js';
@@ -100,7 +100,7 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// The static_bi modules and the libraries they use (ECharts) are fetched by the Host and inlined:
+// The BI Components modules and the libraries they use (ECharts) are fetched by the Host and inlined:
 // the iframe itself has no network access. Other choices: host.html?libraries=jsdelivr lets the iframe
 // load the libraries from the public CDN, and `libraries: { origin: 'https://cdn.acme.com' }` from yours.
 const libraries = new URLSearchParams(location.search).get('libraries') || 'inline';

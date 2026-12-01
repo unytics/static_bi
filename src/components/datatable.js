@@ -15,15 +15,15 @@ class DataTable extends ChartElement {
 
   get css() {
     return `
-      .sbi-content { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
+      .bic-content { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
       table { width: 100%; border-collapse: collapse; font-size: .9em; }
-      th, td { border-bottom: 1px solid var(--sbi-border, #ddd); padding: .45em .6em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
-      th { position: sticky; top: 0; background: var(--sbi-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap; }
-      th:hover { color: var(--sbi-primary, #00bdd6); }
+      th, td { border-bottom: 1px solid var(--bic-border, #ddd); padding: .45em .6em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+      th { position: sticky; top: 0; background: var(--bic-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap; }
+      th:hover { color: var(--bic-primary, #00bdd6); }
       td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       tbody tr[data-value] { cursor: pointer; }
       tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
-      tbody tr.selected { background: color-mix(in srgb, var(--sbi-primary, #00bdd6) 22%, transparent); }
+      tbody tr.selected { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent); }
     `;
   }
 

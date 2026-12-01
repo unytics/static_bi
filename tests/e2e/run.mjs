@@ -17,13 +17,13 @@ const { browser, context, offline } = session;
 const { server, url } = await startServer();
 console.log(`Serving ${url} (${offline ? 'CDN dependencies served from node_modules' : 'CDN dependencies fetched from jsDelivr'})`);
 
-const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.sbi.text(s, i).replace(/[  ]/g, ' '), [selector, index]);
-const states = (frame) => frame.evaluate(() => window.sbi.states());
+const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i).replace(/[  ]/g, ' '), [selector, index]);
+const states = (frame) => frame.evaluate(() => window.bic.states());
 
 // Clicks on a category of a chart (optionally with Ctrl), inside the page or inside its iframe.
 async function clickChart(page, frame, selector, label, { ctrl = false, index = 0 } = {}) {
-  await frame.evaluate(([s, i]) => window.sbi.find(s, i).scrollIntoView({ block: 'center' }), [selector, index]);
-  const point = await frame.evaluate(([s, l, i]) => window.sbi.point(s, l, i), [selector, label, index]);
+  await frame.evaluate(([s, i]) => window.bic.find(s, i).scrollIntoView({ block: 'center' }), [selector, index]);
+  const point = await frame.evaluate(([s, l, i]) => window.bic.point(s, l, i), [selector, label, index]);
   const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
   if (ctrl) {
     await page.keyboard.down('Control');
@@ -62,8 +62,8 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
   // The clicked chart keeps its 5 bars; the table highlights the selected row
-  assert.equal(await page.evaluate(() => window.sbi.find('bar-chart').chart.getOption().xAxis[0].data.length), 5);
-  assert.equal(await page.evaluate(() => window.sbi.find('data-table').shadowRoot.querySelector('tr.selected td').textContent), 'Germany');
+  assert.equal(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data.length), 5);
+  assert.equal(await page.evaluate(() => window.bic.find('data-table').shadowRoot.querySelector('tr.selected td').textContent), 'Germany');
 
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Spain', { ctrl: true });
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('country')), ['Germany', 'Spain']);
@@ -110,7 +110,7 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   });
   await settle(page);
   const horizontal = await page.evaluate(() => {
-    const option = window.sbi.find('#horizontal-time').chart.getOption();
+    const option = window.bic.find('#horizontal-time').chart.getOption();
     return { x: option.xAxis[0].type, y: option.yAxis[0].type, first: option.series[0].data[0] };
   });
   assert.equal(horizontal.x, 'value');
@@ -142,8 +142,8 @@ await check('v1 markup (docs pages): historical tags, attributes and script urls
   assert.match(await text(page, '#top-query'), /Top Company France/);
   assert.match(await text(page, '#top-value'), /Top Category Glasses/);
   assert.match(await text(page, '#stars'), /Nb Stars 42/);
-  assert.equal(await page.evaluate(() => window.sbi.find('#stacked').chart.getOption().series.length), 5);
-  assert.equal(await page.evaluate(() => window.sbi.find('#horizontal').chart.getOption().yAxis[0].data.length), 3);
+  assert.equal(await page.evaluate(() => window.bic.find('#stacked').chart.getOption().series.length), 5);
+  assert.equal(await page.evaluate(() => window.bic.find('#horizontal').chart.getOption().yAxis[0].data.length), 3);
   assert.equal(await page.locator('#table tbody tr').count(), 10);
   assert.equal(await page.locator('tables-list-chart tbody tr').count(), 4);
 
@@ -228,19 +228,19 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   // Filters fed by the data ask their values again with the new rights
   const valueQueries = () => page.evaluate(() => [...document.querySelectorAll('#console .in summary')].filter((line) => line.textContent.includes('[] by brand')).length);
   assert.equal(await valueQueries(), 2);
-  assert.equal(await frame.evaluate(() => window.sbi.find('ui-filter[dimension="brand"]').dataset.state), 'ready');
+  assert.equal(await frame.evaluate(() => window.bic.find('ui-filter[dimension="brand"]').dataset.state), 'ready');
 
   // <bar-chart-grid> in semantic mode: time_by is a granularity of the query, not a dimension
   await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<bar-chart-grid id="grid" measure="revenue" by="channel" time_by="month"></bar-chart-grid>'));
   await settle(frame);
-  assert.equal(await frame.evaluate(() => window.sbi.find('#grid').shadowRoot.querySelector('line-chart').getAttribute('granularity')), 'month');
+  assert.equal(await frame.evaluate(() => window.bic.find('#grid').shadowRoot.querySelector('line-chart').getAttribute('granularity')), 'month');
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
-  await frame.evaluate(() => window.sbi.find('#grid').remove());
+  await frame.evaluate(() => window.bic.find('#grid').remove());
   await page.selectOption('#profile', 'head_office');
   await frame.waitForFunction(() => window.dashboard.variables.profile === 'head_office');
   await settle(frame);
 
-  // Mixed preset: static_bi components + custom ECharts charts using window.dashboard.query
+  // Mixed preset: BI Components + custom ECharts charts using window.dashboard.query
   await page.selectOption('#preset', 'mixed');
   await iframeLoads(2);
   frame = await dashboardFrame(page);
@@ -278,7 +278,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   attempts = await outcomes();
   assert.match(attempts[4], /^blocked: .*Access denied/);   // Bretagne is outside this profile's region
   await settle(frame);
-  assert.deepEqual(await frame.evaluate(() => window.sbi.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
+  assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
 
   // ALLOW_TABLE_MODE on: plain aggregations pass, the injection is still refused
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });

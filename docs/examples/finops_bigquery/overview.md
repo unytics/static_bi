@@ -1,6 +1,6 @@
 # FinOps BigQuery <unytics-app dataset="nickel/finops" tables="daily_jobs_cost"></unytics-app>
 
-[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/finops_bigquery/overview.md)
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/finops_bigquery/overview.md)
 
 
 <style>

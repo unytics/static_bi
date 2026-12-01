@@ -8,11 +8,11 @@ Every example is a page of this repository: open it, then read its source on Git
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Sales Dashboard](01-duckdb-wasm-standalone/index.html) | Local CSV, score cards, bar / line / pie charts, `<data-table measures="...">`, date and dimension filters, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/static_bi/tree/main/docs/examples/01-duckdb-wasm-standalone) |
-| [Google Cloud Release Notes](gcp_release_notes.md) | A public Parquet file explored with a grid of cross-filtering charts. | [GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/gcp_release_notes.md) |
-| [GitHub Stars](github_stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/github_stars.md) |
-| [Conference-Hall Proposals](conference_hall/forward_data_conference.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/conference_hall/forward_data_conference.md) |
-| [FinOps BigQuery](finops_bigquery/overview.md) | Private data loaded after sign-in. | [GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/finops_bigquery/overview.md) |
+| [Sales Dashboard](01-duckdb-wasm-standalone/index.html) | Local CSV, score cards, bar / line / pie charts, `<data-table measures="...">`, date and dimension filters, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/01-duckdb-wasm-standalone) |
+| [Google Cloud Release Notes](gcp_release_notes.md) | A public Parquet file explored with a grid of cross-filtering charts. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp_release_notes.md) |
+| [GitHub Stars](github_stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github_stars.md) |
+| [Conference-Hall Proposals](conference_hall/forward_data_conference.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference_hall/forward_data_conference.md) |
+| [FinOps BigQuery](finops_bigquery/overview.md) | Private data loaded after sign-in. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/finops_bigquery/overview.md) |
 
 ## Sandboxed iframe: queries run in the Host
 
@@ -20,14 +20,20 @@ The dashboard lives in `<iframe sandbox="allow-scripts">` with no network access
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Semantic Playground](02-iframe-semantic-playground/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/static_bi/tree/main/docs/examples/02-iframe-semantic-playground) |
-| [DuckDB-WASM in the Host](03-iframe-duckdb-host-worker/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/static_bi/tree/main/docs/examples/03-iframe-duckdb-host-worker) |
+| [Semantic Playground](02-iframe-semantic-playground/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/02-iframe-semantic-playground) |
+| [DuckDB-WASM in the Host](03-iframe-duckdb-host-worker/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/03-iframe-duckdb-host-worker) |
 
 Files of the Semantic Playground:
 
 - `host.html`, `host.js`: the Host (controls, `HostBridge`, security rules).
 - `presets.js`: the dashboards given to the iframe.
 - `mock_semantic_backend.js`: JavaScript simulation of a measures engine (`query({ metrics, date_range, dimensions, ... })`) on fake data: 50 optical stores over 24 months.
+
+## Python application: Streamlit
+
+| Example | What it shows | Source |
+|---|---|---|
+| [Streamlit + DuckDB](https://unytics.io/bi-components/docs/examples/streamlit/) | A sandboxed dashboard inside a Streamlit page (`st.components.v2`), answered by a DuckDB semantic engine in the Streamlit server: batched queries, row-level security checked on the server, theme and profile changes without reload. Runs on Cloud Run. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 ## Run them locally
 

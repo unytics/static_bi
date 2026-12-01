@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>static_bi · 03 · Sandboxed iframe + DuckDB-WASM in the Host</title>
+  <title>BI Components · 03 · Sandboxed iframe + DuckDB-WASM in the Host</title>
   <link rel="stylesheet" href="../examples.css">
   <style>
     body { padding: 0; height: 100vh; display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; }
@@ -30,7 +30,7 @@
         it cannot fetch anything. Its components use <code>table="orders"</code> and send <code>QuerySpec</code> objects (never SQL)
         through <code>postMessage</code>. This page compiles them to SQL and runs them in its own DuckDB-WASM worker.
       </p>
-      <p class="hint"><a href="https://github.com/unytics/static_bi/tree/main/docs/examples/03-iframe-duckdb-host-worker">Source on GitHub</a> · <a href="../">All examples</a></p>
+      <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/03-iframe-duckdb-host-worker">Source on GitHub</a> · <a href="../">All examples</a></p>
     </div>
     <label class="switch"><input type="checkbox" id="dark"> Dark theme</label>
     <div>
@@ -52,7 +52,7 @@
     date-column="date">
   </source-table>
 
-  <!-- The dashboard given to the iframe: plain static_bi components in table mode -->
+  <!-- The dashboard given to the iframe: plain BI Components in table mode -->
   <template id="dashboard-template">
     <h1>03 · Sandboxed iframe, DuckDB-WASM in the Host</h1>
     <p class="lead">Same components and same <code>table="orders"</code> attributes as example 01, but the queries run in the parent page.</p>
@@ -130,7 +130,7 @@
       bridge.setState({ theme: { mode } });
     };
 
-    // The iframe has no network access: the Host fetches the static_bi modules and their libraries, and inlines them.
+    // The iframe has no network access: the Host fetches the BI Components modules and their libraries, and inlines them.
     iframe.srcdoc = buildSrcdoc({
       lang: 'en',
       body: document.getElementById('dashboard-template').innerHTML,

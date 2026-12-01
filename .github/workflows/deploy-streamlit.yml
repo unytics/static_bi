@@ -1,0 +1,94 @@
+# Deploys the Streamlit example (docs/examples/streamlit) to Cloud Run.
+#
+# Then deploys the Cloudflare Worker that routes unytics.io to it.
+#
+# One-time setup (Google Cloud resources, repository variables, Cloudflare token): see README.md in this folder.
+# Authentication uses Workload Identity Federation: no key is stored in GitHub.
+name: Deploy Streamlit example
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'docs/examples/streamlit/**'
+      - 'docs/examples/examples.css'
+      - 'docs/examples/data/orders.csv'
+      - 'tests/streamlit_worker.test.mjs'
+      - '.github/workflows/deploy-streamlit.yml'
+      - '.github/workflows/cloudflare/**'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-streamlit
+  cancel-in-progress: false
+
+env:
+  SERVICE: bi-components-streamlit
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/bi-components/streamlit:${{ github.sha }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.service.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write   # Workload Identity Federation
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build the image (bundles BI Components and runs the tests)
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -f docs/examples/streamlit/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --service-account "bi-components-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --cpu 1 --memory 1Gi \
+            --min-instances 0 --max-instances 1 \
+            --timeout 3600 \
+            --session-affinity \
+            --quiet
+
+      - name: Read the service URL
+        id: service
+        run: |
+          url=$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
+          echo "Cloud Run service: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+  # Cloudflare Worker on unytics.io: /bi-components/docs/examples/streamlit -> the service above,
+  # and /static_bi/* -> /bi-components/* (the project was renamed). See .github/workflows/cloudflare.
+  route:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the Worker
+        run: node --test tests/streamlit_worker.test.mjs
+
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          workingDirectory: .github/workflows/cloudflare
+          command: deploy --var STREAMLIT_ORIGIN:${{ needs.deploy.outputs.url }}

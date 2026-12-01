@@ -9,7 +9,8 @@
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 
-const BATCH_WINDOW_MS = 15;
+// Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
+const BATCH_WINDOW_MS = 4;
 
 // Semantic queries without dimensions (score cards) return a single row: those that are identical
 // apart from their metrics can be merged. The key is the whole spec minus `metrics`, so any field,

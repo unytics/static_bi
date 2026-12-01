@@ -1,0 +1,2 @@
+streamlit>=1.56.0
+duckdb>=2.0.1

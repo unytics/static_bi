@@ -283,6 +283,9 @@ export class HostBridge {
     this.onLog?.({ direction: 'in', message });
     switch (message.type) {
       case 'BRIDGE_READY':
+        // A new dashboard document has loaded in the iframe. Answers to the queries of the previous
+        // one must not reach it: both number their requests from q1.
+        this.generation = (this.generation || 0) + 1;
         this.setState();
         break;
       case 'QUERY_REQ':
@@ -313,6 +316,8 @@ export class HostBridge {
       return this.post({ type: 'QUERY_RES', reqId, error: 'Too many queries are running' });
     }
     this.pendingQueries += 1;
+    const generation = this.generation;
+    const post = (message) => generation === this.generation && this.post(message);
     try {
       let clean = sanitizeSpec(spec, this);
       if (typeof clean === 'string' && !Array.isArray(this.namedQueries)) {
@@ -322,10 +327,10 @@ export class HostBridge {
       }
       const enforced = this.enforce && typeof clean === 'object' ? this.enforce(clean) : clean;
       const { rows, meta } = await this.resolveQuery(enforced);
-      this.post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
+      post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
     }
     catch (error) {
-      this.post({ type: 'QUERY_RES', reqId, error: String(error?.message || error) });
+      post({ type: 'QUERY_RES', reqId, error: String(error?.message || error) });
     }
     finally {
       this.pendingQueries -= 1;
@@ -387,7 +392,7 @@ const fetchLibrary = (url) => libraryText.get(url) || libraryText.set(url, forge
 // A sandboxed iframe (opaque origin + connect-src 'none') cannot load ES modules from the Host
 // server. This prepares everything the iframe needs, on the Host side:
 //
-// - the static_bi modules (`urls`) and their relative imports are fetched and inlined as `data:` URLs;
+// - the BI Components modules (`urls`) and their relative imports are fetched and inlined as `data:` URLs;
 // - the third-party libraries they import by absolute URL (ECharts...) are handled according to `libraries`:
 //     'inline' (default)                 copies embedded in the srcdoc: the iframe has no network access at all
 //     { origin: 'https://cdn.acme.com' } loaded by the iframe from your own CDN, the only origin its CSP allows.
@@ -401,10 +406,10 @@ const fetchLibrary = (url) => libraryText.get(url) || libraryText.set(url, forge
 // modules and redirects the library URLs written in the components to the chosen location; `modules` are
 // the names to import in the iframe; the CSP matches the choice made for the libraries.
 export async function bundleModules(urls, { base = globalThis.location?.href, libraries = 'inline', source } = {}) {
-  // Each static_bi module is embedded once, under a name of the import map. Its relative imports are
+  // Each BI Components module is embedded once, under a name of the import map. Its relative imports are
   // rewritten to those names, so a module shared by several others is not duplicated.
   const imports = {};
-  const name = (url) => `@static_bi${new URL(url).pathname}`;
+  const name = (url) => `@bi-components${new URL(url).pathname}`;
   const cache = new Map();
   const externals = new Set();
   const load = (url) => {

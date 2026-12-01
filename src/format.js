@@ -48,7 +48,7 @@ export function formatValue(value, format, { compact = false } = {}) {
       return '—';
     }
     if (!format && !compact && Number.isInteger(value)) {
-      // Historical static_bi rendering of raw integers: 1,234,567
+      // Historical v1 rendering of raw integers: 1,234,567
       return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
     return new Intl.NumberFormat(locale(), numberOptions(format, value, compact)).format(value);

@@ -3,19 +3,19 @@ import { whenDashboard, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 
 const CSS = `
-  :host { display: inline-flex; align-items: center; gap: .4em; color: var(--sbi-fg, inherit); font-size: .9em; vertical-align: middle; }
+  :host { display: inline-flex; align-items: center; gap: .4em; color: var(--bic-fg, inherit); font-size: .9em; vertical-align: middle; }
   label { opacity: .75; }
   select, input, button {
-    font: inherit; color: inherit; background: var(--sbi-bg, #fff); border: 1px solid var(--sbi-border, #d1d5db);
+    font: inherit; color: inherit; background: var(--bic-bg, #fff); border: 1px solid var(--bic-border, #d1d5db);
     border-radius: .4em; padding: .35em .6em; min-height: 2.2em; box-sizing: border-box;
   }
   .segments { display: inline-flex; }
   .segments button { border-radius: 0; margin-left: -1px; cursor: pointer; }
   .segments button:first-child { border-radius: .4em 0 0 .4em; margin-left: 0; }
   .segments button:last-child { border-radius: 0 .4em .4em 0; }
-  button[aria-pressed="true"] { background: var(--sbi-primary, #00bdd6); border-color: var(--sbi-primary, #00bdd6); color: #fff; }
-  input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--sbi-primary, #00bdd6); }
-  .problem { color: var(--sbi-error, #b91c1c); font-size: .9em; }
+  button[aria-pressed="true"] { background: var(--bic-primary, #00bdd6); border-color: var(--bic-primary, #00bdd6); color: #fff; }
+  input[type="checkbox"] { min-height: 0; width: 1.1em; height: 1.1em; accent-color: var(--bic-primary, #00bdd6); }
+  .problem { color: var(--bic-error, #b91c1c); font-size: .9em; }
 `;
 
 const iso = (date) => date.toISOString().slice(0, 10);

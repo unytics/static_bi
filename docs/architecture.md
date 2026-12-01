@@ -1,6 +1,6 @@
 # Architecture
 
-Static BI components are **decoupled from the way queries are executed**.
+BI Components are **decoupled from the way queries are executed**.
 A component only knows one thing: **`window.dashboard`**.
 
 ```
@@ -16,9 +16,9 @@ A component only knows one thing: **`window.dashboard`**.
 Pick a connector with one script tag; nothing else changes in the page:
 
 ``` html
-<script type="module" src="https://unytics.io/static_bi/src/connectors/duckdb-wasm.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
 <!-- or, inside a sandboxed iframe -->
-<script type="module" src="https://unytics.io/static_bi/src/connectors/iframe-bridge.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/connectors/iframe-bridge.js"></script>
 ```
 
 ## The `window.dashboard` contract
@@ -67,7 +67,7 @@ The presence of the `table` attribute decides the mode.
 ```
 
 Measures and dimensions are SQL expressions; a trailing alias (`measures="sum(ca) as ca"`) is used as the displayed name. The SQL itself is only written by the connector
-([`sql_compiler.js`](https://github.com/unytics/static_bi/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the date range when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`.
+([`sql_compiler.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js)): `WHERE` (with `IN (...)` for multi-selections and the date range when the table has a `date-column`), `GROUP BY`, `ORDER BY`, `LIMIT`.
 Result rows are keyed by the exact strings of the spec (`row["avg(stock_value)"]`).
 
 ### Semantic mode: no `table` attribute
@@ -149,7 +149,7 @@ with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin,
 | `DASHBOARD_READY` | iframe → Host | initial render done |
 | `RUNTIME_ERROR` | iframe → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 
-- **Batching**: semantic queries without dimensions (score cards) that are identical apart from their metrics, issued within 15 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
+- **Batching**: semantic queries without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the `srcdoc` is never reloaded.
 
@@ -177,14 +177,16 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `bundleModules` inlines the static_bi modules as `data:` URLs (a sandboxed iframe cannot fetch them); `buildSrcdoc` puts the CSP first.
+- `bundleModules` inlines the BI Components modules as `data:` URLs (a sandboxed iframe cannot fetch them); `buildSrcdoc` puts the CSP first.
 
 ### Calling a server from `resolveQuery`
 
 `resolveQuery` usually forwards the validated spec to your backend with an HTTP call (`fetch`), one call per `QUERY_REQ`.
 
 !!! warning "Streamlit"
-    Do not send each `QUERY_REQ` to the Python side with `Streamlit.setComponentValue(message)`: it is not a message queue but a single state value, overwritten by each call. A dashboard sends several requests in the same millisecond (the batch of score cards, each chart, each table): only the last one would reach Python and the other components would wait until their timeout. Either call an HTTP route (FastAPI, Tornado) from `resolveQuery`, or accumulate the pending requests on the Host side and send them together after about 20 ms as one `{ reqId: spec }` object, answered in one rerun.
+    A Streamlit component value is not a message queue but a single state value, overwritten by each call. A dashboard sends several requests in the same millisecond (the batch of score cards, each chart, each table): sent one by one, only the last one would reach Python and the other components would wait until their timeout.
+
+    [`docs/examples/streamlit/`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) shows the pattern that works, with `st.components.v2`: `resolveQuery` gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See [Integrations](integrations.md#streamlit).
 
 ### Row-level security
 
@@ -252,7 +254,7 @@ The components import ECharts by its jsDelivr URL. `bundleModules(urls, { librar
 - **Inline** adds about 1.45 MB to the `srcdoc` (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. `source: (libraryUrl) => url` makes the Host fetch them from its own domain instead of jsDelivr.
 - **Your own CDN** must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (`/npm/echarts@5.6.0/dist/echarts.esm.min.js`); pass `url: (libraryUrl) => yourUrl` for another layout.
 
-A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the static_bi scripts:
+A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">
@@ -262,7 +264,7 @@ A standalone page (no iframe) can redirect the libraries the same way, with its 
 
 ## Theme
 
-`window.dashboard.theme.mode` drives `data-theme` on `<html>`. Components read CSS variables: `--sbi-bg`, `--sbi-fg`, `--sbi-border`, `--sbi-primary`, `--sbi-success`, `--sbi-error`, which default to the DaisyUI variables (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`...) when the page defines them.
+`window.dashboard.theme.mode` drives `data-theme` on `<html>`. Components read CSS variables: `--bic-bg`, `--bic-fg`, `--bic-border`, `--bic-primary`, `--bic-success`, `--bic-error`, which default to the DaisyUI variables (`--color-base-100`, `--color-base-content`, `--color-base-300`, `--color-primary`...) when the page defines them.
 The same values feed an ECharts theme named `"app"`, so custom charts match the built-in ones:
 
 ``` js
