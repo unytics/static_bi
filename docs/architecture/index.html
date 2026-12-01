@@ -1,0 +1,1111 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Create Interactive Dashboards from static files">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/docs/architecture/">
+      
+      
+        <link rel="prev" href="../bi_components/">
+      
+      
+        <link rel="next" href="../integrations/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="/assets/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Architecture - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Get Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../bi_components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../integrations/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  More
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bi_components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-windowdashboard-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The window.dashboard contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-queryspec-in-two-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The QuerySpec, in two modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connector-1-duckdb-wasmjs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connector 1: duckdb-wasm.js
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connector-2-iframe-bridgejs-host-bridgejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connector 2: iframe-bridge.js + host-bridge.js
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theme" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Theme
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../integrations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    More
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">¶</a></h1>
+<p>BI Components are <strong>decoupled from the way queries are executed</strong>.
+A component only knows one thing: <strong><code>window.dashboard</code></strong>.</p>
+<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;line-chart&gt;  &lt;data-table&gt;  &lt;ui-filter&gt;   custom scripts
+        \            |            |             |            |            /
+         +-------------------- window.dashboard ---------------------+
+                     |                                   |
+        connectors/duckdb-wasm.js            connectors/iframe-bridge.js
+        DuckDB-WASM in the browser           postMessage  &lt;-&gt;  Host (connectors/host-bridge.js)
+        (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
+</code></pre></div>
+<p>Pick a connector with one script tag; nothing else changes in the page:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="cm">&lt;!-- or, inside a sandboxed iframe --&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/iframe-bridge.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="the-windowdashboard-contract">The <code>window.dashboard</code> contract<a class="headerlink" href="#the-windowdashboard-contract" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query(specOrQueryId, { timeoutMs = 30000 })</code></td>
+<td>Returns <code>Promise&lt;{ rows, meta }&gt;</code>. Takes a <code>QuerySpec</code> object, or the id (string) of a named query: a query registered by the Host, or a <code>&lt;source-view&gt;</code> of the page with the DuckDB connector. <code>meta</code> is optional rendering help: <code>{ time_col, formats, comparisons, labels }</code>. When <code>filters</code> / <code>date_range</code> are omitted from the spec, the current global state is used.</td>
+</tr>
+<tr>
+<td><code>filters.get(dimension)</code> / <code>filters.getAll()</code></td>
+<td>Current selection: <code>string</code>, <code>string[]</code> or <code>undefined</code>.</td>
+</tr>
+<tr>
+<td><code>filters.set(dimension, value)</code></td>
+<td>Sets a filter, or removes it with <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>filters.toggle(dimension, value, { multi })</code></td>
+<td>What a click does. Simple click: select / unselect the value. <code>multi: true</code> (<code>Ctrl</code> / <code>Cmd</code> + click): add / remove the value of a multi-selection.</td>
+</tr>
+<tr>
+<td><code>filters.clear()</code></td>
+<td>Removes every dimension filter.</td>
+</tr>
+<tr>
+<td><code>filters.getDateRange()</code> / <code>filters.setDateRange([start, end] \| null)</code></td>
+<td>The date range (<code>"YYYY-MM-DD"</code> strings), kept apart from dimension filters.</td>
+</tr>
+<tr>
+<td><code>filters.getOptions()</code> / <code>filters.setOption(key, value)</code></td>
+<td>Global options (<code>period_comparison_method</code>, <code>date_granularity</code>, or any key of your own).</td>
+</tr>
+<tr>
+<td><code>variables</code></td>
+<td>Read-only configuration values given by the Host.</td>
+</tr>
+<tr>
+<td><code>theme</code></td>
+<td><code>{ mode: "light" \| "dark", palette: string[] }</code>.</td>
+</tr>
+<tr>
+<td><code>subscribe(callback)</code></td>
+<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>. Returns <code>unsubscribe()</code>.</td>
+</tr>
+<tr>
+<td><code>registerSource(config)</code></td>
+<td>Used by <code>&lt;source-table&gt;</code> / <code>&lt;source-view&gt;</code> with the DuckDB connector: <code>{ name, url \| data \| sql, columns, dateColumn }</code>.</td>
+</tr>
+<tr>
+<td><code>ready()</code></td>
+<td>Tells the Host that the initial render is done. Called automatically when every component has rendered once.</td>
+</tr>
+</tbody>
+</table>
+<p>Two additions exist for scripts: <code>sync({ theme, variables, ... })</code> pushes a state from outside (this is what a Host's <code>STATE_SYNC</code> does, and how a standalone page switches to dark mode), and with the DuckDB connector <code>sql(query)</code> runs raw SQL on the local database.</p>
+<h2 id="the-queryspec-in-two-modes">The <code>QuerySpec</code>, in two modes<a class="headerlink" href="#the-queryspec-in-two-modes" title="Permanent link">¶</a></h2>
+<p>The presence of the <code>table</code> attribute decides the mode.</p>
+<h3 id="table-mode-table-is-present">Table mode: <code>table="..."</code> is present<a class="headerlink" href="#table-mode-table-is-present" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">order_by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stocks"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"avg(stock_value)"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"company"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"breakdown"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sector"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"country"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"US"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FR"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"date_range"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2026-01-01"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2026-11-30"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"avg(stock_value)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"sort_ascending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Measures and dimensions are SQL expressions; a trailing alias (<code>measures="sum(ca) as ca"</code>) is used as the displayed name. The SQL itself is only written by the connector
+(<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js"><code>sql_compiler.js</code></a>): <code>WHERE</code> (with <code>IN (...)</code> for multi-selections and the date range when the table has a <code>date-column</code>), <code>GROUP BY</code>, <code>ORDER BY</code>, <code>LIMIT</code>.
+Result rows are keyed by the exact strings of the spec (<code>row["avg(stock_value)"]</code>).</p>
+<h3 id="semantic-mode-no-table-attribute">Semantic mode: no <code>table</code> attribute<a class="headerlink" href="#semantic-mode-no-table-attribute" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The component sends an intention expressed with the names of a measures dictionary. The spec is what the engine behind the Host receives:</p>
+<table>
+<thead>
+<tr>
+<th>HTML attribute</th>
+<th>QuerySpec key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>measure</code> (charts, score cards) / <code>measures</code> (<code>&lt;data-table&gt;</code> only)</td>
+<td><code>metrics: string[]</code></td>
+</tr>
+<tr>
+<td><code>by</code> + <code>breakdown-by</code></td>
+<td><code>dimensions: string[] \| null</code></td>
+</tr>
+<tr>
+<td><code>attributes="store_name,city"</code></td>
+<td><code>attributes: string[] \| null</code></td>
+</tr>
+<tr>
+<td><code>granularity="day\|week\|month\|quarter\|year"</code></td>
+<td><code>date_granularity</code></td>
+</tr>
+<tr>
+<td><code>compare="yoy\|mom\|prev_period"</code></td>
+<td><code>period_comparison_method</code></td>
+</tr>
+<tr>
+<td><code>sort-by</code> (or <code>order_by</code>), <code>sort-asc</code>, <code>limit</code></td>
+<td><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code></td>
+</tr>
+<tr>
+<td><code>param-*</code></td>
+<td><code>params</code> (see below)</td>
+</tr>
+<tr>
+<td>global filters, minus the component's own dimension</td>
+<td><code>filters</code></td>
+</tr>
+<tr>
+<td>global date range</td>
+<td><code>date_range</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>granularity</code> and <code>compare</code> written without a value follow the global option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so a <code>&lt;ui-filter option="date_granularity"&gt;</code> can drive them.</p>
+<h3 id="extending-the-spec-params">Extending the spec: <code>params</code><a class="headerlink" href="#extending-the-spec-params" title="Permanent link">¶</a></h3>
+<p>The standard fields above are all the library knows. Anything specific to your connector or engine goes through <code>param-*</code> attributes, in both modes:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">param-scope</span><span class="o">=</span><span class="s">"like_for_like"</span> <span class="na">param-with-tax</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"semantic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"like_for_like"</span><span class="p">,</span><span class="w"> </span><span class="nt">"with_tax"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). On the Host side they are <strong>dropped unless you validate them</strong>: give <code>sanitizeParams: (params) =&gt; cleanParams</code> to <code>HostBridge</code>, a function that returns what it accepts or throws.</p>
+<div class="admonition warning">
+<p class="admonition-title">Decided by the Host only</p>
+<p>An iframe cannot add arguments to a query: unknown keys are dropped, and <code>params</code> only pass your validator.
+Whatever depends on the user (rights, row-level security, cache keys) is added by <code>enforce</code>, which is Host code.</p>
+</div>
+<h3 id="one-measure-per-chart-several-per-table">One measure per chart, several per table<a class="headerlink" href="#one-measure-per-chart-several-per-table" title="Permanent link">¶</a></h3>
+<p>Charts and score cards take a single <code>measure</code> (one coherent Y axis); several series come from <code>breakdown-by</code>.
+Only <code>&lt;data-table&gt;</code> accepts <code>measures="sum(a), round(avg(b), 2)"</code>: commas inside parentheses do not split.</p>
+<h3 id="what-meta-is-used-for">What <code>meta</code> is used for<a class="headerlink" href="#what-meta-is-used-for" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>time_col</code>: name of the time column of a semantic time series (<code>&lt;line-chart measure="revenue" granularity="month"&gt;</code> has no <code>by</code>).</li>
+<li><code>formats</code>: <code>{ column: "eur" | "pct" | "int" | "dec" }</code>, used by axes, tooltips, score cards and tables. An explicit <code>format</code> / <code>formats="revenue:eur"</code> attribute wins.</li>
+<li><code>comparisons</code>: <code>{ metric: column holding the comparison value }</code>. Score cards show a colored variation badge, line and bar charts draw the comparison period.</li>
+<li><code>labels</code>: <code>{ column: display name }</code>.</li>
+</ul>
+<h2 id="connector-1-duckdb-wasmjs">Connector 1: <code>duckdb-wasm.js</code><a class="headerlink" href="#connector-1-duckdb-wasmjs" title="Permanent link">¶</a></h2>
+<p><code>window.dashboard</code> powered by DuckDB-WASM in a Web Worker. It registers the sources declared by <code>&lt;source-table&gt;</code> (Parquet, CSV, JSON, records) and <code>&lt;source-view&gt;</code> (SQL), compiles table-mode specs and runs them locally. Queries wait for their table to be loaded.
+A global filter only applies to the tables that have the filtered column.
+<code>src/connectors/duckdb.js</code> (v1 url) re-exports it.</p>
+<h2 id="connector-2-iframe-bridgejs-host-bridgejs">Connector 2: <code>iframe-bridge.js</code> + <code>host-bridge.js</code><a class="headerlink" href="#connector-2-iframe-bridgejs-host-bridgejs" title="Permanent link">¶</a></h2>
+<p>For untrusted or generated dashboards. The page runs in</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">iframe</span> <span class="na">sandbox</span><span class="o">=</span><span class="s">"allow-scripts"</span> <span class="na">referrerpolicy</span><span class="o">=</span><span class="s">"no-referrer"</span> <span class="na">srcdoc</span><span class="o">=</span><span class="s">"..."</span><span class="p">&gt;&lt;/</span><span class="nt">iframe</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>with a CSP <code>connect-src 'none'</code> as first element of its <code>&lt;head&gt;</code>: opaque origin, no network, no access to the parent DOM, cookies or storage.
+<code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Direction</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BRIDGE_READY</code></td>
+<td>iframe → Host</td>
+<td>the bridge is installed, waiting for the state</td>
+</tr>
+<tr>
+<td><code>STATE_SYNC</code></td>
+<td>Host → iframe</td>
+<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code></td>
+</tr>
+<tr>
+<td><code>QUERY_REQ</code></td>
+<td>iframe → Host</td>
+<td><code>{ reqId, spec }</code></td>
+</tr>
+<tr>
+<td><code>QUERY_RES</code></td>
+<td>Host → iframe</td>
+<td><code>{ reqId, rows, meta }</code> or <code>{ reqId, error }</code></td>
+</tr>
+<tr>
+<td><code>FILTER_SET</code></td>
+<td>iframe → Host</td>
+<td><code>{ filters, dateRange, options }</code> after a user interaction</td>
+</tr>
+<tr>
+<td><code>DASHBOARD_READY</code></td>
+<td>iframe → Host</td>
+<td>initial render done</td>
+</tr>
+<tr>
+<td><code>RUNTIME_ERROR</code></td>
+<td>iframe → Host</td>
+<td><code>{ message, line, stack }</code> from <code>window.onerror</code> / unhandled rejections</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Batching</strong>: semantic queries without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one <code>QUERY_REQ</code> with all their metrics. Each caller gets back its own metric.</li>
+<li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
+<li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the <code>srcdoc</code> is never reloaded.</li>
+</ul>
+<p>On the Host side, <code>HostBridge</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">HostBridge</span><span class="p">,</span><span class="w"> </span><span class="nx">bundleModules</span><span class="p">,</span><span class="w"> </span><span class="nx">buildSrcdoc</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./src/connectors/host-bridge.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">bridge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">HostBridge</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">iframe</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">dictionary</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// white lists</span>
+<span class="w">  </span><span class="nx">allowTableMode</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">                                                   </span><span class="c1">// reject mode "table" and raw SQL</span>
+<span class="w">  </span><span class="nx">enforce</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w">                                                    </span><span class="c1">// Host rules, applied last</span>
+<span class="w">    </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">regions</span><span class="w"> </span><span class="p">}),</span><span class="w">      </span><span class="c1">// row-level security</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w">                            </span><span class="c1">// -&gt; { rows, meta }</span>
+<span class="p">});</span>
+
+<span class="nx">iframe</span><span class="p">.</span><span class="nx">srcdoc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildSrcdoc</span><span class="p">({</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="k">await</span><span class="w"> </span><span class="nx">bundleModules</span><span class="p">([...])</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">bridge</span><span class="p">.</span><span class="nx">setState</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">                              </span><span class="c1">// STATE_SYNC, no reload</span>
+</code></pre></div>
+<ul>
+<li>accepts a message only if <code>event.source === iframe.contentWindow</code> (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
+<li>rebuilds every spec from a strict schema: names from the dictionary, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
+<li>accepts a query with a dimension and no metric as "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
+<li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;</li>
+<li><code>bundleModules</code> inlines the BI Components modules as <code>data:</code> URLs (a sandboxed iframe cannot fetch them); <code>buildSrcdoc</code> puts the CSP first.</li>
+</ul>
+<h3 id="calling-a-server-from-resolvequery">Calling a server from <code>resolveQuery</code><a class="headerlink" href="#calling-a-server-from-resolvequery" title="Permanent link">¶</a></h3>
+<p><code>resolveQuery</code> usually forwards the validated spec to your backend with an HTTP call (<code>fetch</code>), one call per <code>QUERY_REQ</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Streamlit</p>
+<p>A Streamlit component value is not a message queue but a single state value, overwritten by each call. A dashboard sends several requests in the same millisecond (the batch of score cards, each chart, each table): sent one by one, only the last one would reach Python and the other components would wait until their timeout.</p>
+<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>docs/examples/streamlit/</code></a> shows the pattern that works, with <code>st.components.v2</code>: <code>resolveQuery</code> gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See <a href="../integrations/#streamlit">Integrations</a>.</p>
+</div>
+<h3 id="row-level-security">Row-level security<a class="headerlink" href="#row-level-security" title="Permanent link">¶</a></h3>
+<p>Apply the user's restrictions in <code>enforce</code> with <code>restrictFilters</code>, which <strong>intersects</strong> them with what the iframe asked instead of overwriting it:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./src/connectors/host-bridge.js'</span><span class="p">;</span>
+
+<span class="nx">enforce</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store_code</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'M001'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M002'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M003'</span><span class="p">]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<ul>
+<li>no filter asked on the dimension: the user's three stores;</li>
+<li>a click on <code>M001</code>: <code>M001</code> only, so cross-filtering keeps working on restricted dimensions;</li>
+<li>only values outside the user's scope (<code>M999</code>): the query is refused with an access error;</li>
+<li>a user whose allowed list is empty: refused as well. An empty list never means "no restriction".</li>
+</ul>
+<h3 id="security-model-a-dashboard-written-by-someone-else">Security model: a dashboard written by someone else<a class="headerlink" href="#security-model-a-dashboard-written-by-someone-else" title="Permanent link">¶</a></h3>
+<p>The case to design for: a malicious author writes a dashboard (HTML <strong>and JavaScript</strong>, both allowed), and another person opens it. The dashboard then runs with the rights of the person looking at it.</p>
+<p><strong>What the author's code can do, by design</strong></p>
+<ul>
+<li>Query anything the viewer is allowed to see (dictionary and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.</li>
+<li>Send messages to the Host: queries, filter changes, error reports.</li>
+</ul>
+<p><strong>What it cannot do</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>Stopped by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read the Host page, its cookies, storage or tokens</td>
+<td><code>sandbox="allow-scripts"</code> without <code>allow-same-origin</code>: the dashboard has its own empty origin. <code>HostBridge</code> refuses to start on an iframe with any other sandbox flag.</td>
+</tr>
+<tr>
+<td>Send data out with <code>fetch</code>, images, CSS, fonts, forms, beacons</td>
+<td>The CSP of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>).</td>
+</tr>
+<tr>
+<td>Navigate itself to <code>https://evil.example/?data=...</code></td>
+<td><code>buildSrcdoc</code> puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is <code>frame-src 'none'</code>. The Host needs no configuration for this.</td>
+</tr>
+<tr>
+<td>Navigate the Host page, open popups or dialogs, start downloads</td>
+<td>The sandbox (no <code>allow-top-navigation</code>, <code>allow-popups</code>, <code>allow-modals</code>, <code>allow-downloads</code>).</td>
+</tr>
+<tr>
+<td>Run SQL or ask for anything outside the dictionary</td>
+<td><code>HostBridge</code> validation; table mode is off by default.</td>
+</tr>
+<tr>
+<td>See more than the viewer</td>
+<td><code>enforce</code> and <code>restrictFilters</code>, which run on the Host.</td>
+</tr>
+<tr>
+<td>Flood the engine in the viewer's name</td>
+<td><code>maxPendingQueries</code> (200 at a time by default).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What remains, and what the Host must do about it</strong></p>
+<p>The browser no longer lets data out directly, so the remaining ways out go <strong>through the Host</strong> or <strong>through the viewer</strong>:</p>
+<ol>
+<li><strong>Anything the Host stores or shows to other people is a way out.</strong> The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.<ul>
+<li>Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.</li>
+<li>Never give <code>onRuntimeError</code> messages to the author or to a shared log without review. <code>HostBridge</code> clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.</li>
+</ul>
+</li>
+<li><strong><code>variables</code> are readable by the dashboard.</strong> Never put tokens, e-mail addresses or anything secret in them.</li>
+<li><strong>Other message listeners of your page.</strong> The dashboard can call <code>postMessage</code> on any window above it. <code>HostBridge</code> only accepts messages from its own iframe; your other <code>message</code> listeners must check <code>event.source</code> or <code>event.origin</code> (which is <code>"null"</code> for the dashboard) too.</li>
+<li><strong>The viewer can be fooled.</strong> The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.</li>
+<li><strong>Low-volume technical channels.</strong> WebRTC and DNS hints are not covered by <code>connect-src</code>. The first script of the dashboard removes the WebRTC constructors and any nested frame (which would get them back), but this is JavaScript defense in depth, not a browser guarantee. A determined author may still leak a few bytes per second.</li>
+<li><strong>Availability.</strong> A dashboard can freeze the tab with an endless loop. Nothing here prevents it; reloading without the dashboard does.</li>
+</ol>
+<p>In short: with these protections a malicious dashboard cannot take over the viewer's session or the Host, and has no direct way to send data out. Treat what it shows as untrusted, and treat what it sends you as untrusted text you keep private.</p>
+<p>Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.</p>
+<h3 id="where-the-iframe-gets-its-libraries">Where the iframe gets its libraries<a class="headerlink" href="#where-the-iframe-gets-its-libraries" title="Permanent link">¶</a></h3>
+<p>The components import ECharts by its jsDelivr URL. <code>bundleModules(urls, { libraries })</code> decides what that URL resolves to inside the iframe, with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a>, and returns the matching CSP:</p>
+<table>
+<thead>
+<tr>
+<th><code>libraries</code></th>
+<th>The iframe loads the libraries from</th>
+<th>Origins allowed by the CSP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'inline'</code> (default)</td>
+<td>copies embedded in the <code>srcdoc</code> by the Host</td>
+<td>none: no network access at all</td>
+</tr>
+<tr>
+<td><code>{ origin: 'https://cdn.acme.com' }</code></td>
+<td>your own CDN</td>
+<td>that origin only</td>
+</tr>
+<tr>
+<td><code>'jsdelivr'</code></td>
+<td>the public jsDelivr CDN</td>
+<td><code>https://cdn.jsdelivr.net</code> only</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Inline</strong> adds about 1.45 MB to the <code>srcdoc</code> (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. <code>source: (libraryUrl) =&gt; url</code> makes the Host fetch them from its own domain instead of jsDelivr.</li>
+<li><strong>Your own CDN</strong> must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (<code>/npm/echarts@5.6.0/dist/echarts.esm.min.js</code>); pass <code>url: (libraryUrl) =&gt; yourUrl</code> for another layout.</li>
+</ul>
+<p>A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="theme">Theme<a class="headerlink" href="#theme" title="Permanent link">¶</a></h2>
+<p><code>window.dashboard.theme.mode</code> drives <code>data-theme</code> on <code>&lt;html&gt;</code>. Components read CSS variables: <code>--bic-bg</code>, <code>--bic-fg</code>, <code>--bic-border</code>, <code>--bic-primary</code>, <code>--bic-success</code>, <code>--bic-error</code>, which default to the DaisyUI variables (<code>--color-base-100</code>, <code>--color-base-content</code>, <code>--color-base-300</code>, <code>--color-primary</code>...) when the page defines them.
+The same values feed an ECharts theme named <code>"app"</code>, so custom charts match the built-in ones:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">chart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">echarts</span><span class="p">.</span><span class="nx">init</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="s1">'app'</span><span class="p">);</span>
+<span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">subscribe</span><span class="p">((</span><span class="nx">change</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">change</span><span class="p">.</span><span class="nx">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'theme'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">rebuildMyChart</span><span class="p">());</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2025 Unytics
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.indexes", "navigation.prune"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

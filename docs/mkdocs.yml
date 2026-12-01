@@ -1,8 +1,8 @@
-site_name: Static BI
+site_name: BI Components
 site_description: "Create Interactive Dashboards from static files"
-site_url: 'https://unytics.io/static_bi/'
-repo_name: 'unytics/static_bi'
-repo_url: 'https://github.com/unytics/static_bi'
+site_url: 'https://unytics.io/bi-components/'
+repo_name: 'unytics/bi-components'
+repo_url: 'https://github.com/unytics/bi-components'
 edit_uri: 'edit/main'
 copyright: 'Copyright &copy; 2025 Unytics'
 docs_dir: '..'
@@ -10,21 +10,29 @@ site_dir: '../../site'
 nav:
   - Get Started: README.md
   - Examples:
-    - Google Cloud Release Notes: docs/examples/gcp_release_notes.md
-    - GitHub Stars: docs/examples/github_stars.md
-    - Conference-Hall Proposals:
-      - Forward Data Conference: docs/examples/conference_hall/forward_data_conference.md
-    - FinOps BigQuery:
-      - Overview: docs/examples/finops_bigquery/overview.md
-      - Storage Cost: docs/examples/finops_bigquery/storage_costs.md
-  - BI Components: docs/bi_components.md
+    - Overview: docs/examples/README.md
+    - Standalone (DuckDB-WASM in the browser):
+      - Sales Dashboard: docs/examples/01-duckdb-wasm-standalone/index.html
+      - Google Cloud Release Notes: docs/examples/gcp_release_notes.md
+      - GitHub Stars: docs/examples/github_stars.md
+      - Conference-Hall Proposals: docs/examples/conference_hall/forward_data_conference.md
+      - FinOps BigQuery:
+        - Overview: docs/examples/finops_bigquery/overview.md
+        - Storage Cost: docs/examples/finops_bigquery/storage_costs.md
+    - Sandboxed Iframe (queries run in the Host):
+      - Semantic Playground: docs/examples/02-iframe-semantic-playground/host.html
+      - DuckDB-WASM in the Host: docs/examples/03-iframe-duckdb-host-worker/host.html
+    - Python Application:
+      - Streamlit + DuckDB: https://unytics.io/bi-components/docs/examples/streamlit/
+  - Components: docs/bi_components.md
+  - Architecture: docs/architecture.md
   - More:
     - Integrations: docs/integrations.md
     - Customization: docs/customization.md
     - Deployment: docs/deployment.md
 theme:
   name: material
-  logo: docs/assets/static_bi_logo_dark.svg
+  logo: docs/assets/bi_components_logo_dark.svg
   favicon: /assets/favicon.ico
   palette:
     primary: cyan
@@ -59,3 +67,9 @@ markdown_extensions:
       alternate_style: true
 plugins:
   - search
+exclude_docs: |
+  node_modules/
+  /tests/
+  /package.json
+  /package-lock.json
+  /docs/examples/streamlit/

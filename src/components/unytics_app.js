@@ -1,4 +1,5 @@
 import app from '../connectors/unytics_app.js';
+import { whenDashboard } from './base_chart.js';
 
 const html = `
 <style>
@@ -151,19 +152,13 @@ class UnyticsApp extends HTMLElement {
     this.signInButton.onclick = app.signin;
     this.signOutButton.onclick = app.signout;
     app.on_auth_change((user) => { this.on_auth_change(user); });
-    const user = app.get_user();
-    console.log('USER', user);
   }
 
   async on_auth_change(user) {
     if (user) {
       this.signInButton.classList.add('hidden');
       this.signOutButton.classList.remove('hidden');
-      console.log('LOGIN OK!', user.email);
-      const loaded = await this.load();
-      if (!loaded) {
-        document.addEventListener(('db-ready'), (event) => {this.load();});
-      }
+      await this.load();
     }
     else {
       this.signInButton.classList.remove('hidden');
@@ -171,19 +166,15 @@ class UnyticsApp extends HTMLElement {
     }
   }
 
+  // Registers the private tables of the signed-in user as data sources of `window.dashboard`
   async load() {
-    if (window.db === undefined) {
-      return false;
-    }
+    const dashboard = await whenDashboard();
     const urlParams = new URLSearchParams(window.location.search);
     const location = urlParams.get('location') || 'europe-west1';
     const dataset = urlParams.get('dataset') || this.getAttribute('dataset') || 'nickel.eu/subscriptions';
     for (const table of this.tables) {
-      console.log('STORAGE URL', `gs://data.${location}.unytics.io/${dataset}/${table}.parquet`);
       const download_url = await app.download(`gs://data.${location}.unytics.io/${dataset}/${table}.parquet`);
-      console.log('DOWNLOAD URL', download_url);
-      await window.db.create_table(table, download_url, null);
-      console.log('EMITTED', `data-loaded:${table}`);
+      await dashboard.registerSource({ name: table, url: download_url, format: 'parquet' });
       this.dispatchEvent(new CustomEvent(`data-loaded:${table}`, {bubbles: true, composed: true}));
       this.dispatchEvent(new CustomEvent(`data-loaded`, {bubbles: true, composed: true}));
     }

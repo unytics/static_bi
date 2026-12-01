@@ -1,213 +1,263 @@
-// import marked from 'https://cdn.jsdelivr.net/npm/marked/marked.min.js/+esm';
-import DOMPurify from 'https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js/+esm';
+// Base class of every BI component.
+//
+// A component never builds SQL and never imports a connector. It only:
+// 1. turns its HTML attributes into a QuerySpec (`build_spec`)
+// 2. asks `window.dashboard.query(spec)` for `{ rows, meta }`
+// 3. renders the result (`generate_html`)
+// 4. re-renders when `window.dashboard.subscribe` reports a change
+
+import { buildQuerySpec, splitList } from '../query_spec.js';
+import { escapeHtml, formatValue, slugify, titleify } from '../format.js';
 
 
-
-function slugify(text) {
-  return text.replace(/[^\w ]+/g, "").replace(' ', '_');
+// Resolves with `window.dashboard` as soon as a connector has installed it.
+// (and, inside a sandboxed iframe, as soon as the Host has sent the initial state)
+export function whenDashboard() {
+  return new Promise((resolve) => {
+    if (typeof window.dashboard?.query === 'function') {
+      return resolve(window.dashboard);
+    }
+    document.addEventListener('dashboard-ready', () => resolve(window.dashboard), { once: true });
+  }).then((dashboard) => Promise.resolve(dashboard.whenReady).then(() => dashboard));
 }
 
-function titleify(text) {
-  return text.replace(/[^\w ]+/g, " ").toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.substring(1)).join(' ');
+const FRENCH = (document.documentElement.lang || 'fr').toLowerCase().startsWith('fr');
+export const t = (french, english) => (FRENCH ? french : english);
+
+const BASE_CSS = `
+  :host { display: block; color: var(--bic-fg, inherit); font: inherit; }
+  .bic-title { font-weight: 600; font-size: .95em; margin-bottom: .35em; }
+  .bic-body { position: relative; min-height: 2.4em; }
+  .bic-content { transition: opacity .15s; }
+  :host([data-state="loading"]) .bic-content { opacity: .45; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content { visibility: hidden; }
+  .bic-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
+  }
+  .bic-overlay[hidden] { display: none; }
+  .bic-skeleton {
+    width: 100%; height: 100%; min-height: 2.4em; border-radius: .4em;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 12%, transparent), transparent)
+      color-mix(in srgb, currentColor 6%, transparent);
+    background-size: 200% 100%; animation: bic-shimmer 1.2s linear infinite;
+  }
+  .bic-empty { opacity: .6; }
+  .bic-error {
+    color: var(--bic-error, #b91c1c); padding: .5em .75em; border-radius: .4em; pointer-events: auto;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent); max-height: 100%; overflow: auto;
+    overflow-wrap: anywhere; white-space: pre-wrap; text-align: left;
+  }
+  @keyframes bic-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .bic-skeleton { animation: none; } }
+`;
+
+// `window.dashboard.ready()` is called once, when every component present in the page
+// has finished its first render.
+let pendingFirstRenders = 0;
+let readyAnnounced = false;
+let uid = 0;
+
+function firstRenderDone() {
+  pendingFirstRenders -= 1;
+  setTimeout(() => {
+    if (pendingFirstRenders === 0 && !readyAnnounced) {
+      readyAnnounced = true;
+      window.dashboard?.ready();
+    }
+  }, 0);
 }
-
-function humanize(value) {
-  if (Number.isInteger(value)) {
-    return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
-  if (value instanceof Date) {
-    return value.toISOString().replace('T00:00:00.000Z', '');
-  }
-  if (typeof value === 'string') {
-    return markdown2html(value);
-  }
-  return value;
-}
-
-function markdown2html(markdown_content) {
-  return markdown_content;
-  // return DOMPurify.sanitize(marked.parse(markdown_content));
-}
-
-function filter2string(filter) {
-  const [dimension, operator, value] = filter;
-  let value_as_string;
-  if (typeof value === 'string') {
-    value_as_string = `'${value}'`;
-  }
-  else if (typeof Array.isArray(value)) {
-    value_as_string = (
-      '(' +
-      value.map((v) => (typeof v === 'string') ? `'${v}'` : `${v}`).join(', ') +
-      ')'
-    )
-
-  }
-  else {
-    value_as_string = `${value}`;
-  }
-  return `${dimension} ${operator} ${value_as_string}`;
-}
-
-
-const CHART_ELEMENTS = [];
-
-let IS_CONTROL_KEY_DOWN = false;
-
-document.addEventListener('keydown', (event) => {
-  if (event.keyCode === 17) {
-    IS_CONTROL_KEY_DOWN = true;
-  }
-});
-
-document.addEventListener('keyup', (event) => {
-  if (event.keyCode === 17) {
-    IS_CONTROL_KEY_DOWN = false;
-  }
-});
-
-
-
 
 
 class ChartElement extends HTMLElement {
 
-  constructor() {
-    super();
-    this.table = this.getAttribute('table');
-    this.by = this.getAttribute('by');
-    this.breakdown_by = this.getAttribute('breakdown_by');
-    this.measure = this.getAttribute('measure');
-    this.measures = this.getAttribute('measures');
-    this.where = this.getAttribute('where') || '1 = 1';
-    this.limit = this.getAttribute('limit');
-    this.breakdown_limit = this.getAttribute('breakdown_limit') || 6;
-    this.order_by = this.getAttribute('order_by');
-    this.stacked = this.hasAttribute('stacked');
-    this.normalized = this.hasAttribute('normalized');
-    this.is_horizontal = this.hasAttribute('horizontal');
-    this.select_tool = this.getAttribute('select_tool');
-    this.filter = undefined;
+  // Several measures (`measures="a, b"`) are only accepted by tables.
+  get multi_measures() {
+    return false;
+  }
+
+  get default_sort() {
+    return {};
   }
 
   get rerender_when_filter_changes() {
     return true;
   }
 
-  connectedCallback() {
-    console.log('BASE CHART CONNECTED!');
-    this.init_html();
-    this.render();
-    const event_to_listen = this.table ? `data-loaded:${this.table}` : 'data-loaded';
-    document.addEventListener(event_to_listen, (event) => {this.render();});
-    if (this.rerender_when_filter_changes) {
-      document.addEventListener(('filters-added'), (event) => {this.render();});
+  get css() {
+    return '';
+  }
+
+  // First existing attribute among aliases: this.attr('breakdown-by', 'breakdown_by')
+  attr(...names) {
+    for (const name of names) {
+      if (this.hasAttribute(name)) {
+        return this.getAttribute(name);
+      }
     }
-    // this.addEventListener("visibilitychange", (event) => {this.render();});
-    CHART_ELEMENTS.push(this);
+    return undefined;
+  }
+
+  // The dimension shown by the component: clicking one of its values filters the other components.
+  get by() {
+    return splitList(this.attr('by'))[0];
+  }
+
+  get is_table_mode() {
+    return this.hasAttribute('table');
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) {
+      this.uid = ++uid;
+      this.render_token = 0;
+      this.init_html();
+      this.first_render_pending = true;
+      pendingFirstRenders += 1;
+    }
+    whenDashboard().then((dashboard) => {
+      if (!this.isConnected) {
+        return;
+      }
+      this.dashboard = dashboard;
+      this.unsubscribe?.();
+      this.unsubscribe = dashboard.subscribe((change) => this.on_change(change));
+      this.render({ force: true });
+    });
   }
 
   disconnectedCallback() {
-    console.log('DISCONNECTED');
+    this.unsubscribe?.();
+    this.render_token += 1;  // a render still running is abandoned
+    if (this.first_render_pending) {
+      // Removed before its first render: it must not hold `dashboard.ready()` back forever
+      this.first_render_pending = false;
+      firstRenderDone();
+    }
   }
 
   init_html() {
     this.attachShadow({ mode: 'open' });
-    // this.userContent = this.textContent ? markdown2html(this.textContent) : '';
-    // this.shadowRoot.innerHTML = this.userContent + '\nINITIALIZING!';
-    this.shadowRoot.innerHTML = 'INITIALIZING!';
+    this.shadowRoot.innerHTML = `
+      <style>${BASE_CSS}${this.css}</style>
+      <div class="bic-title" hidden></div>
+      <div class="bic-body">
+        <div class="bic-content"></div>
+        <div class="bic-overlay" hidden></div>
+      </div>
+    `;
+    this.titleElement = this.shadowRoot.querySelector('.bic-title');
+    this.contentElement = this.shadowRoot.querySelector('.bic-content');
+    this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
   }
 
-  get table_columns() {
-    return window.db.tables[this.table];
+  build_spec() {
+    const attrs = Object.fromEntries([...this.attributes].map((attribute) => [attribute.name, attribute.value]));
+    const filters = this.dashboard?.filters;
+    const state = filters ? { filters: filters.getAll(), dateRange: filters.getDateRange(), options: filters.getOptions() } : {};
+    return buildQuerySpec(attrs, state, { multi: this.multi_measures, defaultSort: this.default_sort });
   }
 
-  async get_data() {
+  async get_data(spec) {
+    return this.dashboard.query(spec, { key: this.uid });
+  }
+
+  is_empty(result) {
+    return !result.rows || result.rows.length === 0;
+  }
+
+  generate_html(result, spec) {
     throw new Error('Not implemented');
   }
 
-  generate_html(data) {
-    throw new Error('Not implemented');
-  }
-
-  show_loading() {
-    this.shadowRoot.innerHTML = 'LOADING...';
-  }
-
-  async render() {
-    // if (this.checkVisibility() === false) {
-    //   console.log('DO NOT RENDER!');
-    //   return;
-    // }
-    this.show_loading();
-    if (!this.is_db_ready()) {
+  on_change(change) {
+    if (change.type === 'theme') {
+      return this.on_theme_change();
+    }
+    if (change.type === 'sourcesReady') {
+      // Queries wait for their table by themselves: only a data reload needs a new render.
+      if (this.is_table_mode && (change.reload || this.state === 'error')) {
+        this.render({ force: true });
+      }
       return;
     }
-    const data = await this.get_data();
-    this.generate_html(data);
+    if (this.rerender_when_filter_changes) {
+      this.render({ force: change.type === 'variables' });
+    }
   }
 
-  is_db_ready() {
-    if (window.db === undefined) {
-      return false;
-    }
-    if (window.db.db_ready === false) {
-      return false;
-    }
-    if (!this.table) {
-      return true;
-    }
-    if (this.table in window.db.tables) {
-      return true;
-    }
-    return false;
+  on_theme_change() {
   }
 
-  set_filter(filter) {
-    if ((this.filter === undefined) || (filter === undefined)) {
-      this.filter = filter;
+  // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error
+  set_state(state, message = '') {
+    this.state = state;
+    this.dataset.state = state;
+    const first_load = state === 'loading' && !this.last_result;
+    this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
+    this.overlayElement.innerHTML = (
+      first_load ? '<div class="bic-skeleton"></div>' :
+      state === 'empty' ? `<div class="bic-empty">${t('Aucune donnée', 'No data')}</div>` :
+      state === 'error' ? `<div class="bic-error" role="alert">${escapeHtml(message)}</div>` :
+      ''
+    );
+    const title = this.getAttribute('title');
+    if (title && this.show_title !== false) {
+      this.titleElement.hidden = false;
+      this.titleElement.textContent = title;
     }
-    else if (filter[0] === this.filter[0] && filter[1] === this.filter[1] && filter[2] === this.filter[2]) {
-      this.filter = undefined;
+  }
+
+  async render({ force = false } = {}) {
+    if (!this.dashboard) {
+      return;
     }
-    else if (!IS_CONTROL_KEY_DOWN) {
-      this.filter = filter;
-    }
-    else {
-      this.filter[1] = 'in';
-      if (Array.isArray(this.filter[2])) {
-        if (this.filter[2].includes(filter[2])) {
-          this.filter[2] = this.filter[2].filter((v) => v != filter[2]);
+    const token = ++this.render_token;
+    try {
+      const spec = this.build_spec();
+      // The answer also depends on the global options the Host may read (a business switch such as
+      // <ui-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.
+      const { date_granularity, period_comparison_method, ...host_options } = this.dashboard.filters.getOptions();
+      const spec_json = JSON.stringify([spec, host_options]);
+      if (force || spec_json !== this.last_spec_json || !this.last_result) {
+        this.set_state('loading');
+        const result = await this.get_data(spec);
+        if (token !== this.render_token) {
+          return;  // a newer render started meanwhile
         }
-        else {
-          this.filter[2].push(filter[2]);
-        }
+        this.last_result = result;
+        this.last_spec_json = spec_json;
+      }
+      // Same query as before (e.g. the selection of this very chart changed): no round trip.
+      if (this.is_empty(this.last_result)) {
+        this.set_state('empty');
       }
       else {
-        this.filter[2] = [this.filter[2], filter[2]];
+        this.set_state('ready');
+        await this.generate_html(this.last_result, spec);
       }
     }
-    document.dispatchEvent(new CustomEvent('filters-added', {bubbles: true, composed: true}));
-  }
-
-  get where_clause() {
-    const columns = this.table_columns;
-    const filters = CHART_ELEMENTS
-    .filter((chart) =>
-      (chart!== this) &&
-      (chart.filter !== undefined)
-      // && columns.includes(chart.filter[0])
-    );
-    return this.where + filters.map((chart) => ' and ' + filter2string(chart.filter)).join('');
+    catch (error) {
+      if (token !== this.render_token || error?.name === 'AbortError') {
+        return;
+      }
+      this.last_result = undefined;
+      this.set_state('error', error?.message || String(error));
+    }
+    if (this.first_render_pending) {
+      this.first_render_pending = false;
+      firstRenderDone();
+    }
   }
 
 }
 
 
-
 export {
   ChartElement,
-  humanize,
+  escapeHtml,
+  formatValue,
+  formatValue as humanize,
   slugify,
   titleify,
 };

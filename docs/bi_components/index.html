@@ -10,28 +10,31 @@
       
       
       
-        <link rel="canonical" href="https://unytics.io/static_bi/docs/bi_components/">
+        <link rel="canonical" href="https://unytics.io/bi-components/docs/bi_components/">
       
       
-        <link rel="prev" href="../examples/finops_bigquery/storage_costs/">
+        <link rel="prev" href="../examples/03-iframe-duckdb-host-worker/host.html">
       
       
-        <link rel="next" href="../integrations/">
+        <link rel="next" href="../architecture/">
+      
+      
+        
       
       
       <link rel="icon" href="/assets/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.15">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
-        <title>BI Components - Static BI</title>
+        <title>Components - BI Components</title>
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.342714a4.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -56,7 +59,6 @@
 
     
     
-    
   </head>
   
   
@@ -74,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#bi-components" class="md-skip">
+        <a href="#components" class="md-skip">
           Skip to content
         </a>
       
@@ -90,9 +92,9 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="Static BI" class="md-header__button md-logo" aria-label="Static BI" data-md-component="logo">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
       
-  <img src="../assets/static_bi_logo_dark.svg" alt="logo">
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -103,13 +105,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Static BI
+            BI Components
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              BI Components
+              Components
             
           </span>
         </div>
@@ -163,13 +165,13 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/unytics/static_bi" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    unytics/static_bi
+    unytics/bi-components
   </div>
 </a>
       </div>
@@ -209,7 +211,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../examples/gcp_release_notes/" class="md-tabs__link">
+        <a href="../examples/" class="md-tabs__link">
           
   
   
@@ -237,7 +239,26 @@
   
     
   
-  BI Components
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../architecture/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
 
       </a>
     </li>
@@ -296,22 +317,22 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="Static BI" class="md-nav__button md-logo" aria-label="Static BI" data-md-component="logo">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
       
-  <img src="../assets/static_bi_logo_dark.svg" alt="logo">
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
 
     </a>
-    Static BI
+    BI Components
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/unytics/static_bi" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    unytics/static_bi
+    unytics/bi-components
   </div>
 </a>
     </div>
@@ -330,9 +351,14 @@
   
   
   <span class="md-ellipsis">
+    
+  
     Get Started
+  
+
     
   </span>
+  
   
 
       </a>
@@ -349,6 +375,8 @@
     
     
       
+        
+          
         
       
         
@@ -375,14 +403,19 @@
   
   
   
-    <a href="../examples/gcp_release_notes/" class="md-nav__link">
+    <a href="../examples/" class="md-nav__link">
       
   
   
   <span class="md-ellipsis">
+    
+  
     Examples
+  
+
     
   </span>
+  
   
 
       
@@ -417,9 +450,14 @@
   
   
   <span class="md-ellipsis">
-    BI Components
+    
+  
+    Components
+  
+
     
   </span>
+  
   
 
           <span class="md-nav__icon md-icon"></span>
@@ -430,9 +468,14 @@
   
   
   <span class="md-ellipsis">
-    BI Components
+    
+  
+    Components
+  
+
     
   </span>
+  
   
 
       </a>
@@ -455,7 +498,9 @@
         <li class="md-nav__item">
   <a href="#bar-chart" class="md-nav__link">
     <span class="md-ellipsis">
-      Bar Chart
+      
+        Bar Chart
+      
     </span>
   </a>
   
@@ -464,7 +509,9 @@
         <li class="md-nav__item">
   <a href="#line-chart" class="md-nav__link">
     <span class="md-ellipsis">
-      Line Chart
+      
+        Line Chart
+      
     </span>
   </a>
   
@@ -473,7 +520,9 @@
         <li class="md-nav__item">
   <a href="#data" class="md-nav__link">
     <span class="md-ellipsis">
-      Data
+      
+        Data
+      
     </span>
   </a>
   
@@ -482,7 +531,9 @@
         <li class="md-nav__item">
   <a href="#source-table" class="md-nav__link">
     <span class="md-ellipsis">
-      Source Table
+      
+        Source Table
+      
     </span>
   </a>
   
@@ -491,7 +542,9 @@
         <li class="md-nav__item">
   <a href="#controls" class="md-nav__link">
     <span class="md-ellipsis">
-      Controls
+      
+        Controls
+      
     </span>
   </a>
   
@@ -501,6 +554,33 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -543,9 +623,14 @@
   
   
   <span class="md-ellipsis">
+    
+  
     More
+  
+
     
   </span>
+  
   
 
       
@@ -569,6 +654,7 @@
           
           
             <div class="md-content" data-md-component="content">
+              
               <article class="md-content__inner md-typeset">
                 
                   
@@ -578,7 +664,7 @@
   
 
 
-<h1 id="bi-components">BI Components<a class="headerlink" href="#bi-components" title="Permanent link">¶</a></h1>
+<h1 id="components">Components<a class="headerlink" href="#components" title="Permanent link">¶</a></h1>
 <h2 id="bar-chart">Bar Chart<a class="headerlink" href="#bar-chart" title="Permanent link">¶</a></h2>
 <h3 id="simple-bar-chart">Simple Bar Chart<a class="headerlink" href="#simple-bar-chart" title="Permanent link">¶</a></h3>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">UI</label><label for="__tabbed_1_2">Code</label></div>
@@ -594,11 +680,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
-  <span class="na">order_by</span><span class="o">=</span><span class="s">&quot;max(stock_value) desc&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
+  <span class="na">order_by</span><span class="o">=</span><span class="s">"max(stock_value) desc"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -619,11 +705,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
-  <span class="na">order_by</span><span class="o">=</span><span class="s">&quot;max(stock_value) desc&quot;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
+  <span class="na">order_by</span><span class="o">=</span><span class="s">"max(stock_value) desc"</span>
   <span class="na">horizontal</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -644,11 +730,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -669,11 +755,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
   <span class="na">horizontal</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -695,11 +781,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
   <span class="na">stacked</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -722,11 +808,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
   <span class="na">stacked</span>
   <span class="na">horizontal</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
@@ -750,11 +836,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
-  <span class="na">order_by</span><span class="o">=</span><span class="s">&quot;max(stock_value) desc&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
+  <span class="na">order_by</span><span class="o">=</span><span class="s">"max(stock_value) desc"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -774,11 +860,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -799,11 +885,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">&quot;max(stock_value)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;year&quot;</span>
-  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">&quot;company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"max(stock_value)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"year"</span>
+  <span class="na">breakdown_by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
   <span class="na">stacked</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -823,8 +909,8 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">simple-value</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">value</span><span class="o">=</span><span class="s">&quot;count(distinct company)&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">value</span><span class="o">=</span><span class="s">"count(distinct company)"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">simple-value</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -842,9 +928,9 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span>
-  <span class="na">title</span><span class="o">=</span><span class="s">&quot;Nb companies&quot;</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">value</span><span class="o">=</span><span class="s">&quot;count(distinct company)&quot;</span><span class="p">&gt;</span>
+  <span class="na">title</span><span class="o">=</span><span class="s">"Nb companies"</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">value</span><span class="o">=</span><span class="s">"count(distinct company)"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -864,11 +950,11 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">table-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">measures</span><span class="o">=</span><span class="s">&quot;sum(volume), sum(close)&quot;</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">&quot;date, company&quot;</span>
-  <span class="na">limit</span><span class="o">=</span><span class="s">&quot;10&quot;</span>
-  <span class="na">order_by</span><span class="o">=</span><span class="s">&quot;date desc&quot;</span><span class="p">&gt;</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">measures</span><span class="o">=</span><span class="s">"sum(volume), sum(close)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"date, company"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span>
+  <span class="na">order_by</span><span class="o">=</span><span class="s">"date desc"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">table-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -893,14 +979,40 @@
 <p><table-description-chart table="stocks"></table-description-chart></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">table-description-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span><span class="p">&gt;&lt;/</span><span class="nt">table-description-chart</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">table-description-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span><span class="p">&gt;&lt;/</span><span class="nt">table-description-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="data-table">Data Table<a class="headerlink" href="#data-table" title="Permanent link">¶</a></h3>
+<p>Several measures (<code>measures="..."</code>), columns always shown in the declared order (dimensions, attributes, measures).
+Click a column header to sort, click a row to filter the other components (<code>Ctrl</code> / <code>Cmd</code> + click to select several rows).</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">UI</label><label for="__tabbed_15_2">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="stocks"
+  by="company"
+  measures="max(stock_value), round(avg(stock_value), 2), count(*)"
+  formats="max(stock_value):dec, count(*):int"
+  order_by="max(stock_value) desc">
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"company"</span>
+  <span class="na">measures</span><span class="o">=</span><span class="s">"max(stock_value), round(avg(stock_value), 2), count(*)"</span>
+  <span class="na">formats</span><span class="o">=</span><span class="s">"max(stock_value):dec, count(*):int"</span>
+  <span class="na">order_by</span><span class="o">=</span><span class="s">"max(stock_value) desc"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
 </div>
 <p><br></p>
 <h2 id="source-table">Source Table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="15:2"><input checked="checked" id="__tabbed_15_1" name="__tabbed_15" type="radio" /><input id="__tabbed_15_2" name="__tabbed_15" type="radio" /><div class="tabbed-labels"><label for="__tabbed_15_1">UI</label><label for="__tabbed_15_2">Code</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">UI</label><label for="__tabbed_16_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <blockquote>
@@ -914,9 +1026,9 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
-  <span class="na">name</span><span class="o">=</span><span class="s">&quot;stocks&quot;</span>
-  <span class="na">url</span><span class="o">=</span><span class="s">&quot;https://idl.uw.edu/mosaic/data/stocks.parquet&quot;</span>
-  <span class="na">columns</span><span class="o">=</span><span class="s">&quot;*, Symbol as company, Close as stock_value, date_trunc(&#39;month&#39;, Date) as month, strftime(date, &#39;%Y&#39;) as year&quot;</span><span class="p">&gt;</span>
+  <span class="na">name</span><span class="o">=</span><span class="s">"stocks"</span>
+  <span class="na">url</span><span class="o">=</span><span class="s">"https://idl.uw.edu/mosaic/data/stocks.parquet"</span>
+  <span class="na">columns</span><span class="o">=</span><span class="s">"*, Symbol as company, Close as stock_value, date_trunc('month', Date) as month, strftime(date, '%Y') as year"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
@@ -925,13 +1037,29 @@
 <p><br></p>
 <h2 id="controls">Controls<a class="headerlink" href="#controls" title="Permanent link">¶</a></h2>
 <h3 id="date-range">Date Range<a class="headerlink" href="#date-range" title="Permanent link">¶</a></h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="16:2"><input checked="checked" id="__tabbed_16_1" name="__tabbed_16" type="radio" /><input id="__tabbed_16_2" name="__tabbed_16" type="radio" /><div class="tabbed-labels"><label for="__tabbed_16_1">UI</label><label for="__tabbed_16_2">Code</label></div>
+<p>Quick presets and start / end dates. Applies to the tables declaring a <code>date-column</code> on their <code>&lt;source-table&gt;</code>.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">UI</label><label for="__tabbed_17_2">Code</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p><date-range-picker></date-range-picker></p>
+<p><date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">date-range-picker</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-picker</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,30d,90d,365d,ytd"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="dimension-filter">Dimension Filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">UI</label><label for="__tabbed_18_2">Code</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><ui-filter dimension="company" type="select" table="stocks" label="Company"></ui-filter></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"company"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Company"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"company"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">options</span><span class="o">=</span><span class="s">"AAPL, AMZN, GOOG"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>  <span class="cm">&lt;!-- semantic mode: the values are asked to the Host --&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"date_granularity"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">options</span><span class="o">=</span><span class="s">"week:Week, month:Month"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
@@ -963,7 +1091,7 @@ document.getElementById('email_input_submit_button').onclick = async (event) => 
 <script type="module" src="../../src/components/echarts.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>
 <script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/date_range_picker.js"></script>
+<script type="module" src="../../src/components/filters.js"></script>
 
 
 
@@ -1020,10 +1148,11 @@ document.getElementById('email_input_submit_button').onclick = async (event) => 
     
     
       
-      <script id="__config" type="application/json">{"base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.indexes", "navigation.prune"], "search": "../../assets/javascripts/workers/search.d50fe291.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.indexes", "navigation.prune"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.56ea9cef.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

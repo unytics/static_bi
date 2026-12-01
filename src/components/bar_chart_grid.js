@@ -1,86 +1,102 @@
-import {ChartElement} from './base_chart.js';
+import { ChartElement, escapeHtml } from './base_chart.js';
+import { splitList } from '../query_spec.js';
+import './echarts.js';
 
+// <bar-chart-grid table="release_notes" measure="count(*)" by="release_note_type, product_name" time_by="month" limit="15" horizontal>
+// One small bar chart per dimension (and one line chart per `time_by` column), all cross-filtering each other.
+// Without `by` (table mode only), every text column of the table gets its chart.
 class BarChartGrid extends ChartElement {
 
-    constructor() {
-      super();
-      this.addEventListener('custom-select', (event) => {
-        this.breakdown_by = this.breakdown_by === event.detail ? undefined : event.detail;
-        this.shadowRoot.querySelectorAll('[table]').forEach(elem => {
-          elem.breakdown_by = elem.by !== this.breakdown_by ? this.breakdown_by : undefined;
-          elem.stacked = elem.chart_type === 'bar' && this.breakdown_by ? true : false;
-          elem.render();
-        });
+  constructor() {
+    super();
+    // "Select" tool of a chart: break every other chart down by the dimension of that chart
+    this.addEventListener('custom-select', (event) => {
+      this.breakdown_by = this.breakdown_by === event.detail ? undefined : event.detail;
+      this.shadowRoot.querySelectorAll('bar-chart, line-chart').forEach((chart) => {
+        const breakdown = chart.getAttribute('by') !== this.breakdown_by ? this.breakdown_by : undefined;
+        chart.toggleAttribute('breakdown-by', Boolean(breakdown));
+        if (breakdown) {
+          chart.setAttribute('breakdown-by', breakdown);
+        }
+        chart.toggleAttribute('stacked', Boolean(breakdown) && chart.localName === 'bar-chart');
+        chart.render();
       });
-    }
+    });
+  }
 
-    get rerender_when_filter_changes() {
-      return false;
-    }
+  get rerender_when_filter_changes() {
+    return false;
+  }
 
-    async get_data() {
-      if (this.by) {
-        return this.by.split(',').map((by) => by.trim());
+  get css() {
+    return `
+      .container {
+        display: grid;
+        grid-gap: .4rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        margin: 1em 0;
       }
-      return await window.db.list_dimensions_columns(this.table);
-    }
-
-    generate_html(dimension_columns) {
-      const sheet = new CSSStyleSheet;
-      sheet.replaceSync(`
-        .container {
-          display: grid;
-          grid-gap: .4rem;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-          margin: 1em 0;
-        }
-
-        line-chart, bar-chart {
-          display: inline-block;
-          border: .05rem solid #00000012;
-          padding: .8rem;
-          transition: border 0.25s, box-shadow 0.25s;
-        }
-
-        line-chart:hover, bar-chart:hover {
-          border-color: #0000;
-          box-shadow: 0 0.2rem 0.5rem #0000001a, 0 0 0.05rem #00000040;
-        }
-
-      `);
-      this.shadowRoot.adoptedStyleSheets.push(sheet);
-      let metrics_evolutions = '';
-      if (this.hasAttribute('time_by')) {
-        metrics_evolutions = this.getAttribute('time_by').split(',').map((by) => `
-          <line-chart
-            id="line-day"
-            table="${this.table}"
-            measure="${this.measure}"
-            by="${by.trim() === 'month' ? "date_trunc('month', date)" : by.trim()}">
-          </line-chart>
-        `).join('');
+      line-chart, bar-chart {
+        border: .05rem solid color-mix(in srgb, currentColor 8%, transparent);
+        padding: .8rem;
+        transition: border 0.25s, box-shadow 0.25s;
+        min-width: 0;
       }
-      console.log('METRICS EVOL', metrics_evolutions ? '<div class="container">' + metrics_evolutions + '</div>': '');
-      const bar_charts = dimension_columns.map(column => `
-        <bar-chart
-          table="${this.table}"
-          measure="${this.measure}"
-          by="${column}"
-          order_by="${this.getAttribute('order_by') || ''}"
-          ${this.limit ? 'limit="' + this.limit + '"' : ''}
-          ${this.is_horizontal ? 'horizontal' : ''}
-          normalized
-          select_tool="${column}"
-        >
-        </bar-chart>`
-      ).join('');
-      this.shadowRoot.innerHTML = `
-        ${metrics_evolutions ? '<div class="container">' + metrics_evolutions + '</div>': ''}
-        ${bar_charts ? '<div class="container">' + bar_charts + '</div>': ''}
-      `;
+      line-chart:hover, bar-chart:hover {
+        border-color: #0000;
+        box-shadow: 0 0.2rem 0.5rem #0000001a, 0 0 0.05rem #00000040;
+      }
+    `;
+  }
+
+  build_spec() {
+    return { mode: 'describe', table: this.getAttribute('table') };
+  }
+
+  // The data of the grid is its list of dimensions
+  async get_data(spec) {
+    const by = splitList(this.attr('by'));
+    if (by.length || !this.is_table_mode) {
+      return { rows: by.map((dimension) => ({ dimension })) };
     }
+    const { rows } = await this.dashboard.query(spec);
+    return { rows: rows.filter((row) => row.column_type === 'VARCHAR').map((row) => ({ dimension: row.column_name })) };
+  }
+
+  is_empty() {
+    return false;
+  }
+
+  generate_html({ rows }) {
+    // Attributes forwarded as-is to every chart of the grid
+    const forwarded = [...this.attributes].map((attribute) => attribute.name)
+      .filter((name) => ['table', 'measure', 'where', 'date-column', 'compare', 'format'].includes(name) || name.startsWith('param-'))
+      .map((name) => `${name}="${escapeHtml(this.getAttribute(name))}"`)
+      .join(' ');
+    // Table mode: one line chart per time column. Semantic mode: time is not a dimension of the
+    // dictionary but a granularity of the query (time_by="date" means a daily series).
+    const line_charts = splitList(this.attr('time_by', 'time-by')).map((by) => (this.is_table_mode
+      ? `<line-chart ${forwarded} by="${escapeHtml(by === 'month' ? "date_trunc('month', date)" : by)}"></line-chart>`
+      : `<line-chart ${forwarded} granularity="${escapeHtml(by === 'date' ? 'day' : by)}"></line-chart>`
+    )).join('');
+    const order_by = this.attr('sort-by', 'order_by');
+    const bar_charts = rows.map(({ dimension }) => `
+      <bar-chart
+        ${forwarded}
+        by="${escapeHtml(dimension)}"
+        ${order_by ? `order_by="${escapeHtml(order_by)}"` : ''}
+        ${this.hasAttribute('limit') ? `limit="${escapeHtml(this.getAttribute('limit'))}"` : ''}
+        ${this.hasAttribute('horizontal') && this.getAttribute('horizontal') !== 'false' ? 'horizontal' : ''}
+        ${this.is_table_mode ? 'normalized' : ''}
+        select_tool="${escapeHtml(dimension)}">
+      </bar-chart>
+    `).join('');
+    this.contentElement.innerHTML = `
+      ${line_charts ? `<div class="container">${line_charts}</div>` : ''}
+      ${bar_charts ? `<div class="container">${bar_charts}</div>` : ''}
+    `;
+  }
 
 }
 
-
-customElements.define("bar-chart-grid", BarChartGrid);
+customElements.define('bar-chart-grid', BarChartGrid);
