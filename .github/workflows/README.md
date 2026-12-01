@@ -64,7 +64,7 @@ GitHub authenticates to Google Cloud with **Workload Identity Federation**: no k
     --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository_id/$GITHUB_REPO_ID"
 
   echo
-  echo "== Done. GitHub repository variables:"
+  echo "== Done. GitHub repository secrets:"
   echo "GCP_PROJECT_ID=$PROJECT_ID"
   echo "GCP_REGION=$REGION"
   echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/bi-components"
@@ -81,12 +81,14 @@ What it creates:
 | Service account | `bi-components-deployer` | Used by the workflow. Cloud Run Admin on the project, Artifact Registry Writer on the repository, Service Account User on the runtime account. |
 | Workload identity pool / provider | `github` / `bi-components` | Lets GitHub Actions act as the deployer, for this repository and branch `main` only |
 
-**2. GitHub.** Add the four lines printed at the end as repository **variables** (Settings > Secrets and variables > Actions > Variables). None of them is secret.
+**2. GitHub.** Add the four lines printed at the end as repository **secrets** (Settings > Secrets and variables > Actions > Secrets).
 
 **3. Cloudflare.** In the Cloudflare dashboard: My Profile > API Tokens > Create Token, template **Edit Cloudflare Workers**, limited to your account and to the `unytics.io` zone. Then in GitHub:
 
-- the token as a repository **secret** named `CLOUDFLARE_API_TOKEN` (Settings > Secrets and variables > Actions > Secrets);
-- your Cloudflare account ID (shown in the dashboard sidebar, on the Workers & Pages overview) as a repository **variable** named `CLOUDFLARE_ACCOUNT_ID`.
+- the token as a repository secret named `CLOUDFLARE_API_TOKEN`;
+- your Cloudflare account ID (on the Workers & Pages overview, or in the dashboard URL) as a repository secret named `CLOUDFLARE_ACCOUNT_ID`.
+
+The workflow reads six secrets in all; they appear as `***` in the run logs.
 
 **4. Deploy.** Push to `main`, or start the workflow by hand. The Cloud Run service is `bi-components-streamlit`; the Worker is `bi-components-router`.
 

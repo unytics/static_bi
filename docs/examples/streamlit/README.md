@@ -67,7 +67,7 @@ docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-streamlit
 
 The second command serves the app at <http://localhost:8080>. Two environment variables adapt it to where it is published: `BASE_URL_PATH` (the path Streamlit is served under) and `ALLOWED_ORIGIN` (the only site allowed to open its WebSocket).
 
-**Deployment.** [`.github/workflows/deploy-streamlit.yml`](../../../.github/workflows/deploy-streamlit.yml) builds and deploys on every push to `main` that touches `src/` or this folder. The one-time Google Cloud setup (a script to paste in Cloud Shell) and the four repository variables it needs are described in [`.github/workflows/README.md`](../../../.github/workflows/README.md). The service scales to zero and is limited to one instance, because Streamlit keeps each session in memory.
+**Deployment.** [`.github/workflows/deploy-streamlit.yml`](../../../.github/workflows/deploy-streamlit.yml) builds and deploys on every push to `main` that touches `src/` or this folder. The one-time Google Cloud setup (a script to paste in Cloud Shell) and the repository secrets it needs are described in [`.github/workflows/README.md`](../../../.github/workflows/README.md). The service scales to zero and is limited to one instance, because Streamlit keeps each session in memory.
 
 **Routing.** The workflow then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) on the routes `unytics.io/bi-components/docs/examples/streamlit*`, forwarded to Cloud Run with the path kept as is (Streamlit expects it, see `BASE_URL_PATH`) and WebSockets passing through, and `unytics.io/static_bi*`, redirected to the new name of the project.
 
