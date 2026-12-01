@@ -1,102 +1,61 @@
+// Declares data sources to the connector through `window.dashboard.registerSource`.
+// (Used with the duckdb-wasm connector; in a sandboxed iframe the data lives on the Host.)
+import { whenDashboard } from './base_chart.js';
 
 
+// <source-table name="stocks" url="stocks.parquet" columns="*, Close as stock_value" date-column="Date">
+// Parquet, CSV and JSON urls are supported. Without `url`, set `element.data = [records]` then call `element.load(true)`.
 class SourceTable extends HTMLElement {
 
-  constructor() {
-    super();
-  }
-
-  async connectedCallback() {
-    console.log('SOURCE TABLE CONNETED');
+  connectedCallback() {
     this.name = this.getAttribute('name');
     this.source_url = this.getAttribute('url');
     this.columns = this.getAttribute('columns');
-    const loaded = await this.load();
-    if (!loaded) {
-      document.addEventListener(('db-ready'), (event) => {this.load();});
-    }
+    this.load();
   }
 
-  disconnectedCallback() {
-    console.log('DISCONNECTED SOURCE TABLE');
-  }
-
-
-  async load(force_reload=false) {
-    if (window.db === undefined || (!this.data && !this.source_url)) {
+  async load(force_reload = false) {
+    if (!this.data && !this.source_url) {
       return false;
     }
-    if (this.data) {
-      await window.db.create_table_from_records(this.name, this.data, this.columns, force_reload);
-    }
-    else {
-      await window.db.create_table(this.name, this.source_url, this.columns, force_reload);
-    }
-    console.log('EMITTED', `data-loaded:${this.name}`);
-    this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, {bubbles: true, composed: true}));
-    this.dispatchEvent(new CustomEvent(`data-loaded`, {bubbles: true, composed: true}));
+    const dashboard = await whenDashboard();
+    await dashboard.registerSource({
+      name: this.name,
+      url: this.data ? undefined : this.source_url,
+      data: this.data,
+      columns: this.columns,
+      dateColumn: this.getAttribute('date-column') || this.getAttribute('date_column') || undefined,
+      format: this.getAttribute('format') || undefined,
+      force: force_reload,
+    });
+    this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent('data-loaded', { bubbles: true, composed: true }));
     return true;
   }
 
 }
 
 
+// <source-view name="top_companies">select company, max(stock_value) as top from stocks group by 1</source-view>
+// The view can be used as `table="top_companies"` or as a named query: `window.dashboard.query('top_companies')`.
 class SourceView extends HTMLElement {
 
-  constructor() {
-    super();
-  }
-
   async connectedCallback() {
+    if (this.sql === undefined) {
+      this.sql = this.textContent;
+      this.textContent = '';
+    }
     this.name = this.getAttribute('name');
-    this.sql = this.textContent;
-    this.textContent = '';
-    this.source_tables = extractTableNames(this.sql);
-    const loaded = await this.load();
-    if (!loaded) {
-      for (const table of this.source_tables) {
-        document.addEventListener(`data-loaded:${table}`, (event) => {this.load();});
-      }
-    }
-  }
-
-  async load() {
-    let db_is_ready = window.db !== undefined;
-    if (db_is_ready) {
-      for (const table of this.source_tables) {
-        if(!(table in window.db.tables)) {
-          db_is_ready = false;
-          break;
-        }
-      }
-    }
-    if (!db_is_ready) {
-      return false;
-    }
-    await window.db.create_view(this.name, this.sql);
-    console.log('EMITTED', `data-loaded:${this.name}`);
-    this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, {bubbles: true, composed: true}));
-    this.dispatchEvent(new CustomEvent(`data-loaded`, {bubbles: true, composed: true}));
-    return true;
+    const dashboard = await whenDashboard();
+    await dashboard.registerSource({
+      name: this.name,
+      sql: this.sql,
+      dateColumn: this.getAttribute('date-column') || this.getAttribute('date_column') || undefined,
+    });
+    this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));
   }
 
 }
 
-customElements.define("source-table", SourceTable);
-customElements.define("source-view", SourceView);
-
-
-
-function extractTableNames(sql_query) {
-  if (!sql_query) {
-    return [];
-  }
-
-  const regex = /(?:FROM|JOIN)\s+(\w.*)/gi;
-  const tableNames = [];
-  let match;
-  while ((match = regex.exec(sql_query)) !== null) {
-    tableNames.push(match[1]);
-  }
-  return tableNames;
-}
+customElements.define('source-table', SourceTable);
+customElements.define('source-view', SourceView);

@@ -1,5 +1,8 @@
 # <strong><simple-value table="proposals" value="conference_name"></simple-value></strong> Conference Proposals
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/conference_hall/forward_data_conference.md)
+
+
 <style>
 .md-typeset .grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

@@ -55,7 +55,7 @@ To follow the evolution of stocks value of some companies over time, create an h
 </line-chart>
 
 
-<script type="module" src="https://unytics.io/static_bi/src/connectors/duckdb.js"></script>
+<script type="module" src="https://unytics.io/static_bi/src/connectors/duckdb-wasm.js"></script>
 <script type="module" src="https://unytics.io/static_bi/src/components/source_tables.js"></script>
 <script type="module" src="https://unytics.io/static_bi/src/components/echarts.js"></script>
 ```
@@ -101,17 +101,75 @@ You can deploy a website with Static BI components anywhere:
 
 
 
+<br>
+
+
+## Architecture: one interface, `window.dashboard`
+
+BI components never build SQL and never talk to a database. They turn their HTML attributes into a **`QuerySpec`** and hand it to **`window.dashboard`**, a small interface installed by a **connector**. The same components therefore run in two architectures:
+
+| | Connector | Where queries run |
+|---|---|---|
+| **Standalone, in the browser** | [`src/connectors/duckdb-wasm.js`](src/connectors/duckdb-wasm.js) | DuckDB-WASM (Web Worker) in the page, on Parquet / CSV / JSON files declared with `<source-table>` |
+| **Sandboxed iframe ↔ Host** | [`src/connectors/iframe-bridge.js`](src/connectors/iframe-bridge.js) | In the parent application: the page lives in `<iframe sandbox="allow-scripts">` with `connect-src 'none'` and only exchanges `postMessage` messages with its Host ([`host-bridge.js`](src/connectors/host-bridge.js)) |
+
+and with two query grammars:
+
+| | Example | QuerySpec |
+|---|---|---|
+| **Table mode** (SQL expressions) | `<bar-chart table="stocks" measure="avg(stock_value)" by="company">` | `{ mode: "table", table, metrics, dimensions, breakdown, filters, ... }` compiled to SQL by the connector |
+| **Semantic mode** (no `table` attribute) | `<bar-chart measure="revenue" by="region" compare="yoy">` | `{ mode: "semantic", metrics, dimensions, filters, date_range, period_comparison_method, ... }` resolved by the Host's measures dictionary |
+
+```js
+const { rows, meta } = await window.dashboard.query(spec);      // or query('a_named_query')
+window.dashboard.filters.toggle('country', 'France', { multi: true });   // what a Ctrl + click does
+window.dashboard.filters.setDateRange(['2026-01-01', '2026-11-30']);
+window.dashboard.subscribe((change) => render());               // filters, dateRange, options, variables, theme, sourcesReady
+```
+
+Custom scripts (for instance a hand-written ECharts chart) use exactly the same API as the built-in components.
+
+👉 Details: [Architecture](docs/architecture.md) · runnable demos: [`examples/`](docs/examples/README.md)
+
+<br>
+
+
+## Run the examples and the tests
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000/docs/examples/> followed by the path of an example:
+
+- [`01-duckdb-wasm-standalone/`](docs/examples/01-duckdb-wasm-standalone/index.html) : static page, DuckDB-WASM in the browser
+- [`02-iframe-semantic-playground/host.html`](docs/examples/02-iframe-semantic-playground/host.html) : Host + sandboxed iframe, semantic mode, security playground
+- [`03-iframe-duckdb-host-worker/host.html`](docs/examples/03-iframe-duckdb-host-worker/host.html) : sandboxed iframe in table mode, DuckDB-WASM running in the Host
+
+```bash
+npm test
+```
+
+```bash
+npm install && npm run test:e2e
+```
+
+`npm test` runs the unit tests (no dependency needed). `npm run test:e2e` opens the examples in headless Chromium (needs Playwright).
+
+<br>
+
+
 <details markdown>
 
 <summary>How it works</summary>
 
-Static BI is Powered by [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview), [ECharts](https://echarts.apache.org/) and [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components).
+Static BI is Powered by [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview), [ECharts](https://echarts.apache.org/) and [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). No build step: everything is vanilla ES modules.
 
-1.  **Data Management:** The `<source-table>` components initializes DuckDB-WASM and instruct it to load data (e.g., fetch a Parquet file or fetch data from an API) within the in-browser database.
-2.  **Component Initialization:** Custom elements like `<bar-chart>`, `<score-card>`, etc., are defined in JavaScript modules and used directly in the HTML/Markdown content.
-3.  **Data Querying:** When the page loads or filters change, each component constructs a SQL query based on its attributes (e.g., `table`, `measure`, `by`, `breakdown_by`) and the current global filters. It sends this query to `DuckDB`.
-4.  **Rendering:** The component receives query results from DuckDB and renders the visualization using ECharts or by generating appropriate HTML (for tables/scorecards).
-5.  **Interactivity:** Click events on chart elements trigger a filter update. The `base_chart.js` logic updates the global filter state and dispatches an event, causing relevant components to re-query data and re-render.
+1.  **Connector:** a connector script installs `window.dashboard` (DuckDB-WASM in the page, or a `postMessage` bridge to a Host).
+2.  **Data Management (standalone):** `<source-table>` components register their file (Parquet, CSV, JSON) with `window.dashboard.registerSource`; the connector loads it into the in-browser database.
+3.  **Data Querying:** when the page loads or filters change, each component builds a `QuerySpec` from its attributes (`table`, `measure`, `by`, `breakdown-by`...) and the global filters, and calls `window.dashboard.query(spec)`. The connector compiles it to SQL (or forwards it to the Host).
+4.  **Rendering:** the component receives `{ rows, meta }` and renders with ECharts or plain HTML (tables, score cards), with loading / empty / error states.
+5.  **Interactivity:** a click on a chart element calls `window.dashboard.filters.toggle(dimension, value)`. Every subscribed component queries again and re-renders.
 
 </details>
 
@@ -146,7 +204,6 @@ Static BI is fully open-source (MIT License). Any contribution is more than welc
 
 - Add Examples
 - Add Documentation
-- Add controls such as date-range or dimension selection.
 - Create a playground to edit dashboard code online and see result in realtime
 - Add connectors to:
     - cubejs

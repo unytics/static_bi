@@ -1,5 +1,8 @@
 # BigQuery Release Notes
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/bigquery_release_notes.md)
+
+
 <source-table
     name="__release_notes"
     url="https://xml2json.paul-marcombes.workers.dev/?url=https://cloud.google.com/feeds/bigquery-release-notes.xml"

@@ -1,5 +1,8 @@
 # FinOps BigQuery <unytics-app dataset="nickel/finops" tables="daily_jobs_cost"></unytics-app>
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/finops_bigquery/overview.md)
+
+
 <style>
 .md-typeset .grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

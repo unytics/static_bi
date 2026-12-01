@@ -1,5 +1,8 @@
 # Google Cloud Release Notes
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/gcp_release_notes.md)
+
+
 ??? info "How this page was created"
 
     1/ The release notes are exported from a BigQuery public dataset to a public cloud storage bucket using the following query:

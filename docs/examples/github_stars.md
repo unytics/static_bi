@@ -1,5 +1,8 @@
 # GitHub Stars
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/github_stars.md)
+
+
 Show the Stars History of any public GitHub repository.
 
 
@@ -104,9 +107,7 @@ repo_input.addEventListener("keyup", ({key}) => {
     }
 });
 
-load_data();
-
-
+customElements.whenDefined('source-table').then(load_data);
 
 </script>
 

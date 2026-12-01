@@ -314,6 +314,32 @@
 
 
 
+### Data Table
+
+Several measures (`measures="..."`), columns always shown in the declared order (dimensions, attributes, measures).
+Click a column header to sort, click a row to filter the other components (`Ctrl` / `Cmd` + click to select several rows).
+
+=== "UI"
+    <data-table
+      table="stocks"
+      by="company"
+      measures="max(stock_value), round(avg(stock_value), 2), count(*)"
+      formats="max(stock_value):dec, count(*):int"
+      order_by="max(stock_value) desc">
+    </data-table>
+
+=== "Code"
+    ``` html
+    <data-table
+      table="stocks"
+      by="company"
+      measures="max(stock_value), round(avg(stock_value), 2), count(*)"
+      formats="max(stock_value):dec, count(*):int"
+      order_by="max(stock_value) desc">
+    </data-table>
+    ```
+
+
 <br>
 
 ## Source Table
@@ -342,12 +368,27 @@
 
 ### Date Range
 
+Quick presets and start / end dates. Applies to the tables declaring a `date-column` on their `<source-table>`.
+
 === "UI"
-    <date-range-picker></date-range-picker>
+    <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
 
 === "Code"
     ``` html
-    <date-range-picker></date-range-picker>
+    <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+    ```
+
+### Dimension Filter
+
+=== "UI"
+    <ui-filter dimension="company" type="select" table="stocks" label="Company"></ui-filter>
+
+=== "Code"
+    ``` html
+    <ui-filter dimension="company" type="select" table="stocks" label="Company"></ui-filter>
+    <ui-filter dimension="company" type="segmented" options="AAPL, AMZN, GOOG"></ui-filter>
+    <ui-filter dimension="region"></ui-filter>  <!-- semantic mode: the values are asked to the Host -->
+    <ui-filter option="date_granularity" type="segmented" options="week:Week, month:Month"></ui-filter>
     ```
 
 
@@ -381,4 +422,4 @@ document.getElementById('email_input_submit_button').onclick = async (event) => 
 <script type="module" src="../../src/components/echarts.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>
 <script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/date_range_picker.js"></script>
+<script type="module" src="../../src/components/filters.js"></script>

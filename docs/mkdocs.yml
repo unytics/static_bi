@@ -10,14 +10,20 @@ site_dir: '../../site'
 nav:
   - Get Started: README.md
   - Examples:
-    - Google Cloud Release Notes: docs/examples/gcp_release_notes.md
-    - GitHub Stars: docs/examples/github_stars.md
-    - Conference-Hall Proposals:
-      - Forward Data Conference: docs/examples/conference_hall/forward_data_conference.md
-    - FinOps BigQuery:
-      - Overview: docs/examples/finops_bigquery/overview.md
-      - Storage Cost: docs/examples/finops_bigquery/storage_costs.md
+    - Overview: docs/examples/README.md
+    - Standalone (DuckDB-WASM in the browser):
+      - Sales Dashboard: docs/examples/01-duckdb-wasm-standalone/index.html
+      - Google Cloud Release Notes: docs/examples/gcp_release_notes.md
+      - GitHub Stars: docs/examples/github_stars.md
+      - Conference-Hall Proposals: docs/examples/conference_hall/forward_data_conference.md
+      - FinOps BigQuery:
+        - Overview: docs/examples/finops_bigquery/overview.md
+        - Storage Cost: docs/examples/finops_bigquery/storage_costs.md
+    - Sandboxed Iframe (queries run in the Host):
+      - Semantic Playground: docs/examples/02-iframe-semantic-playground/host.html
+      - DuckDB-WASM in the Host: docs/examples/03-iframe-duckdb-host-worker/host.html
   - BI Components: docs/bi_components.md
+  - Architecture: docs/architecture.md
   - More:
     - Integrations: docs/integrations.md
     - Customization: docs/customization.md
@@ -59,3 +65,8 @@ markdown_extensions:
       alternate_style: true
 plugins:
   - search
+exclude_docs: |
+  node_modules/
+  /tests/
+  /package.json
+  /package-lock.json

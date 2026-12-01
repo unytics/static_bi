@@ -13,6 +13,9 @@ hide:
 
 # Acquisition Dashboard <unytics-app tables="subscriptions_grouped"></unytics-app>
 
+[Source on GitHub](https://github.com/unytics/static_bi/blob/main/docs/examples/acquisition.md)
+
+
 > Scope: French Subscriptions
 
 <div class="grid cards" markdown>

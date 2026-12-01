@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>static_bi v1 markup (regression page)</title>
+</head>
+<body>
+  <!-- The markup below is the one of the v1 documentation pages (docs/bi_components.md, docs/examples/*.md):
+       v1 attribute names (value, breakdown_by, order_by="... desc", where, ...), v1 tags and v1 script urls. -->
+
+  <source-table
+    name="stocks"
+    url="../../../docs/examples/data/orders.csv"
+    columns="*, country as company, revenue as stock_value, date_trunc('month', date) as month, strftime(date, '%Y') as year">
+  </source-table>
+
+  <source-view name="top_companies" style="display: none">
+    select company, max(stock_value) as top_value
+    from stocks_by_company
+  group by 1
+  </source-view>
+  <source-view name="stocks_by_company" style="display: none">
+    select company, stock_value from stocks
+  </source-view>
+
+  <source-table name="stars_history"></source-table>
+
+  <h1><strong><simple-value table="stocks" value="count(distinct company)"></simple-value></strong> companies</h1>
+
+  <date-range-picker></date-range-picker>
+
+  <score-card id="nb-companies" title="Nb companies" table="stocks" value="count(distinct company)"></score-card>
+  <score-card id="formatted" title="Revenue" table="stocks" value="sum(stock_value)" format='#,##0'></score-card>
+  <score-card id="top-query" title="Top Company" table="stocks" value="any_value(company)" where="company is not null" by="company" order_by="sum(stock_value) desc"></score-card>
+  <score-card id="top-value" title="Top Category" table="stocks" value="category" where="category is not null" order_by="sum(stock_value) desc" style_value="font-size: 0.5rem; text-align: left;"></score-card>
+  <score-card id="stars" table="stars_history" title="Nb Stars" value="max(nb_stars)"></score-card>
+  <score-card id="view-card" table="top_companies" title="Top value" value="max(top_value)"></score-card>
+
+  <bar-chart id="simple" table="stocks" measure="max(stock_value)" by="company" limit="10" order_by="max(stock_value) desc"></bar-chart>
+  <bar-chart id="horizontal" table="stocks" measure="max(stock_value)" by="company" limit="3" order_by="max(stock_value) desc" horizontal></bar-chart>
+  <bar-chart id="stacked" table="stocks" measure="max(stock_value)" by="year" breakdown_by="company" limit="10" stacked></bar-chart>
+  <line-chart id="line" table="stocks" measure="avg(stock_value)" by="month" order_by="month"></line-chart>
+  <line-chart id="multi-line" table="stocks" measure="max(stock_value)" by="year" breakdown_by="company" limit="10"></line-chart>
+  <line-chart id="stars-line" table="stars_history" by="date" measure="nb_stars" order_by="date"></line-chart>
+
+  <bar-chart-grid table="stocks" measure="count(*)" by="channel, category" time_by="month" limit="15" horizontal></bar-chart-grid>
+  <bar-chart-grid id="auto-grid" table="stocks_by_company" measure="sum(stock_value)" limit="5" horizontal="true"></bar-chart-grid>
+
+  <table-chart id="table" table="stocks" measures="sum(quantity), sum(stock_value)" by="date, company" limit="10" order_by="date desc"></table-chart>
+  <table-chart id="raw-table" table="stocks" by="date, company, category, channel" order_by="date desc" limit="50"></table-chart>
+  <tables-list-chart></tables-list-chart>
+  <table-description-chart table="stocks"></table-description-chart>
+
+
+  <script type="module" src="../../../src/connectors/duckdb.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/bar_chart_grid.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/date_range_picker.js"></script>
+  <script type="module">
+    // docs/examples/github_stars.md: data fetched by a script then given to the source table
+    const source_table = document.querySelector('source-table[name="stars_history"]');
+    window.load_stars = async (records) => {
+      source_table.data = records;
+      await source_table.load(true);
+    };
+    window.load_stars([{ date: '2025-01-01', nb_stars: 10 }, { date: '2025-02-01', nb_stars: 25 }, { date: '2025-03-01', nb_stars: 42 }]);
+  </script>
+</body>
+</html>

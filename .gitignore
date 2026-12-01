@@ -1,2 +1,4 @@
 .venv/
 site/
+node_modules/
+tests/e2e/.vendor/

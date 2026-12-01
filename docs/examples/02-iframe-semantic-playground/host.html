@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>static_bi · 02 · Host + sandboxed iframe (semantic mode)</title>
+  <link rel="stylesheet" href="../examples.css">
+  <style>
+    body { padding: 0; height: 100vh; display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; }
+    aside { display: flex; flex-direction: column; gap: .9rem; padding: 1rem; overflow: auto; border-right: 1px solid var(--color-base-300); background: var(--color-base-100); min-height: 0; }
+    aside h1 { font-size: 1.05rem; }
+    aside label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .25rem; }
+    aside select { width: 100%; font: inherit; color: inherit; background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: .4em; padding: .4em; }
+    aside .hint { font-size: .8rem; opacity: .7; margin: .25rem 0 0; }
+    .switch { display: flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .85rem; }
+    .switch input { width: 1.1em; height: 1.1em; }
+    #console { flex: 1; min-height: 12rem; overflow: auto; border: 1px solid var(--color-base-300); border-radius: .4rem; background: var(--color-base-200); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #console details { border-bottom: 1px solid var(--color-base-300); padding: .15rem .4rem; }
+    #console summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #console pre { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #console .in summary::before { content: "iframe → host  "; color: var(--color-primary); }
+    #console .out summary::before { content: "host → iframe  "; opacity: .6; }
+    #console .engine summary::before { content: "host → engine  "; color: #b45309; }
+    #console .error summary { color: #dc2626; }
+    #console .batch { background: var(--color-primary); color: #fff; border-radius: 999px; padding: 0 .5em; margin-left: .3em; }
+    .console-title { display: flex; justify-content: space-between; align-items: center; }
+    main { min-width: 0; min-height: 0; display: flex; }
+    iframe { flex: 1; border: 0; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+
+  <aside>
+    <div>
+      <h1>Host (parent application)</h1>
+      <p class="hint">The dashboard on the right runs in an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access. Everything goes through <code>postMessage</code>: the Host validates, applies the user's rights, then queries the measures engine.</p>
+      <p class="hint"><a href="https://github.com/unytics/static_bi/tree/main/docs/examples/02-iframe-semantic-playground">Source on GitHub</a> · <a href="../">All examples</a></p>
+    </div>
+    <div>
+      <label for="preset">Generated dashboard</label>
+      <select id="preset"></select>
+      <p class="hint" id="preset-description"></p>
+    </div>
+    <div>
+      <label for="profile">User profile (row-level security)</label>
+      <select id="profile"></select>
+      <p class="hint" id="profile-description"></p>
+    </div>
+    <label class="switch"><input type="checkbox" id="dark"> Dark theme <span class="hint" style="margin: 0; font-weight: 400">(STATE_SYNC, the iframe is not reloaded)</span></label>
+    <div>
+      <label class="switch"><input type="checkbox" id="allow-table"> ALLOW_TABLE_MODE</label>
+      <p class="hint">Off (default): any <code>mode: "table"</code> query coming from the iframe is rejected.</p>
+    </div>
+    <div class="console-title">
+      <label style="margin: 0">postMessage log <span class="hint" style="font-weight: 400" id="counter"></span></label>
+      <button class="plain" id="clear">Clear</button>
+    </div>
+    <div id="console" aria-live="off"></div>
+  </aside>
+
+  <main>
+    <!-- NEVER allow-same-origin / allow-forms / allow-popups / allow-top-navigation -->
+    <iframe id="sandbox" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Sandboxed dashboard"></iframe>
+  </main>
+
+  <script type="module" src="host.js"></script>
+</body>
+</html>
