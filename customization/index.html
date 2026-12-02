@@ -928,7 +928,7 @@
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"my-chart"</span> <span class="na">style</span><span class="o">=</span><span class="s">"height: 300px"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">echarts</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js'</span><span class="p">;</span>
+<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">echarts</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js'</span><span class="p">;</span>
 
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">echarts</span><span class="p">.</span><span class="nx">init</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'my-chart'</span><span class="p">),</span><span class="w"> </span><span class="s1">'app'</span><span class="p">);</span>
 
@@ -950,9 +950,10 @@
 <h2 id="serving-the-libraries-yourself">Serving the libraries yourself<a class="headerlink" href="#serving-the-libraries-yourself" title="Permanent link">¶</a></h2>
 <p>By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To serve them from your own domain, redirect their addresses with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the BI Components scripts:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
-<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
+<p>DuckDB-WASM also downloads its Parquet and JSON readers from <code>extensions.duckdb.org</code> the first time a page reads such a file; CSV files and records pushed by a script need no download.</p>
 <p>Sandboxed frames do not need this: their Host embeds the libraries in the frame, which has no network access. See <a href="../architecture/#where-the-iframe-gets-its-libraries">where the iframe gets its libraries</a>.</p>
 
 

@@ -1201,11 +1201,11 @@ A global filter only applies to the tables that have the filtered column.
 </table>
 <ul>
 <li><strong>Inline</strong> adds about 1.45 MB to the <code>srcdoc</code> (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. <code>source: (libraryUrl) =&gt; url</code> makes the Host fetch them from its own domain instead of jsDelivr.</li>
-<li><strong>Your own CDN</strong> must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (<code>/npm/echarts@5.6.0/dist/echarts.esm.min.js</code>); pass <code>url: (libraryUrl) =&gt; yourUrl</code> for another layout.</li>
+<li><strong>Your own CDN</strong> must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (<code>/npm/echarts@6.1.0/dist/echarts.esm.min.js</code>); pass <code>url: (libraryUrl) =&gt; yourUrl</code> for another layout.</li>
 </ul>
 <p>A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
-<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="theme">Theme<a class="headerlink" href="#theme" title="Permanent link">¶</a></h2>
