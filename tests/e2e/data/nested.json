@@ -1,0 +1,37 @@
+{
+ "shop": "demo",
+ "orders": [
+  {
+   "id": 0,
+   "customer": {
+    "country": "France"
+   },
+   "amount": 10.5,
+   "at": "2026-01-01"
+  },
+  {
+   "id": 1,
+   "customer": {
+    "country": "Spain"
+   },
+   "amount": 21.0,
+   "at": "2026-01-02"
+  },
+  {
+   "id": 2,
+   "customer": {
+    "country": "France"
+   },
+   "amount": 31.5,
+   "at": "2026-01-03"
+  },
+  {
+   "id": 3,
+   "customer": {
+    "country": "Spain"
+   },
+   "amount": 42.0,
+   "at": "2026-01-04"
+  }
+ ]
+}

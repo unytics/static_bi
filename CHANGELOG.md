@@ -2,6 +2,22 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
+## 1.1.0
+
+Library upgrades. Dashboards keep the same look and the same figures: every example was compared before and after, component by component and pixel by pixel.
+
+### Changed
+
+- **DuckDB-WASM 1.32.0** (DuckDB 1.4.3, was 0.9.2) in the standalone connector: two years of SQL features and fixes.
+- **Apache ECharts 6.1.0** (was 5.6.0). The `app` theme pins the few sizes that changed (line symbols, pie label lines, legend spacing), so charts look the same. Custom charts that use another theme get the new ECharts defaults, for instance a legend at the bottom.
+- The standalone connector no longer loads the Flechette library: results are decoded by the Arrow reader shipped with DuckDB-WASM.
+
+### To know
+
+- With the new DuckDB, the **Parquet** and **JSON** readers are extensions that the browser downloads from `extensions.duckdb.org` the first time a page reads such a file. CSV files and records pushed by a script need nothing. A page that must work without access to that domain should use CSV.
+- List columns are now real arrays in query results (they were array-like objects).
+- Interval columns are not converted to a usable value: cast them in SQL (for instance `epoch(interval)`).
+
 ## 1.0.0
 
 First stable version. Compared with the `0.x` scripts published until now:

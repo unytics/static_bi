@@ -1,4 +1,4 @@
-import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js';
+import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
 import { ChartElement, whenDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue } from '../format.js';
@@ -57,7 +57,10 @@ export function registerAppTheme(theme = {}) {
     backgroundColor: 'transparent',
     textStyle: { color: text },
     title: { textStyle: { color: text }, subtextStyle: { color: muted } },
-    legend: { textStyle: { color: text }, pageTextStyle: { color: muted }, pageIconColor: muted },
+    legend: { textStyle: { color: text }, pageTextStyle: { color: muted }, pageIconColor: muted, itemGap: 10 },
+    // Sizes kept from ECharts 5, so that charts look the same in ECharts 6
+    line: { symbolSize: 4 },
+    pie: { labelLine: { length2: 15 } },
     tooltip: { backgroundColor: background, borderColor: line, textStyle: { color: text } },
     categoryAxis: { ...axis, splitLine: { show: false } },
     valueAxis: axis,

@@ -252,13 +252,13 @@ The components import ECharts by its jsDelivr URL. `bundleModules(urls, { librar
 | `'jsdelivr'` | the public jsDelivr CDN | `https://cdn.jsdelivr.net` only |
 
 - **Inline** adds about 1.45 MB to the `srcdoc` (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. `source: (libraryUrl) => url` makes the Host fetch them from its own domain instead of jsDelivr.
-- **Your own CDN** must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (`/npm/echarts@5.6.0/dist/echarts.esm.min.js`); pass `url: (libraryUrl) => yourUrl` for another layout.
+- **Your own CDN** must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (`/npm/echarts@6.1.0/dist/echarts.esm.min.js`); pass `url: (libraryUrl) => yourUrl` for another layout.
 
 A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">
-{ "imports": { "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js": "/vendor/echarts.esm.min.js" } }
+{ "imports": { "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js": "/vendor/echarts.esm.min.js" } }
 </script>
 ```
 

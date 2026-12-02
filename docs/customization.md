@@ -78,7 +78,7 @@ When no component fits, write the chart yourself with [ECharts](https://echarts.
 <div id="my-chart" style="height: 300px"></div>
 
 <script type="module">
-  import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js';
+  import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
 
   const chart = echarts.init(document.getElementById('my-chart'), 'app');
 
@@ -105,8 +105,10 @@ By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To
 
 ``` html
 <script type="importmap">
-{ "imports": { "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js": "/vendor/echarts.esm.min.js" } }
+{ "imports": { "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js": "/vendor/echarts.esm.min.js" } }
 </script>
 ```
+
+DuckDB-WASM also downloads its Parquet and JSON readers from `extensions.duckdb.org` the first time a page reads such a file; CSV files and records pushed by a script need no download.
 
 Sandboxed frames do not need this: their Host embeds the libraries in the frame, which has no network access. See [where the iframe gets its libraries](architecture.md#where-the-iframe-gets-its-libraries).

@@ -21,7 +21,7 @@ from conversations import CONVERSATIONS  # noqa: E402
 from semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
-ECHARTS = "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"
+ECHARTS = "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"
 SSF = "https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm"
 # What jsDelivr would answer: ssf imports another file by a root-relative address
 FAKE_CDN = {

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>File formats and value types</title>
+</head>
+<body>
+  <!-- Every way of loading data in the standalone connector -->
+  <source-table name="from_parquet" url="../data/orders_sample.parquet" date-column="date"></source-table>
+  <source-table name="from_csv" url="../../../docs/examples/data/orders.csv"></source-table>
+  <source-table name="from_json" url="../data/nested.json"></source-table>
+  <source-table name="from_script"></source-table>
+  <source-view name="json_orders">select unnest(orders, recursive := true) from from_json</source-view>
+
+  <score-card id="parquet" title="Parquet" table="from_parquet" measure="count(*)"></score-card>
+  <score-card id="csv" title="CSV" table="from_csv" measure="count(*)"></score-card>
+  <score-card id="json" title="Nested JSON" table="json_orders" measure="sum(amount)"></score-card>
+  <score-card id="script" title="Records" table="from_script" measure="sum(value)"></score-card>
+  <bar-chart id="by-country" table="from_parquet" measure="sum(revenue)" by="country"></bar-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module">
+    window.dashboard.registerSource({ name: 'from_script', data: [{ label: 'a', value: 1.5 }, { label: 'b', value: 2.5 }] });
+  </script>
+</body>
+</html>

@@ -5,8 +5,7 @@
 //
 // Only `mode: "table"` QuerySpecs are supported (components with a `table` attribute).
 
-import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.28.1-dev106.0/+esm';
-import { tableFromIPC } from 'https://cdn.jsdelivr.net/npm/@uwdata/flechette@2.8.1/+esm';
+import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
 
@@ -15,12 +14,49 @@ export { compileSQL, validateTableSpec, validateExpression };
 
 const IDENTIFIER = /^\w+$/;
 
-function toPlainValue(value) {
-  if (value instanceof Date) {
-    const iso = value.toISOString();
+const ARROW_DECIMAL = 7;  // Arrow type ids
+const ARROW_DATE = 8;     // dates and (with castTimestampToDate) timestamps: milliseconds since 1970
+
+// A decimal arrives as a 128-bit integer (four 32-bit words) to divide by 10^scale. Going through its
+// decimal writing gives the closest number: 0.3, not 0.30000000000000004.
+function decimalToNumber(words, scale) {
+  let integer = 0n;
+  for (let index = words.length - 1; index >= 0; index--) {
+    integer = (integer << 32n) | BigInt(words[index] >>> 0);
+  }
+  integer = BigInt.asIntN(32 * words.length, integer);
+  const digits = (integer < 0n ? -integer : integer).toString().padStart(scale + 1, '0');
+  const text = scale > 0 ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}` : digits;
+  return Number(integer < 0n ? `-${text}` : text);
+}
+
+// What components and custom scripts receive: numbers, strings, booleans, null, arrays and plain objects.
+// Dates are ISO strings ("2026-03-15", or "2026-03-15T13:45:30.123Z" when there is a time).
+function toPlainValue(value, type) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (type?.typeId === ARROW_DATE || value instanceof Date) {
+    const iso = new Date(Number(value)).toISOString();
     return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
   }
-  return typeof value === 'bigint' ? Number(value) : value;
+  if (typeof value === 'bigint') {
+    return Number(value);
+  }
+  if (type?.typeId === ARROW_DECIMAL && typeof value === 'object') {
+    return decimalToNumber(value, type.scale);
+  }
+  if (typeof value === 'object') {
+    const children = type?.children || [];
+    if (typeof value.toJSON === 'function' && !ArrayBuffer.isView(value) && children.length > 1) {  // struct
+      const plain = value.toJSON();
+      return Object.fromEntries(children.map((field) => [field.name, toPlainValue(plain[field.name], field.type)]));
+    }
+    if (typeof value[Symbol.iterator] === 'function') {  // list
+      return Array.from(value, (item) => toPlainValue(item, children[0]?.type));
+    }
+  }
+  return value;
 }
 
 const isFlat = (records) => (
@@ -61,6 +97,8 @@ class DuckDBEngine {
     const worker = new Worker(workerUrl);
     this.db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
     await this.db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    // Integers as plain numbers (no BigInt) and timestamps in milliseconds; decimals are converted in toPlainValue
+    await this.db.open({ query: { castBigIntToDouble: true, castTimestampToDate: true } });
     URL.revokeObjectURL(workerUrl);
     this.conn = await this.db.connect();
   }
@@ -68,22 +106,14 @@ class DuckDBEngine {
   // Runs raw SQL and returns plain rows (dates as ISO strings, no BigInt).
   async sql(query) {
     await this.started;
-    // FROM https://github.com/uwdata/mosaic/blob/main/packages/core/src/connectors/wasm.js#L6
-    const ipc = await new Promise((resolve, reject) => {
-      this.conn.useUnsafe(async (bindings, conn) => {
-        try {
-          resolve(await bindings.runQuery(conn, query));
-        }
-        catch (error) {
-          reject(error);
-        }
+    const table = await this.conn.query(query);
+    const fields = table.schema.fields;
+    const columns = fields.map((field, index) => table.getChildAt(index));
+    return Array.from({ length: table.numRows }, (_, index) => {
+      const row = {};
+      fields.forEach((field, column) => {
+        row[field.name] = toPlainValue(columns[column].get(index), field.type);
       });
-    });
-    const table = tableFromIPC(ipc, { useDate: true, useBigInt: false, useDecimalInt: false, useProxy: false });
-    return table.toArray().map((row) => {
-      for (const key in row) {
-        row[key] = toPlainValue(row[key]);
-      }
       return row;
     });
   }

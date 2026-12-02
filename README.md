@@ -95,7 +95,7 @@ The same components run on their own, with [DuckDB-WASM](https://duckdb.org/docs
 
 Save it as an `.html` file and open it: charts are interactive, a click on a bar filters the rest of the page. [Get started](https://unytics.io/bi-components/get_started/).
 
-These addresses serve the latest version. To pin one, load the scripts from `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/...` (see the [changelog](CHANGELOG.md)).
+These addresses serve the latest version. To pin one, load the scripts from `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/...` (see the [changelog](CHANGELOG.md)).
 
 <br>
 

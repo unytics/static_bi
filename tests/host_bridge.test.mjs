@@ -254,9 +254,9 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
 
 const CDN = 'https://cdn.jsdelivr.net/npm';
 const FILES = {
-  'https://host.test/src/components/chart.js': `import * as echarts from '${CDN}/echarts@5.6.0/dist/echarts.esm.min.js';\nimport { helper } from './helper.js';\nexport const lazy = () => import("${CDN}/ssf@0.11.2/+esm");`,
+  'https://host.test/src/components/chart.js': `import * as echarts from '${CDN}/echarts@6.1.0/dist/echarts.esm.min.js';\nimport { helper } from './helper.js';\nexport const lazy = () => import("${CDN}/ssf@0.11.2/+esm");`,
   'https://host.test/src/components/helper.js': 'export const helper = 1;',
-  [`${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`]: 'export const init = () => "echarts";',
+  [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]: 'export const init = () => "echarts";',
   [`${CDN}/ssf@0.11.2/+esm`]: 'import frac from "/npm/frac@1.1.2/+esm";export default frac;',
   [`${CDN}/frac@1.1.2/+esm`]: 'export default "frac";',
   'https://host.test/vendor/echarts.js': 'export const init = () => "own copy";',
@@ -288,13 +288,13 @@ test('libraries inline (default): everything is embedded, the iframe gets no net
     // Each BI Components module is embedded once, under a name; relative imports use those names
     assert.deepEqual(modules, ['@bi-components/src/components/chart.js']);
     const chart = decode(importMap.imports['@bi-components/src/components/chart.js']);
-    assert.match(chart, /from 'https:\/\/cdn\.jsdelivr\.net\/npm\/echarts@5\.6\.0\/dist\/echarts\.esm\.min\.js'/);  // resolved by the import map
+    assert.match(chart, /from 'https:\/\/cdn\.jsdelivr\.net\/npm\/echarts@6\.1\.0\/dist\/echarts\.esm\.min\.js'/);  // resolved by the import map
     assert.match(chart, /from '@bi-components\/src\/components\/helper\.js'/);
     assert.equal(decode(importMap.imports['@bi-components/src/components/helper.js']), 'export const helper = 1;');
     // Every library, including what a library imports itself, is a data: URL of the import map
     assert.deepEqual(Object.keys(importMap.imports).sort(), [
       '@bi-components/src/components/chart.js', '@bi-components/src/components/helper.js',
-      `${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
+      `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
     ]);
     assert.ok(Object.values(importMap.imports).every((url) => url.startsWith('data:text/javascript;base64,')));
     assert.match(decode(importMap.imports[`${CDN}/ssf@0.11.2/+esm`]), /from "https:\/\/cdn\.jsdelivr\.net\/npm\/frac@1\.1\.2\/\+esm"/);
@@ -308,7 +308,7 @@ test('libraries inline: the Host can fetch the copies from its own domain', asyn
   await withFetch(async (fetched) => {
     const source = (url) => (url.includes('echarts') ? 'https://host.test/vendor/echarts.js' : url);
     const { importMap } = await bundleModules(ENTRY, { source });
-    assert.match(decode(importMap.imports[`${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`]), /own copy/);
+    assert.match(decode(importMap.imports[`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]), /own copy/);
     assert.ok(fetched.includes('https://host.test/vendor/echarts.js'));
   });
 });
@@ -318,7 +318,7 @@ test('libraries from your own CDN: the import map points to it and the CSP allow
     const { importMap, csp } = await bundleModules(ENTRY, { libraries: { origin: 'https://cdn.acme.com/any/path' } });
     const libraries = Object.fromEntries(Object.entries(importMap.imports).filter(([key]) => key.startsWith('https:')));
     assert.deepEqual(libraries, {
-      [`${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/npm/echarts@5.6.0/dist/echarts.esm.min.js',
+      [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/npm/echarts@6.1.0/dist/echarts.esm.min.js',
       [`${CDN}/ssf@0.11.2/+esm`]: 'https://cdn.acme.com/npm/ssf@0.11.2/+esm',
     });
     assert.match(csp, /script-src 'unsafe-inline' data: https:\/\/cdn\.acme\.com;/);
@@ -330,7 +330,7 @@ test('libraries from your own CDN: the import map points to it and the CSP allow
 });
 
 test('libraries inline: text that only looks like an import in a library does not break the bundle', async () => {
-  const library = `${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`;
+  const library = `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`;
   const original = FILES[library];
   FILES[library] = 'export const init = () => "echarts";const help=`copy the file from "/not/a/module" then import "./neither.js"`;';
   const warn = console.warn;
@@ -367,7 +367,7 @@ test('row-level security fails closed: an empty scope is an access error, never 
 });
 
 test('a failed library download is not cached: the next bundle tries again', async () => {
-  const library = `${CDN}/echarts@5.6.0/dist/echarts.esm.min.js`;
+  const library = `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`;
   const original = FILES[library];
   const source = (url) => `${url}#retry`;
   delete FILES[library];  // network failure

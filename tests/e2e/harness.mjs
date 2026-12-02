@@ -65,11 +65,9 @@ async function vendorFiles() {
     const bundle = (entry, outfile) => esbuild.build({ entryPoints: [entry], outfile, bundle: true, format: 'esm', platform: 'browser', logLevel: 'error' });
     await bundle(path.join(MODULES, '@duckdb/duckdb-wasm/dist/duckdb-browser.mjs'), duckdb);
     await bundle(path.join(MODULES, 'ssf/ssf.js'), ssf);
-    copyFileSync(path.join(MODULES, '@uwdata/flechette/dist/flechette.mjs'), path.join(VENDOR, 'flechette.mjs'));
   }
   return (pathname) => {
     if (/^\/npm\/@duckdb\/duckdb-wasm@[^/]+\/\+esm$/.test(pathname)) return duckdb;
-    if (/^\/npm\/@uwdata\/flechette(@[^/]+)?\/\+esm$/.test(pathname)) return path.join(VENDOR, 'flechette.mjs');
     if (/^\/npm\/ssf@[^/]+\/\+esm$/.test(pathname)) return ssf;
     const match = pathname.match(/^\/npm\/((?:@[^/]+\/)?[^/@]+)@[^/]+\/(.+)$/);
     return match ? path.join(MODULES, match[1], match[2]) : null;
