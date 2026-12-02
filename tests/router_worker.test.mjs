@@ -28,13 +28,19 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/static_bi/src/connectors/duckdb.js', 'https://unytics.io/bi-components/src/connectors/duckdb.js'],
     // pages used to live under /docs
     ['https://unytics.io/static_bi/docs/bi_components/?x=1', 'https://unytics.io/bi-components/bi_components/?x=1'],
-    ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/gcp_release_notes/'],
+    ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/gcp-release-notes/'],
     ['https://unytics.io/bi-components/docs/architecture/', 'https://unytics.io/bi-components/architecture/'],
     ['https://unytics.io/bi-components/docs', 'https://unytics.io/bi-components'],
     // the Streamlit example became the playground
     ['https://unytics.io/bi-components/docs/examples/streamlit/', 'https://unytics.io/bi-components/examples/playground/'],
     ['https://unytics.io/bi-components/examples/streamlit/_stcore/health', 'https://unytics.io/bi-components/examples/playground/_stcore/health'],
     ['https://unytics.io/static_bi/docs/examples/streamlit', 'https://unytics.io/bi-components/examples/playground'],
+    // examples were renamed
+    ['https://unytics.io/bi-components/examples/01-duckdb-wasm-standalone/', 'https://unytics.io/bi-components/examples/sales-dashboard/'],
+    ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr'],
+    ['https://unytics.io/bi-components/examples/03-iframe-duckdb-host-worker/host.html', 'https://unytics.io/bi-components/examples/sandbox-direct-queries/host.html'],
+    ['https://unytics.io/bi-components/examples/github_stars/', 'https://unytics.io/bi-components/examples/github-stars/'],
+    ['https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
   ]) {
     const { response, forwarded } = await call(from);
     assert.equal(response.status, 301, from);

@@ -94,6 +94,8 @@ The same components run on their own, with [DuckDB-WASM](https://duckdb.org/docs
 
 Save it as an `.html` file and open it: charts are interactive, a click on a bar filters the rest of the page. [Get started](https://unytics.io/bi-components/get_started/).
 
+These addresses serve the latest version. To pin one, load the scripts from `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/...` (see the [changelog](CHANGELOG.md)).
+
 <br>
 
 ## Two ways to run the same components
@@ -132,11 +134,11 @@ The examples are static pages. Serve the repository and open them:
 python3 -m http.server 8000
 ```
 
-- <http://localhost:8000/docs/examples/01-duckdb-wasm-standalone/> : static page, DuckDB-WASM in the browser
-- <http://localhost:8000/docs/examples/02-iframe-semantic-playground/host.html> : Host and sandboxed frame, with a hostile dashboard to try
-- <http://localhost:8000/docs/examples/03-iframe-duckdb-host-worker/host.html> : sandboxed frame in table mode, DuckDB-WASM in the Host
+- <http://localhost:8000/docs/examples/sales-dashboard/> : static page, DuckDB-WASM in the browser
+- <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> : Host and sandboxed frame, with a hostile dashboard to try
+- <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html> : sandboxed frame in table mode, DuckDB-WASM in the Host
 
-The playground is a Streamlit application:
+The playground is a Streamlit application (for a dashboard among native Streamlit widgets, see [`docs/examples/streamlit`](docs/examples/streamlit)):
 
 ```bash
 pip install -r docs/examples/playground/requirements.txt
@@ -177,7 +179,8 @@ Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata
 BI Components is open source (MIT License), made by [Unytics](https://unytics.io), and contributions are welcome.
 
 - Add a ⭐ on the [repository](https://github.com/unytics/bi-components) to show your support
-- [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose) or open a pull request
+- [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose) or open a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md)
+- Found a way out of the sandbox? See [SECURITY.md](SECURITY.md)
 - [Join the Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q)
 
 Ideas: more connectors (Cube, Supabase, PostgREST, warehouses), layout components (tabs, columns), more examples.

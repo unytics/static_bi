@@ -63,31 +63,34 @@ Your backend should still check what it receives, as any API does: the Host runs
 
 Go further:
 
-- [Semantic playground](examples/02-iframe-semantic-playground/host.html): a Host in a static page, with a hostile dashboard to try and a live view of the messages.
+- [Semantic playground](examples/sandbox-semantic-layer/host.html): a Host in a static page, with a hostile dashboard to try and a live view of the messages.
 - [Architecture and security](architecture.md#connector-2-iframe-bridgejs-host-bridgejs): the protocol, the options of `HostBridge`, the security model.
 - [Generative AI](generative_ai.md): the system prompt that makes a model write these dashboards.
 
 ## Python: Streamlit { #streamlit }
 
-The [playground](https://unytics.io/bi-components/examples/playground/) is a Streamlit application: a chat on one side, the generated dashboard in a sandboxed frame on the other, and a DuckDB engine in the Streamlit server answering every query. Its [source](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) is a reference for Python applications.
+Two examples, for two situations:
+
+| | What it is | Source |
+|---|---|---|
+| **A dashboard in a Streamlit app** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app. | [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/)** | A chat product: Streamlit is the server, and one full-page component draws the whole interface. No native widget is visible. | [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
 
 ```bash
 pip install -r docs/examples/playground/requirements.txt
 ```
 
 ```bash
-streamlit run docs/examples/playground/app.py
+streamlit run docs/examples/streamlit/app.py
 ```
 
-How it is put together:
+Both work the same way underneath:
 
 - **Custom Components v2** (`st.components.v2.component`): the component code runs in the Streamlit page and mounts `<iframe sandbox="allow-scripts">`, driven by `HostBridge` and `buildSrcdoc`. A v2 component has no isolation of its own, so the dashboard HTML never goes into the page itself.
 - **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/` and inlines them, with ECharts cached on first run.
 - **One rerun per batch of queries**: Streamlit's component state is a single value, not a message queue. `resolveQuery` therefore gathers the queries during a fixed 10 ms window and sends **every query still waiting** as one value. Python answers the ones it has not answered yet and reruns once to deliver them.
 - **No flicker**: the frame is only replaced when the dashboard changes. Theme and viewer profile are pushed to the running dashboard with `bridge.setState`.
 - **Checked again on the server**: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
-
-The folder also contains the Dockerfile used to run it on Cloud Run.
 
 ## Another engine
 

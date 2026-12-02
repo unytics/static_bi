@@ -102,6 +102,14 @@ class BundlerTest(unittest.TestCase):
         self.assertIn("return escapeHtml(source)", js)
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
 
+    def test_the_streamlit_example_uses_the_same_bundle_and_rules(self):
+        template = bundler.HERE.parent / "streamlit" / "dashboard_component.js"
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", template=template)
+        self.assertNotIn("__BUNDLE__", js)
+        self.assertNotIn("__HOST_BRIDGE_URL__", js)
+        self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
+        self.assertIn("allowTableMode: false", js)
+
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")
         self.assertEqual(css.count("@font-face"), len(bundler.FONTS))

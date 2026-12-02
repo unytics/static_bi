@@ -1,6 +1,6 @@
 # Google Cloud Release Notes
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp_release_notes.md)
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp-release-notes.md)
 
 
 ??? info "How this page was created"

@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'mkdocs.yml'
+      - 'overrides/**'
       - 'docs/**'
       - 'src/**'
       - '.github/workflows/publish-docs.yml'

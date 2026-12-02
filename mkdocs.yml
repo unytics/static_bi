@@ -14,14 +14,12 @@ nav:
   - Examples:
     - All examples: examples/README.md
     - "Playground: chat and dashboards": https://unytics.io/bi-components/examples/playground/
-    - "Static page: sales dashboard": examples/01-duckdb-wasm-standalone/index.html
-    - "Static page: Google Cloud release notes": examples/gcp_release_notes.md
-    - "Static page: GitHub stars": examples/github_stars.md
-    - "Static page: conference proposals": examples/conference_hall/forward_data_conference.md
-    - "Static page: FinOps BigQuery": examples/finops_bigquery/overview.md
-    - "Static page: BigQuery storage cost": examples/finops_bigquery/storage_costs.md
-    - "Sandbox: semantic layer": examples/02-iframe-semantic-playground/host.html
-    - "Sandbox: direct queries": examples/03-iframe-duckdb-host-worker/host.html
+    - "Static page: sales dashboard": examples/sales-dashboard/index.html
+    - "Static page: Google Cloud release notes": examples/gcp-release-notes.md
+    - "Static page: GitHub stars": examples/github-stars.md
+    - "Static page: conference proposals": examples/conference-proposals.md
+    - "Sandbox: semantic layer": examples/sandbox-semantic-layer/host.html
+    - "Sandbox: direct queries": examples/sandbox-direct-queries/host.html
   - Components: bi_components.md
   - Guides:
     - Embed in your app: integrations.md
@@ -29,6 +27,7 @@ nav:
     - Architecture and security: architecture.md
 theme:
   name: material
+  custom_dir: overrides
   logo: assets/bi_components_logo_dark.svg
   favicon: assets/bi_components_logo.svg
   palette:
@@ -79,3 +78,4 @@ extra:
 # The playground is a Python application, deployed on its own (see .github/workflows)
 exclude_docs: |
   /examples/playground/
+  /examples/streamlit/

@@ -1,4 +1,4 @@
-// End-to-end checks in headless Chromium: the 3 examples and the v1 regression page must render
+// End-to-end checks in a headless browser (BROWSER=chromium by default, firefox, webkit): the 3 examples and the v1 regression page must render
 // without any console error, and cross-filtering / security must behave as documented.
 //
 //   npm install && npm run test:e2e
@@ -11,11 +11,11 @@ import { launch, startServer, open, settle, dashboardFrame } from './harness.mjs
 const session = await launch();
 if (!session) {
   console.log('Playwright is not installed: end-to-end tests skipped.');
-  process.exit(0);
+  process.exit(process.env.CI ? 1 : 0);  // never a silent pass in continuous integration
 }
 const { browser, context, offline } = session;
 const { server, url } = await startServer();
-console.log(`Serving ${url} (${offline ? 'CDN dependencies served from node_modules' : 'CDN dependencies fetched from jsDelivr'})`);
+console.log(`${process.env.BROWSER || 'chromium'}: serving ${url} (${offline ? 'CDN dependencies served from node_modules' : 'CDN dependencies fetched from jsDelivr'})`);
 
 const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i).replace(/[  ]/g, ' '), [selector, index]);
 const states = (frame) => frame.evaluate(() => window.bic.states());
@@ -50,13 +50,13 @@ async function check(name, run) {
 }
 
 await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl + click), filters, sort, theme', async () => {
-  const page = await open(context, `${url}/docs/examples/01-duckdb-wasm-standalone/index.html`);
+  const page = await open(context, `${url}/docs/examples/sales-dashboard/index.html`);
   await settle(page);
   const all = await states(page);
   assert.equal(all.length, 9);
   assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
-  assert.match(await text(page, 'score-card', 0), /Revenue 1 121 103 €/);
-  assert.match(await text(page, 'score-card', 1), /Orders 3 836/);
+  assert.match(await text(page, 'score-card', 0), /Revenue €1,121,103/);
+  assert.match(await text(page, 'score-card', 1), /Orders 3,836/);
 
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
@@ -67,27 +67,27 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
 
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Spain', { ctrl: true });
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('country')), ['Germany', 'Spain']);
-  assert.match(await text(page, 'score-card', 1), /Orders 1 484/);
+  assert.match(await text(page, 'score-card', 1), /Orders 1,484/);
 
   // Click on a table row: simple click replaces the selection
   await page.locator('data-table tbody tr', { hasText: 'France' }).click();
   await settle(page);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'France');
-  assert.match(await text(page, 'score-card', 1), /Orders 1 457/);
+  assert.match(await text(page, 'score-card', 1), /Orders 1,457/);
   await page.locator('data-table tbody tr', { hasText: 'Italy' }).click({ modifiers: ['Control'] });
   await settle(page);
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.get('country')), ['France', 'Italy']);
 
   await page.click('#reset');
   await settle(page);
-  assert.match(await text(page, 'score-card', 1), /Orders 3 836/);
+  assert.match(await text(page, 'score-card', 1), /Orders 3,836/);
 
   // Filter components
   await page.locator('ui-filter[dimension="channel"] button', { hasText: 'Web' }).click();
   await settle(page);
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');
   const webOrders = await text(page, 'score-card', 1);
-  assert.notEqual(webOrders, 'Orders 3 836');
+  assert.notEqual(webOrders, 'Orders 3,836');
   await page.locator('date-range-filter select').selectOption('30d');
   await settle(page);
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getDateRange()), ['2026-11-01', '2026-11-30']);
@@ -120,7 +120,7 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   assert.equal(await page.locator('#aliased thead th').nth(1).textContent().then((cell) => cell.replace(/[▲▼]/, '').trim()), 'revenue_total');
   // order_by and formats may use the alias
   assert.equal(await page.locator('#aliased tbody tr td').first().textContent(), 'France');
-  assert.match(await page.locator('#aliased tbody tr td').nth(1).textContent(), /417.943.€/);
+  assert.match(await page.locator('#aliased tbody tr td').nth(1).textContent(), /€417,943/);
 
   // Named query (SQL view declared in the page) and theme switch
   assert.equal((await page.evaluate(() => window.dashboard.query('top_days'))).rows.length, 5);
@@ -147,7 +147,7 @@ await check('v1 markup (docs pages): historical tags, attributes and script urls
   assert.equal(await page.locator('#table tbody tr').count(), 10);
   assert.equal(await page.locator('tables-list-chart tbody tr').count(), 4);
 
-  // docs/examples/github_stars.md: new data pushed in a source table refreshes the components
+  // docs/examples/github-stars.md: new data pushed in a source table refreshes the components
   await page.evaluate(() => window.load_stars([{ date: '2025-01-01', nb_stars: 7 }, { date: '2025-02-01', nb_stars: 99 }]));
   await settle(page);
   assert.match(await text(page, '#stars'), /Nb Stars 99/);
@@ -161,7 +161,7 @@ await check('v1 markup (docs pages): historical tags, attributes and script urls
 });
 
 await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, row-level security, table mode', async () => {
-  const page = await open(context, `${url}/docs/examples/02-iframe-semantic-playground/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html`);
   const iframeRequests = [];
   page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
@@ -296,7 +296,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
 });
 
 await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Host', async () => {
-  const page = await open(context, `${url}/docs/examples/03-iframe-duckdb-host-worker/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);  // the iframe is loaded and querying
   let frame = await dashboardFrame(page);
   await settle(frame);
@@ -305,7 +305,7 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   assert.deepEqual(all.slice(0, 6), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'data-table:ready']);
   assert.equal(all[6], 'score-card:error');  // the injection attempt is refused by the Host and shown in the card
   assert.match(await text(frame, 'score-card', 3), /Unknown column or forbidden keyword "select"/);
-  assert.match(await text(frame, 'score-card', 0), /Revenue 1 121 103 €/);
+  assert.match(await text(frame, 'score-card', 0), /Revenue €1,121,103/);
   assert.match(await page.textContent('#log'), /select country as "country", sum\(revenue\)/);
 
   await clickChart(page, frame, 'bar-chart', 'Italy');
@@ -319,7 +319,7 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
 });
 
 await check('02 · libraries=jsdelivr: the iframe loads ECharts from the CDN, the only origin its CSP allows', async () => {
-  const page = await open(context, `${url}/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr`);
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr`);
   const iframeRequests = [];
   page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
@@ -332,8 +332,11 @@ await check('02 · libraries=jsdelivr: the iframe loads ECharts from the CDN, th
   await page.close();
 });
 
+// How each browser reports that it blocked something (Chromium, Firefox, WebKit word it differently)
+const BLOCKED = /Content[- ]Security[- ]Policy|Unsafe attempt to initiate navigation|attempting navigation of the top-level window is sandboxed/;
+
 await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
-  const page = await open(context, `${url}/docs/examples/03-iframe-duckdb-host-worker/host.html`);
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
   const outside = [];
   page.on('request', (request) => /example\.com/.test(request.url()) && outside.push(request.url()));
   await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);
@@ -359,7 +362,7 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await frame.evaluate(() => { window.location.href = 'https://example.com/?leak=' + encodeURIComponent('secret'); }).catch(() => {});
   await page.waitForTimeout(800);
   assert.deepEqual(outside, []);
-  assert.ok(page.problems.length > 0 && page.problems.every((problem) => /Content Security Policy|Unsafe attempt to initiate navigation/.test(problem)), page.problems.join('\n'));
+  assert.ok(page.problems.length > 0 && page.problems.every((problem) => BLOCKED.test(problem)), page.problems.join('\n'));
   await page.close();
 });
 

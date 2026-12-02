@@ -81,7 +81,8 @@ export async function launch() {
   if (!playwright) {
     return null;
   }
-  const browser = await playwright.chromium.launch();
+  // BROWSER=chromium (default) | firefox | webkit
+  const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
   const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   const resolveVendor = await vendorFiles();
   if (resolveVendor) {

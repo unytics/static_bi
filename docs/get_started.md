@@ -77,6 +77,17 @@ Two things to know:
 - **Data files must be reachable by the browser.** A file on another domain needs to allow cross-origin requests (CORS).
 - **The scripts can be self-hosted.** Copy the `src/` folder of the [repository](https://github.com/unytics/bi-components) next to your pages and point the `<script>` tags to it. To also serve ECharts and DuckDB-WASM yourself, see [Customization](customization.md#serving-the-libraries-yourself).
 
+## Pin a version
+
+The addresses above always serve the latest version. For a page that must keep working as it is, load a fixed version instead, from the jsDelivr CDN:
+
+``` html
+<script type="module" src="https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/connectors/duckdb-wasm.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/components/echarts.js"></script>
+```
+
+Use the same version for every script of a page. Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md); a change that could break a dashboard only happens in a new major version (`v2.0.0`).
+
 ## Next steps
 
 - [All the components](bi_components.md) and their attributes.

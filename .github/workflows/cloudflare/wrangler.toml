@@ -5,9 +5,9 @@ main = "worker.js"
 compatibility_date = "2025-06-01"
 workers_dev = false
 routes = [
-  { pattern = "unytics.io/bi-components/examples/playground*", zone_name = "unytics.io" },
+  # the playground, and the examples that were renamed (the other examples pass through)
+  { pattern = "unytics.io/bi-components/examples*", zone_name = "unytics.io" },
   # old addresses, redirected
   { pattern = "unytics.io/static_bi*", zone_name = "unytics.io" },
   { pattern = "unytics.io/bi-components/docs*", zone_name = "unytics.io" },
-  { pattern = "unytics.io/bi-components/examples/streamlit*", zone_name = "unytics.io" },
 ]

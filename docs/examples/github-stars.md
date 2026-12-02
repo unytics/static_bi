@@ -1,6 +1,6 @@
 # GitHub Stars
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github_stars.md)
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md)
 
 
 Show the Stars History of any public GitHub repository.

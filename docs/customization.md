@@ -45,7 +45,7 @@ Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host d
 
 `format` (charts, score cards) and `formats` (tables) accept four names:
 
-| Format | Example (`en-GB`) |
+| Format | Example (English) |
 |---|---|
 | `eur` | €1,234 |
 | `pct` | 12.3% (the value is a ratio: `0.123`) |
@@ -61,8 +61,8 @@ In semantic mode the Host returns the format of each measure, so dashboards do n
 
 ## Language and locale
 
-- **Labels of the components** ("No data", "Period", "All"...) are in French unless the page says otherwise. Set `<html lang="en">` for English.
-- **Numbers and dates** follow `variables.locale` (default `fr-FR`):
+- **Labels of the components** ("No data", "Period", "All"...) are in English. Set `<html lang="fr">` for French.
+- **Numbers and dates** follow the language of the page (`<html lang>`, English when absent). To choose another locale:
 
 ``` js
 window.dashboard.sync({ variables: { locale: 'en-GB' } });

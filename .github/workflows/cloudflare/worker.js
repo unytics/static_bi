@@ -5,7 +5,8 @@
 //     /static_bi/...                        -> /bi-components/...
 //     /bi-components/docs/...               -> /bi-components/...        (pages used to live under /docs)
 //     /bi-components/examples/streamlit...  -> /bi-components/examples/playground...
-// Everything else under unytics.io is not routed to this Worker.
+//     examples that were renamed            -> their new name
+// Other pages under /bi-components/examples are passed through to the static site untouched.
 
 const SITE = '/bi-components';
 const PLAYGROUND = `${SITE}/examples/playground`;
@@ -13,6 +14,12 @@ const MOVED = [
   ['/static_bi', SITE],
   [`${SITE}/docs`, SITE],
   [`${SITE}/examples/streamlit`, PLAYGROUND],
+  [`${SITE}/examples/01-duckdb-wasm-standalone`, `${SITE}/examples/sales-dashboard`],
+  [`${SITE}/examples/02-iframe-semantic-playground`, `${SITE}/examples/sandbox-semantic-layer`],
+  [`${SITE}/examples/03-iframe-duckdb-host-worker`, `${SITE}/examples/sandbox-direct-queries`],
+  [`${SITE}/examples/gcp_release_notes`, `${SITE}/examples/gcp-release-notes`],
+  [`${SITE}/examples/github_stars`, `${SITE}/examples/github-stars`],
+  [`${SITE}/examples/conference_hall/forward_data_conference`, `${SITE}/examples/conference-proposals`],
 ];
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
@@ -45,6 +52,6 @@ export default {
       return fetch(new Request(target, request));
     }
 
-    return fetch(request);  // a route matched a neighbouring path (e.g. /static_bix): leave it untouched
+    return fetch(request);  // any other page the routes cover: served by the static site, untouched
   },
 };

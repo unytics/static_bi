@@ -1,0 +1,66 @@
+# Runs on every pull request and every push: unit tests, the Python tests of the playground,
+# and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r docs/examples/playground/requirements.txt
+      - run: python -m unittest docs/examples/playground/test_integration.py
+
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the libraries the pages load, and Playwright
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Browser tests
+        run: npm run test:e2e
+        env:
+          BROWSER: ${{ matrix.browser }}
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install 'mkdocs>=1.6,<2' mkdocs-material
+      - run: mkdocs build --strict

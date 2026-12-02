@@ -99,15 +99,25 @@ test('query fills the global filters and date range for custom scripts', async (
 
 test('formats', () => {
   const nbsp = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
-  assert.equal(nbsp(formatValue(1234567.8, 'eur')), '1 234 568 €');
-  assert.equal(nbsp(formatValue(245.5, 'eur')), '245,50 €');
-  assert.equal(nbsp(formatValue(0.5812, 'pct')), '58,1 %');
-  assert.equal(nbsp(formatValue(1234.4, 'int')), '1 234');
-  assert.equal(nbsp(formatValue(12.3, 'dec')), '12,30');
+  // English by default
+  assert.equal(formatValue(1234567.8, 'eur'), '€1,234,568');
+  assert.equal(formatValue(245.5, 'eur'), '€245.50');
+  assert.equal(formatValue(0.5812, 'pct'), '58.1%');
+  assert.equal(formatValue(1234.4, 'int'), '1,234');
+  assert.equal(formatValue(12.3, 'dec'), '12.30');
   assert.equal(formatValue(1234567), '1,234,567');
   assert.equal(formatValue(null, 'eur'), '—');
-  assert.equal(nbsp(formatDelta(0.042)), '+4,2 %');
-  assert.equal(nbsp(formatDelta(-0.018)), '-1,8 %');
+  assert.equal(formatDelta(0.042), '+4.2%');
+  // Another locale: `variables.locale`
+  globalThis.dashboard = { variables: { locale: 'fr-FR' } };
+  try {
+    assert.equal(nbsp(formatValue(1234567.8, 'eur')), '1 234 568 €');
+    assert.equal(nbsp(formatValue(0.5812, 'pct')), '58,1 %');
+    assert.equal(nbsp(formatDelta(-0.018)), '-1,8 %');
+  }
+  finally {
+    delete globalThis.dashboard;
+  }
   assert.deepEqual(parseFormats('revenue:eur, margin_rate:pct'), { revenue: 'eur', margin_rate: 'pct' });
   assert.equal(readDelta({ ca: 110, ca_prev: 100 }, { comparisons: { ca: 'ca_prev' } }, 'ca'), 0.1);
   assert.equal(readDelta({ ca: 110, ca_variation: -0.2 }, {}, 'ca'), -0.2);

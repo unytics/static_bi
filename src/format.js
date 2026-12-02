@@ -1,6 +1,7 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
 
-const locale = () => globalThis.dashboard?.variables?.locale || 'fr-FR';
+// Numbers follow `variables.locale`, else the language of the page (<html lang>), else English
+const locale = () => globalThis.dashboard?.variables?.locale || globalThis.document?.documentElement?.lang || 'en-US';
 
 export const NAMED_FORMATS = ['eur', 'pct', 'int', 'dec'];
 

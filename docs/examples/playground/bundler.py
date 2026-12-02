@@ -116,11 +116,11 @@ def font_faces(cache_dir: Path = VENDOR_CACHE, fetch_bytes: Callable[[str], byte
     return "\n".join(rules)
 
 
-def build_host_component_js(fetch_bytes: Callable[[str], bytes] = download_bytes, **bundle_options) -> str:
-    """The inline ES module given to `st.components.v2.component(js=...)`: playground_ui.js, made self-contained."""
+def build_host_component_js(fetch_bytes: Callable[[str], bytes] = download_bytes, template: Path = HERE / "playground_ui.js", **bundle_options) -> str:
+    """The inline ES module given to `st.components.v2.component(js=...)`: the template, made self-contained."""
     cache_dir = bundle_options.get("cache_dir", VENDOR_CACHE)
     return (
-        (HERE / "playground_ui.js").read_text(encoding="utf-8")
+        template.read_text(encoding="utf-8")
         .replace("__HOST_BRIDGE_URL__", host_bridge_url())
         .replace("__BUNDLE__", json.dumps(bundle_dashboard(**bundle_options)))
         .replace("__FONT_FACES__", json.dumps(font_faces(cache_dir, fetch_bytes)))

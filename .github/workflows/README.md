@@ -1,5 +1,19 @@
 # Workflows
 
+## `tests.yml`: checks on every pull request and push
+
+Unit tests, the Python tests of the playground, a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
+
+## `release.yml`: a GitHub release per version tag
+
+Releases are made on purpose, not on every push to `main`. Add a section to `CHANGELOG.md`, then:
+
+```bash
+git tag v1.2.0 && git push origin v1.2.0
+```
+
+The workflow runs the unit tests and publishes the release with that section as notes. Tagged versions are served by jsDelivr at `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.0/src/...`.
+
 ## `publish-docs.yml`: documentation site
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/` or `src/`. No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
@@ -13,7 +27,7 @@ Builds the image of [`docs/examples/playground`](../../docs/examples/playground)
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to routes of `unytics.io`:
 
 - `/bi-components/examples/playground*` is forwarded to the Cloud Run service (WebSockets included);
-- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`) and `/bi-components/examples/streamlit*`.
+- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), `/bi-components/examples/streamlit*` and the examples that were renamed. Other pages under `/bi-components/examples/` pass through to the static site.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 

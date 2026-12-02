@@ -89,7 +89,7 @@ The second command serves the app at <http://localhost:8080>. Environment variab
 
 **Deployment.** [`.github/workflows/deploy-playground.yml`](../../../.github/workflows/deploy-playground.yml) builds and deploys on every push to `main` that touches `src/` or this folder. The one-time Google Cloud setup (a script to paste in Cloud Shell) and the repository secrets it needs are described in [`.github/workflows/README.md`](../../../.github/workflows/README.md). The service scales to zero and is limited to one instance, because Streamlit keeps each session in memory.
 
-**Routing.** The workflow then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) on the routes `unytics.io/bi-components/examples/playground*`, forwarded to Cloud Run with the path kept as is (Streamlit expects it, see `BASE_URL_PATH`) and WebSockets passing through, plus the addresses that moved (`/static_bi*`, `/bi-components/docs*`), redirected to the current ones.
+**Routing.** The workflow then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) on `unytics.io/bi-components/examples*`: the playground path is forwarded to Cloud Run with the path kept as is (Streamlit expects it, see `BASE_URL_PATH`) and WebSockets passing through, plus the addresses that moved (`/static_bi*`, `/bi-components/docs*`), redirected to the current ones.
 
 ## Tests
 

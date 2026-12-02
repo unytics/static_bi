@@ -30,7 +30,7 @@ Both work, with the same components and the same sandbox. You choose what the mo
 | **Semantic layer** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
 | **Direct queries** | SQL expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | That each expression only uses the columns you listed and a list of safe functions: no sub-query, no other table | You want the model to explore tables freely, without defining measures first |
 
-In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. The playground uses a semantic layer; the [direct queries example](examples/03-iframe-duckdb-host-worker/host.html) shows the other mode, with the SQL that was run.
+In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. The playground uses a semantic layer; the [direct queries example](examples/sandbox-direct-queries/host.html) shows the other mode, with the SQL that was run.
 
 ## How it fits together
 

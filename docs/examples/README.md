@@ -8,17 +8,18 @@ Every example is in this repository: open it, then read its source on GitHub.
 |---|---|---|
 | [Playground](https://unytics.io/bi-components/examples/playground/) | What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them. Not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server (Streamlit, `st.components.v2`), row-level security for the viewer, and a hostile dashboard being stopped. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
 
+The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) (run it locally with `streamlit run docs/examples/streamlit/app.py`).
+
 ## Standalone: DuckDB-WASM in the browser
 
 100 % static pages. `<source-table>` loads the data into DuckDB-WASM and every component uses `table="..."`.
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Sales Dashboard](01-duckdb-wasm-standalone/index.html) | Local CSV, score cards, bar / line / pie charts, `<data-table measures="...">`, date and dimension filters, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/01-duckdb-wasm-standalone) |
-| [Google Cloud Release Notes](gcp_release_notes.md) | A public Parquet file explored with a grid of cross-filtering charts. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp_release_notes.md) |
-| [GitHub Stars](github_stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github_stars.md) |
-| [Conference-Hall Proposals](conference_hall/forward_data_conference.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference_hall/forward_data_conference.md) |
-| [FinOps BigQuery](finops_bigquery/overview.md) | Private data loaded after sign-in. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/finops_bigquery/overview.md) |
+| [Sales Dashboard](sales-dashboard/index.html) | Local CSV, score cards, bar / line / pie charts, `<data-table measures="...">`, date and dimension filters, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
+| [Google Cloud Release Notes](gcp-release-notes.md) | A public Parquet file explored with a grid of cross-filtering charts. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp-release-notes.md) |
+| [GitHub Stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
+| [Conference-Hall Proposals](conference-proposals.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 
 ## Sandboxed iframe: queries run in the Host
 
@@ -26,8 +27,8 @@ The dashboard lives in `<iframe sandbox="allow-scripts">` with no network access
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Semantic Playground](02-iframe-semantic-playground/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/02-iframe-semantic-playground) |
-| [DuckDB-WASM in the Host](03-iframe-duckdb-host-worker/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/03-iframe-duckdb-host-worker) |
+| [Semantic Playground](sandbox-semantic-layer/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
+| [DuckDB-WASM in the Host](sandbox-direct-queries/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
 
 Files of the Semantic Playground:
 
@@ -43,7 +44,7 @@ Serve the repository root with any static server:
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/docs/examples/01-duckdb-wasm-standalone/>, <http://localhost:8000/docs/examples/02-iframe-semantic-playground/host.html> or <http://localhost:8000/docs/examples/03-iframe-duckdb-host-worker/host.html>.
+Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
 
 The Markdown examples are pages of the documentation site (`mkdocs serve` at the root of the repository). The playground is a Streamlit application: `streamlit run docs/examples/playground/app.py`.
 
