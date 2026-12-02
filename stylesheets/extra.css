@@ -39,5 +39,5 @@
 
 /* ---- left menu: the pages of a group are indented under its title */
 @media (min-width: 76.25em) {
-  .md-nav--primary .md-nav__item--section .md-nav__item--section > .md-nav > .md-nav__list { margin-left: .1rem; padding-left: .6rem; border-left: .05rem solid var(--md-default-fg-color--lightest); }
+  .md-nav--primary .md-nav__item--section .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-left: .7rem; }
 }
