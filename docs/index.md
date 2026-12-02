@@ -10,7 +10,7 @@ hide:
 
 # Dashboards your LLM can write, and your app can <em>safely</em> run
 
-**BI Components** are a dozen HTML tags: `<score-card>`, `<bar-chart>`, `<line-chart>`, `<data-table>`, filters.
+**BI Components** are a dozen HTML tags: `<score-card>`, `<bar-chart>`, `<line-chart>`, `<data-table>`, `<ui-filter>`, `<date-range-filter>`.
 A dashboard is a short piece of plain HTML: easy to write by hand, and just as easy to **generate with a language model**.
 
 Generated dashboards run **in a sandbox**, with the rights of the person looking at them.
