@@ -46,6 +46,6 @@
 /* ---- phones: the two buttons of the hero take the full width, one above the other */
 @media (max-width: 30em) {
   .md-typeset .hero__actions { flex-direction: column; gap: 0; }
-  .md-typeset .hero__actions .md-button + .md-button { margin-top: .6rem; }
-  .md-typeset .hero__actions .md-button { width: 100%; padding: .75em 1em; text-align: center; font-size: .8rem; }
+  .md-typeset .hero__actions .md-button + .md-button { margin-top: .45rem; }
+  .md-typeset .hero__actions .md-button { width: 100%; padding: .5em 1em; text-align: center; font-size: .72rem; }
 }
