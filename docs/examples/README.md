@@ -8,11 +8,9 @@ Every example is in this repository: open it, then read its source on GitHub.
 |---|---|---|
 | [Playground](https://unytics.io/bi-components/examples/playground/) | What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them. Not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server (Streamlit, `st.components.v2`), row-level security for the viewer, and a hostile dashboard being stopped. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
 
-The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) ([source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit)).
+## In a static page
 
-## Standalone: DuckDB-WASM in the browser
-
-100 % static pages. `<source-table>` loads the data into DuckDB-WASM and every component uses `table="..."`.
+No backend: DuckDB-WASM runs in the browser. `<source-table>` loads the data into DuckDB-WASM and every component uses `table="..."`.
 
 | Example | What it shows | Source |
 |---|---|---|
@@ -21,16 +19,17 @@ The playground uses Streamlit as its server only: one full-page component draws 
 | [GitHub Stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference-Hall Proposals](conference-proposals.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 
-## Sandboxed iframe: queries run in the Host
+## Embedded in an application
 
-The dashboard lives in `<iframe sandbox="allow-scripts">` with no network access and talks to its parent page through `postMessage`.
+For dashboards written by someone else (a model, another user). The dashboard lives in `<iframe sandbox="allow-scripts">` with no network access, and the application around it (the Host) answers its queries.
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Semantic Playground](sandbox-semantic-layer/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
-| [DuckDB-WASM in the Host](sandbox-direct-queries/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
+| [In a web page, with a semantic layer](sandbox-semantic-layer/host.html) | Semantic mode (no `table` attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, `ALLOW_TABLE_MODE` toggle, live `postMessage` console showing score card batching. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
+| [In a web page, with direct queries](sandbox-direct-queries/host.html) | Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
+| [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/) | The same sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Python app. (The playground above also runs on Streamlit, but as a server only: one full-page component draws its interface.) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
-Files of the Semantic Playground:
+Files of the semantic layer example:
 
 - `host.html`, `host.js`: the Host (controls, `HostBridge`, security rules).
 - `presets.js`: the dashboards given to the iframe.
@@ -48,4 +47,4 @@ Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localh
 
 The Markdown examples are pages of the documentation site (`mkdocs serve` at the root of the repository). The playground is a Streamlit application: `streamlit run docs/examples/playground/app.py`.
 
-`data/orders.csv` is generated by `node docs/examples/data/generate_orders.mjs`. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves have no network access: their Host inlines the libraries (add `?libraries=jsdelivr` to the Semantic Playground URL to let the iframe load them from the CDN instead).
+`data/orders.csv` is generated by `node docs/examples/data/generate_orders.mjs`. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves have no network access: their Host inlines the libraries (add `?libraries=jsdelivr` to the semantic layer example's URL to let the iframe load them from the CDN instead).
