@@ -4,15 +4,11 @@
 
 Unit tests, the Python tests of the playground, a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 
-## `release.yml`: a GitHub release per version tag
+## `release.yml`: publish a version
 
-Releases are made on purpose, not on every push to `main`. Add a section to `CHANGELOG.md`, then:
+Releases are made on purpose, not on every push to `main`. Add a section to `CHANGELOG.md`, merge it, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.2.0`).
 
-```bash
-git tag v1.2.0 && git push origin v1.2.0
-```
-
-The workflow runs the unit tests and publishes the release with that section as notes. Tagged versions are served by jsDelivr at `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.0/src/...`.
+The workflow runs the unit tests, creates the tag `v1.2.0` and publishes the GitHub release with that section as notes. Tagged versions are served by jsDelivr at `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.0/src/...`.
 
 ## `publish-docs.yml`: documentation site
 

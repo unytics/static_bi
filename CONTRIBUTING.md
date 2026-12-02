@@ -50,4 +50,4 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 
 ## Releases
 
-Maintainers release by adding a section to `CHANGELOG.md` and pushing a tag (`v1.2.0`); a workflow publishes the GitHub release.
+Maintainers release by adding a section to `CHANGELOG.md`, then running the **Release** workflow from the Actions tab with the version number; it creates the tag and the GitHub release.

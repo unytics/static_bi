@@ -1,14 +1,19 @@
-# Publishes a GitHub release when a version tag is pushed:
+# Publishes a version: creates the tag and the GitHub release.
 #
-#   git tag v1.2.0 && git push origin v1.2.0
+# Actions tab > Release > Run workflow, with the version to publish (for instance 1.2.0).
+# CHANGELOG.md must have a section for that version: it becomes the release notes.
 #
-# The notes are the section of CHANGELOG.md for that version. Releases are made on purpose,
-# not on every push to main: a version number is a promise about compatibility.
+# Releases are made on purpose, not on every push to main: a version number is a promise
+# about compatibility.
 name: Release
 
 on:
-  push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, without the "v" (it must have a section in CHANGELOG.md)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +21,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,11 +29,14 @@ jobs:
           node-version: 22
       - run: npm test
       - name: Notes from CHANGELOG.md
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v version="$version" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
-          test -s notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
-      - name: Create the release
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a version: $VERSION"; exit 1; }
+          awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+      - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
