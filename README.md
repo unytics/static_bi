@@ -16,9 +16,10 @@
 
 ---
 
-**BI Components** are a dozen HTML tags: `<score-card>`, `<bar-chart>`, `<line-chart>`, `<data-table>`, `<ui-filter>`, `<date-range-filter>`.
-A dashboard is a short piece of plain HTML, easy to write by hand and just as easy to **generate with a language model**.
-It then runs **in a sandbox**, with the rights of the person looking at it.
+**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…). Use them to:
+
+1. **Let a language model build dashboards for your users, safely.** A dashboard is a few lines of plain HTML, simple enough for a model to write correctly. Your application displays it in a sandbox: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
+2. **Turn a static HTML page into a dashboard.** The same tags query data files in the browser, with no backend and no build step.
 
 <p align="center">
   <a href="https://unytics.io/bi-components/examples/playground/">
