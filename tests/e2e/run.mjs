@@ -106,6 +106,18 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
   }
   assert.equal(await firstCell.textContent(), 'Belgium');
 
+  // After an error, what was drawn before must not come back while the next answer loads
+  const reloading = await page.evaluate(() => {
+    const card = window.bic.find('score-card');
+    const visibility = () => getComputedStyle(card.shadowRoot.querySelector('.bic-content')).visibility;
+    const states = {};
+    card.set_state('loading'); states.afterReady = visibility();
+    card.set_state('error', 'Access denied'); card.set_state('loading'); states.afterError = visibility();
+    card.set_state('ready'); states.ready = visibility();
+    return states;
+  });
+  assert.deepEqual(reloading, { afterReady: 'visible', afterError: 'hidden', ready: 'visible' });
+
   // Components added later: horizontal bars on a time axis, measure written with an alias
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', `
