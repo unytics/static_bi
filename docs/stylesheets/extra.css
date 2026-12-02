@@ -4,7 +4,7 @@
   --md-accent-fg-color--transparent: rgba(14, 116, 144, .1);
   --md-typeset-a-color: #0891b2;
 }
-.md-typeset .md-button { border-radius: .5rem; border-width: .075rem; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+.md-typeset .md-button { border-radius: .25rem; border-width: .075rem; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
 .md-typeset .md-button:hover, .md-typeset .md-button:focus { background-color: rgba(8, 145, 178, .08); border-color: #0e7490; color: #0e7490; }
 .md-typeset .md-button--primary { background-color: #0891b2; border-color: #0891b2; color: #fff; }
 .md-typeset .md-button--primary:hover, .md-typeset .md-button--primary:focus { background-color: #0e7490; border-color: #0e7490; color: #fff; box-shadow: 0 .3rem .9rem rgba(14, 116, 144, .28); }
