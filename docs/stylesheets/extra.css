@@ -13,11 +13,11 @@
 .md-copyright a { color: inherit; text-decoration: underline; }
 
 /* ---- home page hero */
-.hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 2.2rem; align-items: center; margin: .6rem 0 2.4rem; padding: 2.4rem; border-radius: 1.2rem;
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 2.2rem; align-items: center; margin: .6rem 0 2.4rem; padding: 2.4rem; border-radius: 1.2rem;
   background: radial-gradient(60rem 30rem at 110% -20%, rgba(8, 145, 178, .18), transparent 60%), radial-gradient(40rem 24rem at -10% 120%, rgba(201, 100, 66, .12), transparent 60%), #f6fbfc;
   border: .05rem solid rgba(8, 145, 178, .18); }
 .hero__eyebrow { display: inline-block; margin: 0 0 .9rem; padding: .2rem .7rem; border-radius: 10rem; background: rgba(8, 145, 178, .12); color: #0e7490; font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.md-typeset .hero h1 { margin: 0 0 .9rem; font-size: 2.1rem; font-weight: 700; line-height: 1.12; letter-spacing: -.025em; color: #0f172a; }
+.md-typeset .hero h1 { margin: 0 0 .9rem; font-size: clamp(1.3rem, 2.9vw, 1.9rem); font-weight: 700; line-height: 1.12; letter-spacing: -.025em; color: #0f172a; }
 .md-typeset .hero h1 em { font-style: normal; color: #0891b2; }
 .md-typeset .hero p { margin: 0 0 .5rem; font-size: .82rem; line-height: 1.6; color: #334155; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.3rem; }
@@ -32,7 +32,7 @@
 .hero__shot img { display: block; width: 100%; }
 @media (max-width: 60em) {
   .hero { grid-template-columns: 1fr; padding: 1.4rem; gap: 1.4rem; }
-  .md-typeset .hero h1 { font-size: 1.6rem; }
+  .md-typeset .hero h1 { font-size: clamp(1.25rem, 6.2vw, 1.9rem); }
 }
 .md-typeset .hero ol { margin: .2rem 0 0; padding: 0; font-size: .82rem; line-height: 1.5; color: #0f172a; }
 .md-typeset .hero ol li { margin: 0 0 .35rem 1.1rem; }
