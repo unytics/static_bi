@@ -8,9 +8,9 @@ hide:
 <div markdown>
 <span class="hero__eyebrow">Open source · no build step</span>
 
-# Dashboards your LLM can write, and your app can <em>safely</em> run
+# Dashboards your LLM can <em>safely</em> build
 
-**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`…): let a language model build them for your users, or write your own in a static page.
+**BI Components** are HTML tags like `<bar-chart>` that a language model can write for your users, or that you can drop into a static page.
 
 <div class="hero__actions" markdown>
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
