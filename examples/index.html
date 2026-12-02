@@ -581,34 +581,6 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Streamlit: dashboard among native widgets
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="sales-dashboard/" class="md-nav__link">
         
   
@@ -728,7 +700,7 @@
   <span class="md-ellipsis">
     
   
-    Sandbox: semantic layer
+    In an app: semantic layer
   
 
     
@@ -756,7 +728,35 @@
   <span class="md-ellipsis">
     
   
-    Sandbox: direct queries
+    In an app: direct queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/examples/streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In an app: Streamlit
   
 
     
@@ -902,9 +902,8 @@
 </tr>
 </tbody>
 </table>
-<p>The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see the <a href="https://unytics.io/bi-components/examples/streamlit/">Streamlit example</a> (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">source</a>).</p>
-<h2 id="standalone-duckdb-wasm-in-the-browser">Standalone: DuckDB-WASM in the browser<a class="headerlink" href="#standalone-duckdb-wasm-in-the-browser" title="Permanent link">¶</a></h2>
-<p>100 % static pages. <code>&lt;source-table&gt;</code> loads the data into DuckDB-WASM and every component uses <code>table="..."</code>.</p>
+<h2 id="in-a-static-page">In a static page<a class="headerlink" href="#in-a-static-page" title="Permanent link">¶</a></h2>
+<p>No backend: DuckDB-WASM runs in the browser. <code>&lt;source-table&gt;</code> loads the data into DuckDB-WASM and every component uses <code>table="..."</code>.</p>
 <table>
 <thead>
 <tr>
@@ -936,8 +935,8 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sandboxed-iframe-queries-run-in-the-host">Sandboxed iframe: queries run in the Host<a class="headerlink" href="#sandboxed-iframe-queries-run-in-the-host" title="Permanent link">¶</a></h2>
-<p>The dashboard lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access and talks to its parent page through <code>postMessage</code>.</p>
+<h2 id="embedded-in-an-application">Embedded in an application<a class="headerlink" href="#embedded-in-an-application" title="Permanent link">¶</a></h2>
+<p>For dashboards written by someone else (a model, another user). The dashboard lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access, and the application around it (the Host) answers its queries.</p>
 <table>
 <thead>
 <tr>
@@ -948,18 +947,23 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="sandbox-semantic-layer/host.html">Semantic Playground</a></td>
+<td><a href="sandbox-semantic-layer/host.html">In a web page, with a semantic layer</a></td>
 <td>Semantic mode (no <code>table</code> attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, <code>ALLOW_TABLE_MODE</code> toggle, live <code>postMessage</code> console showing score card batching.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="sandbox-direct-queries/host.html">DuckDB-WASM in the Host</a></td>
+<td><a href="sandbox-direct-queries/host.html">In a web page, with direct queries</a></td>
 <td>Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">GitHub</a></td>
 </tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/examples/streamlit/">In a Streamlit app</a></td>
+<td>The same sandboxed dashboard as one element of an ordinary Streamlit page, among native widgets: a select box for the viewer, a toggle for the theme, tabs. Queries are answered in Python by DuckDB, with row-level security. Start here to add dashboards to a Python app. (The playground above also runs on Streamlit, but as a server only: one full-page component draws its interface.)</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">GitHub</a></td>
+</tr>
 </tbody>
 </table>
-<p>Files of the Semantic Playground:</p>
+<p>Files of the semantic layer example:</p>
 <ul>
 <li><code>host.html</code>, <code>host.js</code>: the Host (controls, <code>HostBridge</code>, security rules).</li>
 <li><code>presets.js</code>: the dashboards given to the iframe.</li>
@@ -971,7 +975,7 @@
 </code></pre></div>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site (<code>mkdocs serve</code> at the root of the repository). The playground is a Streamlit application: <code>streamlit run docs/examples/playground/app.py</code>.</p>
-<p><code>data/orders.csv</code> is generated by <code>node docs/examples/data/generate_orders.mjs</code>. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves have no network access: their Host inlines the libraries (add <code>?libraries=jsdelivr</code> to the Semantic Playground URL to let the iframe load them from the CDN instead).</p>
+<p><code>data/orders.csv</code> is generated by <code>node docs/examples/data/generate_orders.mjs</code>. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves have no network access: their Host inlines the libraries (add <code>?libraries=jsdelivr</code> to the semantic layer example's URL to let the iframe load them from the CDN instead).</p>
 
 
 
