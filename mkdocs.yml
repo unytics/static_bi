@@ -1,5 +1,5 @@
 site_name: BI Components
-site_description: "Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step."
+site_description: "Dashboards your LLM can safely build. Open-source HTML tags for dashboards: sandboxed, no build step."
 site_url: 'https://unytics.io/bi-components/'
 repo_name: 'unytics/bi-components'
 repo_url: 'https://github.com/unytics/bi-components'

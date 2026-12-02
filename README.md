@@ -5,7 +5,7 @@
 <h1 align="center">BI Components</h1>
 
 <p align="center">
-  <em>Dashboards your LLM can write, and your app can safely run.</em>
+  <em>Dashboards your LLM can safely build.</em>
 </p>
 
 <p align="center">
