@@ -8,11 +8,29 @@ The playground is a chat with recorded conversations. For each answer you can se
 
 ## Why this format suits a model
 
+Letting a model write what your users will run is first a security question. That is where most of the work went:
+
+- **What it writes is contained.** Generated HTML and JavaScript run in a sandboxed frame with no network access. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.
+- **Every request is checked.** The frame can only *ask* your application for data. Your application validates each request, and refuses anything you did not allow.
+- **The viewer's rights apply, whoever wrote the page.** Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.
+- **Mistakes are visible, not dangerous.** A refused request shows its reason in the component, which is also what you feed back to the model.
+
+The format itself helps too:
+
 - **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build.
-- **No access to your database.** In semantic mode (no `table` attribute), the model only uses the *names* of your measures and dimensions. It never sees SQL, tables or columns.
-- **Mistakes are visible, not dangerous.** A measure that does not exist is refused and the component shows the reason, which is also what you feed back to the model.
 - **Custom code is possible, and contained.** When no component fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access as the components. It runs in the same sandbox.
 - **Iteration is cheap.** "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.
+
+## A semantic layer, or direct queries
+
+Both work, with the same components and the same sandbox. You choose what the model is allowed to ask for:
+
+| | The model writes | Your application checks | Choose it when |
+|---|---|---|---|
+| **Semantic layer** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
+| **Direct queries** | SQL expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | That each expression only uses the columns you listed and a list of safe functions: no sub-query, no other table | You want the model to explore tables freely, without defining measures first |
+
+In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. The playground uses a semantic layer; the [direct queries example](examples/03-iframe-duckdb-host-worker/host.html) shows the other mode, with the SQL that was run.
 
 ## How it fits together
 
@@ -31,7 +49,7 @@ The playground is a chat with recorded conversations. For each answer you can se
 
 1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
 2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`buildSrcdoc`), which has no network access.
-3. Components ask for data by *name*. The **Host** (`HostBridge`) rejects anything outside your dictionary.
+3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`HostBridge`) rejects anything else.
 4. Your **backend** adds what depends on the person (row-level security) and computes the answer.
 
 Steps 2 to 4 are what this project provides. See [Embed in your app](integrations.md) for the code, and [Architecture and security](architecture.md#security-model-a-dashboard-written-by-someone-else) for what the sandbox guarantees.
@@ -57,7 +75,7 @@ A dashboard written by a model, or by another user, is untrusted code. It runs w
 
 | It can | It cannot |
 |---|---|
-| Ask for any measure of the dictionary, within the viewer's rights | Run SQL, or name a measure, dimension or table you did not declare |
+| Ask for what you allowed (measures of the dictionary, or expressions on exposed tables), within the viewer's rights | Send a SQL statement, or name a measure, table or column you did not declare |
 | Display anything inside its frame, including custom charts | Read your page, cookies, storage or tokens |
 | Set filters and options | See more rows than the viewer is allowed to |
 | | Send data to another server |

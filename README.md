@@ -55,15 +55,15 @@ A model that was given the [system prompt](docs/examples/playground/system_promp
 </div>
 ```
 
-No SQL, no table, no column: only the **names** of your measures. Your application displays that HTML in a sandboxed frame and answers its queries.
+Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`): both work. Either way, your application displays that HTML in a sandboxed frame and checks every query before answering it.
 
 <br>
 
 ## Why it fits generative AI
 
 - **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong, no build.
-- **Your measures, not your database.** The model only knows names such as `revenue`. A name it invents is refused, and the error is ready to be fed back to it.
 - **A sandbox for what it writes.** Generated HTML and JavaScript run in `<iframe sandbox="allow-scripts">` with no network access. They cannot read your application, its cookies or its tokens.
+- **A semantic layer, or direct queries.** Give the model the names of your measures (`revenue`), or let it write SQL expressions on tables you expose. Every request is validated by your application; what is not allowed is refused, and the error is ready to be fed back to the model.
 - **The viewer's rights, always.** Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard, whoever wrote it.
 - **Custom charts when needed.** Scripts in the frame use the same data access as the components, and stay in the same sandbox.
 
@@ -174,7 +174,7 @@ Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata
 
 ## Contribute
 
-BI Components is open source (MIT License) and contributions are welcome.
+BI Components is open source (MIT License), made by [Unytics](https://unytics.io), and contributions are welcome.
 
 - Add a ⭐ on the [repository](https://github.com/unytics/bi-components) to show your support
 - [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose) or open a pull request

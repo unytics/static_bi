@@ -4,15 +4,32 @@ hide:
   - toc
 ---
 
-# Dashboards your LLM can write, and your app can safely run
+<div class="hero" markdown>
+<div markdown>
+<span class="hero__eyebrow">Open source · no build step</span>
+
+# Dashboards your LLM can write, and your app can <em>safely</em> run
 
 **BI Components** are a dozen HTML tags: `<score-card>`, `<bar-chart>`, `<line-chart>`, `<data-table>`, filters.
-A dashboard is a short piece of plain HTML, which makes it easy to write by hand and just as easy to **generate with a language model**.
-It then runs **in a sandbox**, with the rights of the person looking at it.
+A dashboard is a short piece of plain HTML: easy to write by hand, and just as easy to **generate with a language model**.
 
+Generated dashboards run **in a sandbox**, with the rights of the person looking at them.
+
+<div class="hero__actions" markdown>
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 [Get started](get_started.md){ .md-button }
-[Generative AI guide](generative_ai.md){ .md-button }
+</div>
+
+<p class="hero__more"><a href="generative_ai/">Read the generative AI guide →</a></p>
+
+<ul class="hero__points">
+  <li>Sandboxed by design</li>
+  <li>Semantic layer or direct queries</li>
+  <li>Runs in a static page too</li>
+</ul>
+</div>
+<a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
+</div>
 
 <br>
 
@@ -76,13 +93,13 @@ No build step, no framework: the page above queries a CSV file with [DuckDB-WASM
 
     A dozen declarative tags and a handful of attributes. The [system prompt](generative_ai.md#the-system-prompt) that teaches them fits on one screen.
 
--   **Your measures, not your database**
-
-    In semantic mode the model only knows the names of your measures (`revenue`, `margin_rate`). No SQL, no schema, and an invented name is refused instead of executed.
-
 -   **A sandbox for what it writes**
 
     Generated HTML and JavaScript run in an isolated frame with no network access. They cannot read your application, its cookies or its tokens.
+
+-   **A semantic layer, or direct queries**
+
+    Give the model the names of your measures (`revenue`, `margin_rate`), or let it write SQL expressions on tables you expose. Either way your application checks every request before it runs.
 
 -   **The viewer's rights, always**
 
@@ -113,7 +130,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 
 ## Open source
 
-BI Components is MIT licensed, on [GitHub](https://github.com/unytics/bi-components). It is built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components).
+BI Components is MIT licensed, on [GitHub](https://github.com/unytics/bi-components), and made by [Unytics](https://unytics.io). It is built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components).
 
 <script type="module" src="src/connectors/duckdb-wasm.js"></script>
 <script type="module" src="src/components/source_tables.js"></script>

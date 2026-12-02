@@ -26,6 +26,8 @@ const ICONS = {
   send: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   dashboard: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
 };
 const icon = (name, size = 16, stroke = 1.75) =>
@@ -93,7 +95,9 @@ function skeleton(data) {
       <button class="pg-icon-btn small" data-action="version" data-step="1" title="Next version" aria-label="Next version">${icon("right")}</button>
     </div>
     <div class="pg-panel-actions">
-      <button class="pg-btn" data-action="copy-code" title="Copy the HTML of this dashboard">${icon("copy")}Copy</button>
+      <button class="pg-btn" data-action="copy-code" data-slot="copy" title="Copy">${icon("copy")}Copy</button>
+      <button class="pg-btn pg-wide-on" data-action="toggle-wide" title="Show the dashboard alone, without the conversation">${icon("expand")}Expand</button>
+      <button class="pg-btn pg-wide-off" data-action="toggle-wide" title="Bring the conversation back">${icon("chat")}Show conversation</button>
       <button class="pg-icon-btn" data-action="close-panel" title="Close" aria-label="Close the dashboard">${icon("close", 18)}</button>
     </div>
   </header>
@@ -155,6 +159,7 @@ function create(parentElement, data) {
   };
   root.dataset.nav = narrow() ? "closed" : "open";
   root.dataset.panel = narrow() ? "closed" : "open";
+  root.dataset.wide = "false";  // "true": the dashboard alone, without the conversation
 
   inst.bridge = new HostBridge({
     iframe,
@@ -257,6 +262,7 @@ function create(parentElement, data) {
       view.hidden = view.dataset.view !== inst.ui.view;  // the frame stays mounted: the dashboard is never reloaded
     }
     slot("open-panel").hidden = root.dataset.panel === "open";
+    slot("copy").hidden = inst.ui.view === "preview";  // there is text to copy in the Code and Prompt views only
 
     const key = `${inst.ui.conversation.id}:${current}`;
     if (inst.loaded !== key) {
@@ -301,8 +307,15 @@ function create(parentElement, data) {
     "toggle-nav": () => { root.dataset.nav = root.dataset.nav === "open" ? "closed" : "open"; },
     "toggle-menu": () => setMenu(slot("menu").hidden),
     "open-panel": () => { root.dataset.panel = "open"; renderPanel(); },
-    "close-panel": () => { root.dataset.panel = "closed"; renderPanel(); },
-    "copy-code": () => copy(dashboards()[version()].html.trim()),
+    "close-panel": () => { if (root.dataset.wide === "true") { actions["toggle-wide"](); } root.dataset.panel = "closed"; renderPanel(); },
+    "toggle-wide"() {
+      // The dashboard alone: the conversation and the sidebar step aside, and come back as they were
+      const wide = root.dataset.wide !== "true";
+      root.dataset.wide = String(wide);
+      if (wide) { inst.navBeforeWide = root.dataset.nav; root.dataset.nav = "closed"; }
+      else { root.dataset.nav = inst.navBeforeWide || "open"; }
+    },
+    "copy-code": () => copy(inst.ui.view === "prompt" ? inst.data.system_prompt : dashboards()[version()].html.trim()),
     "copy-message": (target) => copy(inst.ui.conversation.messages[Number(target.dataset.number)].text),
     conversation(target) {
       inst.ui.conversation = conversations.find((conversation) => conversation.id === target.dataset.id);
