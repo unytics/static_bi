@@ -41,3 +41,4 @@
 @media (min-width: 76.25em) {
   .md-nav--primary .md-nav__item--section .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-left: .7rem; }
 }
+.md-typeset .hero h1 .hero__keep { white-space: nowrap; }
