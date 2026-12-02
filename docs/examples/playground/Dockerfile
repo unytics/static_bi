@@ -28,6 +28,8 @@ COPY docs/examples/data/orders.csv docs/examples/data/orders.csv
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/playground/*.py docs/examples/playground/playground_ui.* docs/examples/playground/system_prompt.md docs/examples/playground/
 COPY docs/examples/playground/.streamlit/ docs/examples/playground/.streamlit/
+# The component of the smaller Streamlit example is covered by the same tests
+COPY docs/examples/streamlit/dashboard_component.js docs/examples/streamlit/dashboard_component.js
 
 # Bundling happens here, not at start-up: ECharts, ssf and the fonts are downloaded into the image
 # (the disk of a container does not survive a restart), then the tests run against the result.

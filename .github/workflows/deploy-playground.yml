@@ -12,6 +12,7 @@ on:
     paths:
       - 'src/**'
       - 'docs/examples/playground/**'
+      - 'docs/examples/streamlit/**'
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
       - 'tests/router_worker.test.mjs'

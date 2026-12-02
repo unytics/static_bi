@@ -97,9 +97,14 @@ await check('01 · duckdb-wasm standalone: renders, cross-filters (click, Ctrl +
 
   // Sort by clicking a column header
   await page.locator('data-table th', { hasText: 'count(*)' }).click();
+  await settle(page);
   await page.locator('data-table th', { hasText: 'count(*)' }).click();
   await settle(page);
-  assert.equal(await page.locator('data-table tbody tr td').first().textContent(), 'Belgium');
+  const firstCell = page.locator('data-table tbody tr td').first();
+  for (let attempt = 0; attempt < 25 && await firstCell.textContent() !== 'Belgium'; attempt++) {
+    await page.waitForTimeout(200);  // the table is redrawn when its query comes back
+  }
+  assert.equal(await firstCell.textContent(), 'Belgium');
 
   // Components added later: horizontal bars on a time axis, measure written with an alias
   await page.evaluate(() => {
