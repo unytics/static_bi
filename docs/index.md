@@ -10,10 +10,7 @@ hide:
 
 # Dashboards your LLM can write, and your app can <em>safely</em> run
 
-**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…) to:
-
-1. **Let a language model build dashboards for your users, safely.**
-2. **Turn a static HTML page into a dashboard.**
+**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`…): let a language model build them for your users, or write your own in a static page.
 
 <div class="hero__actions" markdown>
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
