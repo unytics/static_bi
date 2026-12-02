@@ -132,7 +132,8 @@
 .pg-panel-title { min-width: 0; font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-versions { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pg-versions button:disabled { opacity: .3; cursor: default; background: none; }
-.pg-panel-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.pg-panel-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.pg-back, .pg-short { display: none; }
 .pg-panel-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .pg-view { position: absolute; inset: 0; overflow: auto; }
 .bic-host-root { overflow: hidden; background: var(--bg); }
@@ -171,8 +172,19 @@
   .pg-thread, .pg-composer-wrap { padding-left: 16px; padding-right: 16px; }
   .pg-menu { width: min(300px, calc(100vw - 32px)); }
   .pg .pg-wide-on, .pg .pg-wide-off { display: none; }  /* the dashboard already takes the whole screen */
+  /* The header must fit a phone: a way back to the conversation first, then the views and the version */
+  .pg-panel-head { gap: 4px; padding: 0 4px 0 2px; }
+  .pg-panel-actions .pg-btn { padding: 0 7px; }
+  .pg-versions .pg-icon-btn.small { width: 24px; }
+  .pg .pg-back { display: inline-flex; flex: none; padding: 0 6px 0 2px; gap: 0; font-weight: 500; color: var(--ink); }
+  .pg-panel-title, .pg-long, .pg [data-action="close-panel"].pg-icon-btn { display: none; }
+  .pg-short { display: inline; }
+  .pg-seg button { padding: 0 7px; }
   .pg[data-wide="true"] .pg-main { display: flex; }
 }
 @media (min-width: 921px) {
   .pg[data-panel="open"] .pg-thread, .pg[data-panel="open"] .pg-composer-wrap { max-width: 42rem; }
+}
+@media (max-width: 370px) {
+  .pg-back-label { display: none; }  /* very small phones: the arrow alone */
 }

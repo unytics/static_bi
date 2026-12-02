@@ -371,6 +371,8 @@ class ServersTest(unittest.TestCase):
             self.assertEqual(page.status_code, 200)
             version = re.search(r'import \{ startHttp \} from "\./playground\.js\?v=(\w{16})"', page.text)[1]
             self.assertEqual(page.headers["cache-control"], "no-cache")  # the page itself is always checked
+            self.assertIn('<meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">', page.text)
+            self.assertIn('<meta property="og:title" content="BI Components playground', page.text)
             script = client.get(f"{base}/playground.js?v={version}")
             self.assertEqual(script.headers["content-type"].split(";")[0], "text/javascript")
             self.assertIn("immutable", script.headers["cache-control"])  # kept for good under its fingerprint

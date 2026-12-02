@@ -33,6 +33,10 @@ from core import playground  # noqa: E402
 # Path the app is published under ("" at the root), e.g. bi-components/examples/playground
 BASE = "/" + os.environ.get("BASE_URL_PATH", "").strip("/") if os.environ.get("BASE_URL_PATH", "").strip("/") else ""
 
+# What a link to the playground looks like when shared (LinkedIn, Slack, X)
+TITLE = "BI Components playground: AI-generated dashboards, safe to embed"
+DESCRIPTION = "A chat that builds dashboards: see the conversations, the dashboards they produced, the HTML behind them, and a hostile dashboard being stopped by the sandbox."
+
 # The interface files never change while the server runs. The page names them with a fingerprint of
 # their content, so a browser keeps them for good and a new version gets a new address.
 IMMUTABLE = "public, max-age=31536000, immutable"
@@ -52,6 +56,18 @@ def page_html() -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BI Components playground</title>
+  <meta name="description" content="{DESCRIPTION}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="{TITLE}">
+  <meta property="og:description" content="{DESCRIPTION}">
+  <meta property="og:image" content="{playground.DOCS_URL}assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{TITLE}">
+  <meta name="twitter:description" content="{DESCRIPTION}">
+  <meta name="twitter:image" content="{playground.DOCS_URL}assets/social.png">
   <link rel="icon" href="{playground.logo()}">
   <link rel="stylesheet" href="playground.css?v={style}">
   <style>html, body {{ margin: 0; background: #faf9f5; }}</style>

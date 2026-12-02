@@ -89,6 +89,7 @@ function skeleton(data) {
 </main>
 <section class="pg-panel" aria-label="Dashboard">
   <header class="pg-panel-head">
+    <button class="pg-btn pg-back" data-action="close-panel" title="Back to the conversation" aria-label="Back to the conversation">${icon("left", 18)}<span class="pg-back-label">Chat</span></button>
     <div class="pg-seg" role="group" aria-label="View">
       <button data-action="view" data-view="preview">Preview</button>
       <button data-action="view" data-view="code">Code</button>
@@ -101,7 +102,7 @@ function skeleton(data) {
       <button class="pg-icon-btn small" data-action="version" data-step="1" title="Next version" aria-label="Next version">${icon("right")}</button>
     </div>
     <div class="pg-panel-actions">
-      <button class="pg-btn" data-action="copy-code" data-slot="copy" title="Copy">${icon("copy")}Copy</button>
+      <button class="pg-btn" data-action="copy-code" data-slot="copy" title="Copy" aria-label="Copy">${icon("copy")}<span class="pg-long">Copy</span></button>
       <button class="pg-btn pg-wide-on" data-action="toggle-wide" title="Show the dashboard alone, without the conversation">${icon("expand")}Expand</button>
       <button class="pg-btn pg-wide-off" data-action="toggle-wide" title="Bring the conversation back">${icon("chat")}Show conversation</button>
       <button class="pg-icon-btn" data-action="close-panel" title="Close" aria-label="Close the dashboard">${icon("close", 18)}</button>
@@ -255,7 +256,7 @@ function create(root, data, send) {
     const current = version();
     const dashboard = all[current];
     slot("panel-title").textContent = dashboard.title;
-    slot("version").textContent = `Version ${current + 1} of ${all.length}`;
+    slot("version").innerHTML = `<span class="pg-long">Version </span>${current + 1}<span class="pg-long"> of </span><span class="pg-short"> / </span>${all.length}`;
     root.querySelector('[data-action="version"][data-step="-1"]').disabled = current === 0;
     root.querySelector('[data-action="version"][data-step="1"]').disabled = current === all.length - 1;
     slot("code").innerHTML = highlight(dashboard.html.trim());
