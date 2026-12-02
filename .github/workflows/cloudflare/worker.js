@@ -20,7 +20,9 @@ const MOVED = [
   [`${SITE}/examples/01-duckdb-wasm-standalone`, `${SITE}/examples/sales-dashboard`],
   [`${SITE}/examples/02-iframe-semantic-playground`, `${SITE}/examples/sandbox-semantic-layer`],
   [`${SITE}/examples/03-iframe-duckdb-host-worker`, `${SITE}/examples/sandbox-direct-queries`],
-  [`${SITE}/examples/gcp_release_notes`, `${SITE}/examples/gcp-release-notes`],
+  // examples that were removed lead to the list of examples
+  [`${SITE}/examples/gcp_release_notes`, `${SITE}/examples`],
+  [`${SITE}/examples/gcp-release-notes`, `${SITE}/examples`],
   [`${SITE}/examples/github_stars`, `${SITE}/examples/github-stars`],
   [`${SITE}/examples/conference_hall/forward_data_conference`, `${SITE}/examples/conference-proposals`],
 ];

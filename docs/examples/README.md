@@ -15,7 +15,6 @@ No backend: DuckDB-WASM runs in the browser. `<source-table>` loads the data int
 | Example | What it shows | Source |
 |---|---|---|
 | [Sales Dashboard](sales-dashboard/index.html) | Local CSV, score cards, bar / line / pie charts, `<data-table measures="...">`, date and dimension filters, cross-filtering with click and `Ctrl` / `Cmd` + click. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) |
-| [Google Cloud Release Notes](gcp-release-notes.md) | A public Parquet file explored with a grid of cross-filtering charts. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/gcp-release-notes.md) |
 | [GitHub Stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference-Hall Proposals](conference-proposals.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 

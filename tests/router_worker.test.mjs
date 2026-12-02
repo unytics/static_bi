@@ -30,7 +30,10 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/static_bi/src/connectors/duckdb.js', 'https://unytics.io/bi-components/src/connectors/duckdb.js'],
     // pages used to live under /docs
     ['https://unytics.io/static_bi/docs/bi_components/?x=1', 'https://unytics.io/bi-components/bi_components/?x=1'],
-    ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/gcp-release-notes/'],
+    ['https://unytics.io/static_bi/docs/examples/github_stars/', 'https://unytics.io/bi-components/examples/github-stars/'],
+    // an example that was removed leads to the list of examples
+    ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/'],
+    ['https://unytics.io/bi-components/examples/gcp-release-notes/', 'https://unytics.io/bi-components/examples/'],
     ['https://unytics.io/bi-components/docs/architecture/', 'https://unytics.io/bi-components/architecture/'],
     ['https://unytics.io/bi-components/docs', 'https://unytics.io/bi-components'],
     ['https://unytics.io/bi-components/docs/examples/streamlit/', 'https://unytics.io/bi-components/examples/streamlit/'],
