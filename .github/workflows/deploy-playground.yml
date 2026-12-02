@@ -1,4 +1,5 @@
-# Deploys the playground (docs/examples/playground, a Streamlit app) to Cloud Run.
+# Deploys the playground (docs/examples/playground) and the Streamlit example (docs/examples/streamlit)
+# to Cloud Run: one image, two services.
 #
 # Then deploys the Cloudflare Worker that routes unytics.io to it.
 #
@@ -32,6 +33,7 @@ jobs:
       id-token: write   # Workload Identity Federation
     env:
       SERVICE: bi-components-streamlit
+      EXAMPLE_SERVICE: bi-components-streamlit-example
       # Where the "set this up at my company" button of the playground leads
       CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
       CONTACT_LABEL: Contact me on LinkedIn
@@ -72,7 +74,23 @@ jobs:
             --update-env-vars "CONTACT_URL=$CONTACT_URL,CONTACT_LABEL=$CONTACT_LABEL" \
             --quiet
 
-      # Cloudflare Worker on unytics.io: /bi-components/examples/playground -> the service above,
+      # Same image, same service accounts, another application and path
+      - name: Deploy the Streamlit example to Cloud Run
+        run: |
+          gcloud run deploy "$EXAMPLE_SERVICE" \
+            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --cpu 1 --memory 1Gi \
+            --min-instances 0 --max-instances 1 \
+            --timeout 3600 \
+            --session-affinity \
+            --update-env-vars "APP=docs/examples/streamlit/app.py,BASE_URL_PATH=bi-components/examples/streamlit" \
+            --quiet
+
+      # Cloudflare Worker on unytics.io: each application path -> its service,
       # plus the redirects from old addresses. See .github/workflows/cloudflare.
       # The service URL contains secret values (region, project number): it is read and used in the same
       # step, because GitHub blanks secret values wherever they would be passed on as outputs.
@@ -83,5 +101,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           url=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
-          test -n "$url"
-          npx --yes wrangler@4 deploy --var "STREAMLIT_ORIGIN:$url"
+          example_url=$(gcloud run services describe "$EXAMPLE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          test -n "$url" && test -n "$example_url"
+          npx --yes wrangler@4 deploy --var "STREAMLIT_ORIGIN:$url" --var "STREAMLIT_EXAMPLE_ORIGIN:$example_url"

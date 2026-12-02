@@ -1,11 +1,12 @@
 # Deployed by ../deploy-playground.yml, after the Cloud Run service.
-# STREAMLIT_ORIGIN (the Cloud Run URL) is given at deploy time: wrangler deploy --var STREAMLIT_ORIGIN:<url>
+# The Cloud Run URLs are given at deploy time:
+#   wrangler deploy --var STREAMLIT_ORIGIN:<playground url> --var STREAMLIT_EXAMPLE_ORIGIN:<example url>
 name = "bi-components-router"
 main = "worker.js"
 compatibility_date = "2025-06-01"
 workers_dev = false
 routes = [
-  # the playground, and the examples that were renamed (the other examples pass through)
+  # the playground, the Streamlit example, and the examples that were renamed (the other examples pass through)
   { pattern = "unytics.io/bi-components/examples*", zone_name = "unytics.io" },
   # old addresses, redirected
   { pattern = "unytics.io/static_bi*", zone_name = "unytics.io" },

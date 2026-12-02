@@ -14,6 +14,7 @@ nav:
   - Examples:
     - All examples: examples/README.md
     - "Playground: chat and dashboards": https://unytics.io/bi-components/examples/playground/
+    - "Streamlit: dashboard among native widgets": https://unytics.io/bi-components/examples/streamlit/
     - "Static page: sales dashboard": examples/sales-dashboard/index.html
     - "Static page: Google Cloud release notes": examples/gcp-release-notes.md
     - "Static page: GitHub stars": examples/github-stars.md

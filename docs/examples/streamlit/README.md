@@ -2,6 +2,8 @@
 
 A sandboxed dashboard among native Streamlit widgets: a select box chooses the viewer, a toggle switches the theme, tabs show the dashboard and its HTML. Every query of the dashboard is answered by a DuckDB engine in the Streamlit server, with the rights of the viewer.
 
+**Live:** <https://unytics.io/bi-components/examples/streamlit/>
+
 From the root of the repository:
 
 ```bash

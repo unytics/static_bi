@@ -4,7 +4,9 @@ import worker, { currentPath } from '../.github/workflows/cloudflare/worker.js';
 
 const ORIGIN = 'https://bi-components-streamlit-123.europe-west1.run.app';
 
-async function call(url, { env = { STREAMLIT_ORIGIN: ORIGIN }, headers = {} } = {}) {
+const EXAMPLE = 'https://bi-components-streamlit-example-123.europe-west1.run.app';
+
+async function call(url, { env = { STREAMLIT_ORIGIN: ORIGIN, STREAMLIT_EXAMPLE_ORIGIN: EXAMPLE }, headers = {} } = {}) {
   const forwarded = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (request) => {
@@ -31,10 +33,8 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/static_bi/docs/examples/gcp_release_notes/', 'https://unytics.io/bi-components/examples/gcp-release-notes/'],
     ['https://unytics.io/bi-components/docs/architecture/', 'https://unytics.io/bi-components/architecture/'],
     ['https://unytics.io/bi-components/docs', 'https://unytics.io/bi-components'],
-    // the Streamlit example became the playground
-    ['https://unytics.io/bi-components/docs/examples/streamlit/', 'https://unytics.io/bi-components/examples/playground/'],
-    ['https://unytics.io/bi-components/examples/streamlit/_stcore/health', 'https://unytics.io/bi-components/examples/playground/_stcore/health'],
-    ['https://unytics.io/static_bi/docs/examples/streamlit', 'https://unytics.io/bi-components/examples/playground'],
+    ['https://unytics.io/bi-components/docs/examples/streamlit/', 'https://unytics.io/bi-components/examples/streamlit/'],
+    ['https://unytics.io/static_bi/docs/examples/streamlit', 'https://unytics.io/bi-components/examples/streamlit'],
     // examples were renamed
     ['https://unytics.io/bi-components/examples/01-duckdb-wasm-standalone/', 'https://unytics.io/bi-components/examples/sales-dashboard/'],
     ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr'],
@@ -60,6 +60,15 @@ test('the playground is forwarded to Cloud Run, path, headers and WebSocket upgr
   assert.equal(forwarded[0].headers.get('origin'), 'https://unytics.io');
   const root = await call('https://unytics.io/bi-components/examples/playground');
   assert.equal(root.forwarded[0].url, `${ORIGIN}/bi-components/examples/playground`);
+});
+
+test('the Streamlit example is forwarded to its own service', async () => {
+  const { forwarded } = await call('https://unytics.io/bi-components/examples/streamlit/_stcore/health');
+  assert.equal(forwarded.length, 1);
+  assert.equal(forwarded[0].url, `${EXAMPLE}/bi-components/examples/streamlit/_stcore/health`);
+  const missing = await call('https://unytics.io/bi-components/examples/streamlit/', { env: { STREAMLIT_ORIGIN: ORIGIN } });
+  assert.equal(missing.response.status, 503);
+  assert.equal(missing.forwarded.length, 0);
 });
 
 test('neighbouring paths are left untouched', async () => {

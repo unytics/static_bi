@@ -8,7 +8,7 @@ Every example is in this repository: open it, then read its source on GitHub.
 |---|---|---|
 | [Playground](https://unytics.io/bi-components/examples/playground/) | What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them. Not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server (Streamlit, `st.components.v2`), row-level security for the viewer, and a hostile dashboard being stopped. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
 
-The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) (run it locally with `streamlit run docs/examples/streamlit/app.py`).
+The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) ([source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit)).
 
 ## Standalone: DuckDB-WASM in the browser
 

@@ -73,7 +73,7 @@ Two examples, for two situations:
 
 | | What it is | Source |
 |---|---|---|
-| **A dashboard in a Streamlit app** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app. | [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
+| **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app. | [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 | **The [playground](https://unytics.io/bi-components/examples/playground/)** | A chat product: Streamlit is the server, and one full-page component draws the whole interface. No native widget is visible. | [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
 
 ```bash

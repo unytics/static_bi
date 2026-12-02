@@ -22,8 +22,8 @@ Builds the image of [`docs/examples/playground`](../../docs/examples/playground)
 
 It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to routes of `unytics.io`:
 
-- `/bi-components/examples/playground*` is forwarded to the Cloud Run service (WebSockets included);
-- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), `/bi-components/examples/streamlit*` and the examples that were renamed. Other pages under `/bi-components/examples/` pass through to the static site.
+- `/bi-components/examples/playground*` is forwarded to the playground service, and `/bi-components/examples/streamlit*` to a second service, `bi-components-streamlit-example`, which runs the smaller Streamlit example from the same image with the same service accounts (WebSockets included);
+- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed. Other pages under `/bi-components/examples/` pass through to the static site.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 

@@ -89,6 +89,11 @@ state.setdefault("last_batch", None)
 
 # ------------------------------------------------------------------ native widgets
 st.title("Sales")
+st.caption(
+    "A [BI Components](https://unytics.io/bi-components/) dashboard among native Streamlit widgets. "
+    "[Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "
+    "[Playground](https://unytics.io/bi-components/examples/playground/)"
+)
 left, right = st.columns([3, 1])
 profile = left.selectbox("Viewer (row-level security)", list(PROFILES))
 dark = right.toggle("Dark dashboard")
