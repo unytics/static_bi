@@ -14,6 +14,7 @@ nav:
   - Examples:
     - All examples: examples/README.md
     - Playground: https://unytics.io/bi-components/examples/playground/
+    - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
     - In a static page:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/

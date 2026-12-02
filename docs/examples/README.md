@@ -6,7 +6,10 @@ Every example is in this repository: open it, then read its source on GitHub.
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them. Not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server, row-level security for the viewer, and a hostile dashboard being stopped. One interface, two interchangeable servers: this address is served by FastAPI, and the [same playground is served by Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
+| [Playground](https://unytics.io/bi-components/examples/playground/) | What generative BI looks like with BI Components: recorded conversations on the left, the dashboards they produced on the right, with the HTML and the system prompt behind them. Not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server, row-level security for the viewer, and a hostile dashboard being stopped. Served by FastAPI: a static page and two endpoints. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
+| [Playground, on Streamlit](https://unytics.io/bi-components/examples/playground-streamlit/) | The same playground, served by Streamlit instead: the same interface as one full-page component, the same engine and the same answers. For teams already building with Streamlit. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+
+The two are interchangeable servers for one interface: an application needs only one. See the [playground's README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
 
 ## In a static page
 
