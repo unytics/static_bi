@@ -18,4 +18,10 @@
   <meta name="twitter:title" content="{{ shared_title }}">
   <meta name="twitter:description" content="{{ config.site_description }}">
   <meta name="twitter:image" content="{{ config.site_url }}assets/social.png">
+
+  {# Audience measurement (Plausible), only on the published site, not on local builds #}
+  {% if config.site_url and config.site_url == 'https://unytics.io/bi-components/' %}
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  {% endif %}
 {% endblock %}
