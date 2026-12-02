@@ -21,7 +21,8 @@ export function whenDashboard() {
   }).then((dashboard) => Promise.resolve(dashboard.whenReady).then(() => dashboard));
 }
 
-const FRENCH = (document.documentElement.lang || 'fr').toLowerCase().startsWith('fr');
+// Labels are in English unless the page says <html lang="fr">
+const FRENCH = (document.documentElement.lang || '').toLowerCase().startsWith('fr');
 export const t = (french, english) => (FRENCH ? french : english);
 
 const BASE_CSS = `

@@ -61,6 +61,23 @@
 
     
     
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Get Started · BI Components">
+  <meta property="og:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/get_started/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Get Started · BI Components">
+  <meta name="twitter:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
   </head>
   
   
@@ -498,6 +515,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pin-a-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pin a version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -554,10 +582,6 @@
       
         
           
-        
-      
-        
-      
         
       
         
@@ -787,6 +811,12 @@
 <li><strong>Data files must be reachable by the browser.</strong> A file on another domain needs to allow cross-origin requests (CORS).</li>
 <li><strong>The scripts can be self-hosted.</strong> Copy the <code>src/</code> folder of the <a href="https://github.com/unytics/bi-components">repository</a> next to your pages and point the <code>&lt;script&gt;</code> tags to it. To also serve ECharts and DuckDB-WASM yourself, see <a href="../customization/#serving-the-libraries-yourself">Customization</a>.</li>
 </ul>
+<h2 id="pin-a-version">Pin a version<a class="headerlink" href="#pin-a-version" title="Permanent link">¶</a></h2>
+<p>The addresses above always serve the latest version. For a page that must keep working as it is, load a fixed version instead, from the jsDelivr CDN:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.0.0/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Use the same version for every script of a page. Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>; a change that could break a dashboard only happens in a new major version (<code>v2.0.0</code>).</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../bi_components/">All the components</a> and their attributes.</li>

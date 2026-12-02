@@ -507,7 +507,7 @@ const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, 
 
 // The document of the dashboard itself. The CSP <meta> is the very first element of <head>,
 // so that it applies to everything that follows.
-export function buildDashboardDocument({ body = '', modules = [], importMap, css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'fr' } = {}) {
+export function buildDashboardDocument({ body = '', modules = [], importMap, css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en' } = {}) {
   return [
     '<!doctype html>',
     `<html lang="${attribute(lang)}" data-theme="${attribute(theme)}">`,

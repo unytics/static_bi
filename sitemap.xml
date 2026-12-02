@@ -29,39 +29,19 @@
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/stats/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/examples/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/acquisition/</loc>
+         <loc>https://unytics.io/bi-components/examples/conference-proposals/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/bigquery_release_notes/</loc>
+         <loc>https://unytics.io/bi-components/examples/gcp-release-notes/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/gcp_release_notes/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/examples/github_stars/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/examples/finops_bigquery/overview/</loc>
-         <lastmod>2026-12-02</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/examples/finops_bigquery/storage_costs/</loc>
+         <loc>https://unytics.io/bi-components/examples/github-stars/</loc>
          <lastmod>2026-12-02</lastmod>
     </url>
 </urlset>

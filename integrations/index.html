@@ -61,6 +61,23 @@
 
     
     
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Embed in your app · BI Components">
+  <meta property="og:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/integrations/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Embed in your app · BI Components">
+  <meta name="twitter:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
   </head>
   
   
@@ -452,10 +469,6 @@
       
         
           
-        
-      
-        
-      
         
       
         
@@ -882,17 +895,38 @@
 <p>Your backend should still check what it receives, as any API does: the Host runs in the viewer's browser.</p>
 <p>Go further:</p>
 <ul>
-<li><a href="../examples/02-iframe-semantic-playground/host.html">Semantic playground</a>: a Host in a static page, with a hostile dashboard to try and a live view of the messages.</li>
+<li><a href="../examples/sandbox-semantic-layer/host.html">Semantic playground</a>: a Host in a static page, with a hostile dashboard to try and a live view of the messages.</li>
 <li><a href="../architecture/#connector-2-iframe-bridgejs-host-bridgejs">Architecture and security</a>: the protocol, the options of <code>HostBridge</code>, the security model.</li>
 <li><a href="../generative_ai/">Generative AI</a>: the system prompt that makes a model write these dashboards.</li>
 </ul>
 <h2 id="streamlit">Python: Streamlit<a class="headerlink" href="#streamlit" title="Permanent link">¶</a></h2>
-<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> is a Streamlit application: a chat on one side, the generated dashboard in a sandboxed frame on the other, and a DuckDB engine in the Streamlit server answering every query. Its <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">source</a> is a reference for Python applications.</p>
+<p>Two examples, for two situations:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it is</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A dashboard in a Streamlit app</strong></td>
+<td>Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>docs/examples/streamlit</code></a></td>
+</tr>
+<tr>
+<td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a></strong></td>
+<td>A chat product: Streamlit is the server, and one full-page component draws the whole interface. No native widget is visible.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground"><code>docs/examples/playground</code></a></td>
+</tr>
+</tbody>
+</table>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/requirements.txt
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/playground/app.py
+<div class="highlight"><pre><span></span><code>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/streamlit/app.py
 </code></pre></div>
-<p>How it is put together:</p>
+<p>Both work the same way underneath:</p>
 <ul>
 <li><strong>Custom Components v2</strong> (<code>st.components.v2.component</code>): the component code runs in the Streamlit page and mounts <code>&lt;iframe sandbox="allow-scripts"&gt;</code>, driven by <code>HostBridge</code> and <code>buildSrcdoc</code>. A v2 component has no isolation of its own, so the dashboard HTML never goes into the page itself.</li>
 <li><strong>No build step, no copy of <code>src/</code></strong>: a small Python bundler reads the ES modules from <code>src/</code> and inlines them, with ECharts cached on first run.</li>
@@ -900,7 +934,6 @@
 <li><strong>No flicker</strong>: the frame is only replaced when the dashboard changes. Theme and viewer profile are pushed to the running dashboard with <code>bridge.setState</code>.</li>
 <li><strong>Checked again on the server</strong>: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.</li>
 </ul>
-<p>The folder also contains the Dockerfile used to run it on Cloud Run.</p>
 <h2 id="another-engine">Another engine<a class="headerlink" href="#another-engine" title="Permanent link">¶</a></h2>
 <p>A connector is a small script that installs <code>window.dashboard</code> with a function able to answer a query. To run the components on something else than DuckDB-WASM or a Host (a REST API, a warehouse proxy), see <a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> and the two <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a>.</p>
 

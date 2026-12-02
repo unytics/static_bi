@@ -10,13 +10,13 @@
       
       
       
-        <link rel="canonical" href="https://unytics.io/bi-components/examples/gcp_release_notes/">
+        <link rel="canonical" href="https://unytics.io/bi-components/examples/github-stars/">
       
       
-        <link rel="prev" href="../01-duckdb-wasm-standalone/">
+        <link rel="prev" href="../gcp-release-notes/">
       
       
-        <link rel="next" href="../github_stars/">
+        <link rel="next" href="../conference-proposals/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Static page: Google Cloud release notes - BI Components</title>
+        <title>Static page: GitHub stars - BI Components</title>
       
     
     
@@ -61,6 +61,23 @@
 
     
     
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Static page: GitHub stars · BI Components">
+  <meta property="og:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/examples/github-stars/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Static page: GitHub stars · BI Components">
+  <meta name="twitter:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
   </head>
   
   
@@ -78,7 +95,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#google-cloud-release-notes" class="md-skip">
+        <a href="#github-stars" class="md-skip">
           Skip to content
         </a>
       
@@ -113,7 +130,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Static page: Google Cloud release notes
+              Static page: GitHub stars
             
           </span>
         </div>
@@ -470,10 +487,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -566,7 +579,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../01-duckdb-wasm-standalone/" class="md-nav__link">
+      <a href="../sales-dashboard/" class="md-nav__link">
         
   
   
@@ -574,6 +587,34 @@
     
   
     Static page: sales dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gcp-release-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static page: Google Cloud release notes
   
 
     
@@ -610,7 +651,7 @@
   <span class="md-ellipsis">
     
   
-    Static page: Google Cloud release notes
+    Static page: GitHub stars
   
 
     
@@ -632,35 +673,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../github_stars/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Static page: GitHub stars
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conference_hall/forward_data_conference/" class="md-nav__link">
+      <a href="../conference-proposals/" class="md-nav__link">
         
   
   
@@ -688,63 +701,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../finops_bigquery/overview/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Static page: FinOps BigQuery
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../finops_bigquery/storage_costs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Static page: BigQuery storage cost
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../02-iframe-semantic-playground/host.html" class="md-nav__link">
+      <a href="../sandbox-semantic-layer/host.html" class="md-nav__link">
         
   
   
@@ -772,7 +729,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../03-iframe-duckdb-host-worker/host.html" class="md-nav__link">
+      <a href="../sandbox-direct-queries/host.html" class="md-nav__link">
         
   
   
@@ -906,87 +863,108 @@
   
 
 
-<h1 id="google-cloud-release-notes">Google Cloud Release Notes<a class="headerlink" href="#google-cloud-release-notes" title="Permanent link">¶</a></h1>
-<p><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/gcp_release_notes.md">Source on GitHub</a></p>
+<h1 id="github-stars">GitHub Stars<a class="headerlink" href="#github-stars" title="Permanent link">¶</a></h1>
+<p><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md">Source on GitHub</a></p>
+<p>Show the Stars History of any public GitHub repository.</p>
+<div style="display: flex">
+    <input id="repo_input" placeholder="unytics/bigfunctions" value="unytics/bigfunctions" style="border: 1px #c2f0f0 solid; font-size: 0.8rem; padding: 0.5rem; line-height: 1.6;"></input>
+    <button id="submit_button" class="md-button md-button--primary">Get Stars</button>
+</div>
+
+<p><source-table name="stars_history"></source-table></p>
+<p><score-card
+    table="stars_history"
+    title="Nb Stars"
+    value="max(nb_stars)">
+</score-card></p>
+<p><line-chart
+    table="stars_history"
+    by="date"
+    measure="nb_stars"
+    order_by="date">
+</line-chart></p>
+<blockquote>
+<p>This example fetches data from GitHub API using javascript and then call <code>source_table.load</code> to load the data into the component.</p>
+</blockquote>
 <details class="info">
-<summary>How this page was created</summary>
-<p>1/ The release notes are exported from a BigQuery public dataset to a public cloud storage bucket using the following query:</p>
-<div class="highlight"><pre><span></span><code><span class="n">export</span><span class="w"> </span><span class="k">data</span>
-<span class="k">options</span><span class="w"> </span><span class="p">(</span>
-<span class="w">    </span><span class="n">uri</span><span class="o">=</span><span class="ss">"gs://public.unytics.io/gcp_release_notes/gcp_release_notes_*.parquet"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">format</span><span class="o">=</span><span class="s1">'PARQUET'</span><span class="p">,</span>
-<span class="w">    </span><span class="n">compression</span><span class="o">=</span><span class="s1">'SNAPPY'</span><span class="p">,</span>
-<span class="w">    </span><span class="n">overwrite</span><span class="o">=</span><span class="k">true</span>
-<span class="p">)</span><span class="w"> </span><span class="k">as</span>
-<span class="k">select</span>
-<span class="w">    </span><span class="n">published_at</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nb">date</span><span class="p">,</span>
-<span class="w">    </span><span class="n">product_name</span><span class="p">,</span>
-<span class="w">    </span><span class="n">release_note_type</span><span class="p">,</span>
-<span class="w">    </span><span class="n">description</span><span class="p">,</span>
-<span class="k">from</span><span class="w"> </span><span class="n">bigquery</span><span class="o">-</span><span class="k">public</span><span class="o">-</span><span class="k">data</span><span class="p">.</span><span class="n">google_cloud_release_notes</span><span class="p">.</span><span class="n">release_notes</span>
-<span class="k">where</span><span class="w"> </span><span class="n">published_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="s1">'2021-01-01'</span>
-<span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">published_at</span>
-</code></pre></div>
-<p>2/ The query runs everyday with a scheduled query.</p>
-<p>3/ You can reproduce this page by simply copy-pasting the following elements in a html page and opening it in a browser:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
-    <span class="na">name</span><span class="o">=</span><span class="s">"release_notes"</span>
-    <span class="na">url</span><span class="o">=</span><span class="s">"https://storage.googleapis.com/public.unytics.io/gcp_release_notes/gcp_release_notes_000000000000.parquet"</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+<summary>See the code</summary>
+<div class="highlight"><pre><span></span><code># GitHub Stars
+
+Show the Stars History of any public GitHub repository.
+
+<span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">input</span> <span class="na">id</span><span class="o">=</span><span class="s">"repo_input"</span><span class="p">&gt;&lt;/</span><span class="nt">input</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">button</span> <span class="na">id</span><span class="o">=</span><span class="s">"submit_button"</span><span class="p">&gt;</span>Get Stars<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 
 
-<span class="p">&lt;</span><span class="nt">bar-chart-grid</span>
-    <span class="na">table</span><span class="o">=</span><span class="s">"release_notes"</span>
-    <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span>
-    <span class="na">by</span><span class="o">=</span><span class="s">"release_note_type, product_name"</span>
-    <span class="na">time_by</span><span class="o">=</span><span class="s">"month"</span>
-    <span class="na">limit</span><span class="o">=</span><span class="s">"15"</span>
-    <span class="na">horizontal</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">bar-chart-grid</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"stars_history"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">table-chart</span>
-    <span class="na">table</span><span class="o">=</span><span class="s">"release_notes"</span>
-    <span class="na">by</span><span class="o">=</span><span class="s">"date, product_name, release_note_type, description"</span>
-    <span class="na">order_by</span><span class="o">=</span><span class="s">"date desc"</span>
-    <span class="na">limit</span><span class="o">=</span><span class="s">"50"</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">table-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span>
+    <span class="na">table</span><span class="o">=</span><span class="s">"stars_history"</span>
+    <span class="na">title</span><span class="o">=</span><span class="s">"Nb Stars"</span>
+    <span class="na">value</span><span class="o">=</span><span class="s">"max(nb_stars)"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
+<span class="p">&lt;</span><span class="nt">line-chart</span>
+    <span class="na">table</span><span class="o">=</span><span class="s">"stars_history"</span>
+    <span class="na">by</span><span class="o">=</span><span class="s">"date"</span>
+    <span class="na">measure</span><span class="o">=</span><span class="s">"nb_stars"</span>
+    <span class="na">order_by</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+
+
+<span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">source_table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"source-table"</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">repo_input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s2">"repo_input"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">load_data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">repo_input</span><span class="p">.</span><span class="nx">value</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`https://unytics.io/github_star_history/?repo=</span><span class="si">${</span><span class="nx">repo</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+<span class="w">        </span><span class="nx">source_table</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">response</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nx">source_table</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">submit_button</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s2">"submit_button"</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">submit_button</span><span class="p">.</span><span class="nx">onclick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">load_data</span><span class="p">;</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/connectors/duckdb.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/components/source_tables.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/components/bar_chart_grid.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"../../src/components/datatable.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 </details>
-<p><source-table
-    name="release_notes"
-    url="https://storage.googleapis.com/public.unytics.io/bigquery/release_notes/2025-06-16_gcp_release_notes_000000000000.parquet">
-</source-table></p>
-<p><strong>Google Cloud Product Releases</strong></p>
-<blockquote>
-<ul>
-<li>We see that the number of release by months is increasing.</li>
-<li>When we filter on <code>FEATURE</code> release type (by clicking on <code>FEATURE</code> bar in bar chart) we see that most features are released for BigQuery</li>
-</ul>
-</blockquote>
-<p><bar-chart-grid
-    title="Number of Google Cloud Product Releases over time"
-    table="release_notes"
-    measure="count(*)"
-    by="release_note_type, product_name"
-    time_by="month"
-    limit="15"
-    horizontal>
-</bar-chart-grid></p>
-<p><table-chart
-    table="release_notes"
-    by="date, product_name, release_note_type, description"
-    order_by="date desc"
-    limit="50">
-</table-chart></p>
+<script type="module">
+
+const source_table = document.querySelector("source-table");
+const repo_input = document.getElementById("repo_input");
+const submit_button = document.getElementById("submit_button");
+
+const load_data = async () => {
+    const repo = repo_input.value;
+    if (!repo) {
+        return;
+    }
+    const response = await fetch(`https://unytics.io/github_star_history/?repo=${repo}`)
+    source_table.data = await response.json();
+    await source_table.load(true);
+}
+
+submit_button.onclick = load_data;
+repo_input.addEventListener("keyup", ({key}) => {
+    if (key === "Enter") {
+        load_data();
+    }
+});
+
+customElements.whenDefined('source-table').then(load_data);
+
+</script>
+
 <script type="module" src="../../src/connectors/duckdb.js"></script>
 <script type="module" src="../../src/components/source_tables.js"></script>
+<script type="module" src="../../src/components/score_cards.js"></script>
 <script type="module" src="../../src/components/echarts.js"></script>
 <script type="module" src="../../src/components/bar_chart_grid.js"></script>
 <script type="module" src="../../src/components/datatable.js"></script>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../generative_ai/">
       
       
-        <link rel="next" href="01-duckdb-wasm-standalone/">
+        <link rel="next" href="sales-dashboard/">
       
       
         
@@ -61,6 +61,23 @@
 
     
     
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="All examples · BI Components">
+  <meta property="og:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/examples/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="All examples · BI Components">
+  <meta name="twitter:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
   </head>
   
   
@@ -470,10 +487,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -566,7 +579,7 @@
   
   
     <li class="md-nav__item">
-      <a href="01-duckdb-wasm-standalone/" class="md-nav__link">
+      <a href="sales-dashboard/" class="md-nav__link">
         
   
   
@@ -594,7 +607,7 @@
   
   
     <li class="md-nav__item">
-      <a href="gcp_release_notes/" class="md-nav__link">
+      <a href="gcp-release-notes/" class="md-nav__link">
         
   
   
@@ -622,7 +635,7 @@
   
   
     <li class="md-nav__item">
-      <a href="github_stars/" class="md-nav__link">
+      <a href="github-stars/" class="md-nav__link">
         
   
   
@@ -650,7 +663,7 @@
   
   
     <li class="md-nav__item">
-      <a href="conference_hall/forward_data_conference/" class="md-nav__link">
+      <a href="conference-proposals/" class="md-nav__link">
         
   
   
@@ -678,63 +691,7 @@
   
   
     <li class="md-nav__item">
-      <a href="finops_bigquery/overview/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Static page: FinOps BigQuery
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="finops_bigquery/storage_costs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Static page: BigQuery storage cost
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="02-iframe-semantic-playground/host.html" class="md-nav__link">
+      <a href="sandbox-semantic-layer/host.html" class="md-nav__link">
         
   
   
@@ -762,7 +719,7 @@
   
   
     <li class="md-nav__item">
-      <a href="03-iframe-duckdb-host-worker/host.html" class="md-nav__link">
+      <a href="sandbox-direct-queries/host.html" class="md-nav__link">
         
   
   
@@ -915,6 +872,7 @@
 </tr>
 </tbody>
 </table>
+<p>The playground uses Streamlit as its server only: one full-page component draws the interface. To add a dashboard to an ordinary Streamlit app, with native widgets around it, see <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>docs/examples/streamlit</code></a> (run it locally with <code>streamlit run docs/examples/streamlit/app.py</code>).</p>
 <h2 id="standalone-duckdb-wasm-in-the-browser">Standalone: DuckDB-WASM in the browser<a class="headerlink" href="#standalone-duckdb-wasm-in-the-browser" title="Permanent link">¶</a></h2>
 <p>100 % static pages. <code>&lt;source-table&gt;</code> loads the data into DuckDB-WASM and every component uses <code>table="..."</code>.</p>
 <table>
@@ -927,29 +885,24 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="01-duckdb-wasm-standalone/">Sales Dashboard</a></td>
+<td><a href="sales-dashboard/">Sales Dashboard</a></td>
 <td>Local CSV, score cards, bar / line / pie charts, <code>&lt;data-table measures="..."&gt;</code>, date and dimension filters, cross-filtering with click and <code>Ctrl</code> / <code>Cmd</code> + click.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/01-duckdb-wasm-standalone">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="gcp_release_notes/">Google Cloud Release Notes</a></td>
+<td><a href="gcp-release-notes/">Google Cloud Release Notes</a></td>
 <td>A public Parquet file explored with a grid of cross-filtering charts.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/gcp_release_notes.md">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/gcp-release-notes.md">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="github_stars/">GitHub Stars</a></td>
+<td><a href="github-stars/">GitHub Stars</a></td>
 <td>Data fetched from an API by a script, then pushed into a source table.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/github_stars.md">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="conference_hall/forward_data_conference/">Conference-Hall Proposals</a></td>
+<td><a href="conference-proposals/">Conference-Hall Proposals</a></td>
 <td>A nested JSON API flattened with a SQL view.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/conference_hall/forward_data_conference.md">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="finops_bigquery/overview/">FinOps BigQuery</a></td>
-<td>Private data loaded after sign-in.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/finops_bigquery/overview.md">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md">GitHub</a></td>
 </tr>
 </tbody>
 </table>
@@ -965,14 +918,14 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="02-iframe-semantic-playground/host.html">Semantic Playground</a></td>
+<td><a href="sandbox-semantic-layer/host.html">Semantic Playground</a></td>
 <td>Semantic mode (no <code>table</code> attribute). Generated dashboards including custom ECharts charts and a hostile page, light / dark switch without reload, user profiles with row-level security, <code>ALLOW_TABLE_MODE</code> toggle, live <code>postMessage</code> console showing score card batching.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/02-iframe-semantic-playground">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">GitHub</a></td>
 </tr>
 <tr>
-<td><a href="03-iframe-duckdb-host-worker/host.html">DuckDB-WASM in the Host</a></td>
+<td><a href="sandbox-direct-queries/host.html">DuckDB-WASM in the Host</a></td>
 <td>Table mode from the iframe; the Host validates each QuerySpec, compiles it to SQL, runs it in its own DuckDB-WASM and shows the executed SQL.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/03-iframe-duckdb-host-worker">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">GitHub</a></td>
 </tr>
 </tbody>
 </table>
@@ -986,7 +939,7 @@
 <p>Serve the repository root with any static server:</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
-<p>Then open <a href="http://localhost:8000/docs/examples/01-duckdb-wasm-standalone/">http://localhost:8000/docs/examples/01-duckdb-wasm-standalone/</a>, <a href="http://localhost:8000/docs/examples/02-iframe-semantic-playground/host.html">http://localhost:8000/docs/examples/02-iframe-semantic-playground/host.html</a> or <a href="http://localhost:8000/docs/examples/03-iframe-duckdb-host-worker/host.html">http://localhost:8000/docs/examples/03-iframe-duckdb-host-worker/host.html</a>.</p>
+<p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
 <p>The Markdown examples are pages of the documentation site (<code>mkdocs serve</code> at the root of the repository). The playground is a Streamlit application: <code>streamlit run docs/examples/playground/app.py</code>.</p>
 <p><code>data/orders.csv</code> is generated by <code>node docs/examples/data/generate_orders.mjs</code>. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves have no network access: their Host inlines the libraries (add <code>?libraries=jsdelivr</code> to the Semantic Playground URL to let the iframe load them from the CDN instead).</p>
 

@@ -61,6 +61,23 @@
 
     
     
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Customization · BI Components">
+  <meta property="og:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/customization/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Customization · BI Components">
+  <meta name="twitter:description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
   </head>
   
   
@@ -452,10 +469,6 @@
       
         
           
-        
-      
-        
-      
         
       
         
@@ -874,7 +887,7 @@
 <thead>
 <tr>
 <th>Format</th>
-<th>Example (<code>en-GB</code>)</th>
+<th>Example (English)</th>
 </tr>
 </thead>
 <tbody>
@@ -902,8 +915,8 @@
 <p>In semantic mode the Host returns the format of each measure, so dashboards do not have to set it.</p>
 <h2 id="language-and-locale">Language and locale<a class="headerlink" href="#language-and-locale" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Labels of the components</strong> ("No data", "Period", "All"...) are in French unless the page says otherwise. Set <code>&lt;html lang="en"&gt;</code> for English.</li>
-<li><strong>Numbers and dates</strong> follow <code>variables.locale</code> (default <code>fr-FR</code>):</li>
+<li><strong>Labels of the components</strong> ("No data", "Period", "All"...) are in English. Set <code>&lt;html lang="fr"&gt;</code> for French.</li>
+<li><strong>Numbers and dates</strong> follow the language of the page (<code>&lt;html lang&gt;</code>, English when absent). To choose another locale:</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">locale</span><span class="o">:</span><span class="w"> </span><span class="s1">'en-GB'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
