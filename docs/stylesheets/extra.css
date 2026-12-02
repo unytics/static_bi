@@ -36,3 +36,8 @@
 }
 .md-typeset .hero ol { margin: .2rem 0 0; padding: 0; font-size: .82rem; line-height: 1.5; color: #0f172a; }
 .md-typeset .hero ol li { margin: 0 0 .35rem 1.1rem; }
+
+/* ---- left menu: the pages of a group are indented under its title */
+@media (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section .md-nav__item--section > .md-nav > .md-nav__list { margin-left: .1rem; padding-left: .6rem; border-left: .05rem solid var(--md-default-fg-color--lightest); }
+}

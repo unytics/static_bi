@@ -13,14 +13,17 @@ nav:
   - Generative AI: generative_ai.md
   - Examples:
     - All examples: examples/README.md
-    - "Playground: chat and dashboards": https://unytics.io/bi-components/examples/playground/
-    - "Static page: sales dashboard": examples/sales-dashboard/index.html
-    - "Static page: Google Cloud release notes": examples/gcp-release-notes.md
-    - "Static page: GitHub stars": examples/github-stars.md
-    - "Static page: conference proposals": examples/conference-proposals.md
-    - "In an app: semantic layer": examples/sandbox-semantic-layer/host.html
-    - "In an app: direct queries": examples/sandbox-direct-queries/host.html
-    - "In an app: Streamlit": https://unytics.io/bi-components/examples/streamlit/
+    - Playground: https://unytics.io/bi-components/examples/playground/
+    - In a static page:
+      # (a full address: a page named index.html would be taken as the page of the group itself)
+      - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
+      - Google Cloud release notes: examples/gcp-release-notes.md
+      - GitHub stars: examples/github-stars.md
+      - Conference proposals: examples/conference-proposals.md
+    - Embedded in an application:
+      - Semantic layer: examples/sandbox-semantic-layer/host.html
+      - Direct queries: examples/sandbox-direct-queries/host.html
+      - Streamlit: https://unytics.io/bi-components/examples/streamlit/
   - Components: bi_components.md
   - Guides:
     - Embed in your app: integrations.md
@@ -46,6 +49,7 @@ theme:
     - navigation.tracking
     - navigation.indexes
     - navigation.prune
+    - navigation.sections
 markdown_extensions:
   - attr_list
   - md_in_html
