@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Create Interactive Dashboards from static files">
+        <meta name="description" content="Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step.">
       
       
       
@@ -14,13 +14,13 @@
       
       
       
-        <link rel="next" href="docs/examples/">
+        <link rel="next" href="get_started/">
       
       
         
       
       
-      <link rel="icon" href="/assets/favicon.ico">
+      <link rel="icon" href="assets/bi_components_logo.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#bi-components" class="md-skip">
+        <a href="#dashboards-your-llm-can-write-and-your-app-can-safely-run" class="md-skip">
           Skip to content
         </a>
       
@@ -92,7 +92,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
       
-  <img src="docs/assets/bi_components_logo_dark.svg" alt="logo">
+  <img src="assets/bi_components_logo_dark.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Get Started
+              Home
             
           </span>
         </div>
@@ -196,7 +196,45 @@
   
     
   
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="get_started/" class="md-tabs__link">
+        
+  
+  
+    
+  
   Get Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="generative_ai/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Generative AI
 
       </a>
     </li>
@@ -211,7 +249,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="docs/examples/" class="md-tabs__link">
+        <a href="examples/" class="md-tabs__link">
           
   
   
@@ -231,7 +269,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="docs/bi_components/" class="md-tabs__link">
+      <a href="bi_components/" class="md-tabs__link">
         
   
   
@@ -249,35 +287,16 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="docs/architecture/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Architecture
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
     
     
       <li class="md-tabs__item">
-        <a href="docs/integrations/" class="md-tabs__link">
+        <a href="integrations/" class="md-tabs__link">
           
   
   
     
   
-  More
+  Guides
 
         </a>
       </li>
@@ -302,7 +321,9 @@
           
             
               
-              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -317,7 +338,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
       
-  <img src="docs/assets/bi_components_logo_dark.svg" alt="logo">
+  <img src="assets/bi_components_logo_dark.svg" alt="logo">
 
     </a>
     BI Components
@@ -350,6 +371,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -358,7 +381,7 @@
   <span class="md-ellipsis">
     
   
-    Get Started
+    Home
   
 
     
@@ -376,7 +399,7 @@
   <span class="md-ellipsis">
     
   
-    Get Started
+    Home
   
 
     
@@ -392,6 +415,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -400,10 +425,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#bi-components" class="md-nav__link">
+  <a href="#a-dashboard-is-a-few-lines-of-html" class="md-nav__link">
     <span class="md-ellipsis">
       
-        BI Components?
+        A dashboard is a few lines of HTML
       
     </span>
   </a>
@@ -411,10 +436,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#your-first-dashboard" class="md-nav__link">
+  <a href="#made-for-generated-dashboards" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Your first dashboard
+        Made for generated dashboards
       
     </span>
   </a>
@@ -422,10 +447,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#key-features" class="md-nav__link">
+  <a href="#two-ways-to-run-the-same-components" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Key Features
+        Two ways to run the same components
       
     </span>
   </a>
@@ -433,32 +458,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#architecture-one-interface-windowdashboard" class="md-nav__link">
+  <a href="#open-source" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Architecture: one interface, window.dashboard
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#run-the-examples-and-the-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Run the examples and the tests
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#contribute" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Contribute!
+        Open source
       
     </span>
   </a>
@@ -469,6 +472,60 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="get_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative_ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -510,7 +567,7 @@
   
   
   
-    <a href="docs/examples/" class="md-nav__link">
+    <a href="examples/" class="md-nav__link">
       
   
   
@@ -543,7 +600,7 @@
   
   
     <li class="md-nav__item">
-      <a href="docs/bi_components/" class="md-nav__link">
+      <a href="bi_components/" class="md-nav__link">
         
   
   
@@ -551,33 +608,6 @@
     
   
     Components
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="docs/architecture/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Architecture
   
 
     
@@ -623,14 +653,14 @@
   
   
   
-    <a href="docs/integrations/" class="md-nav__link">
+    <a href="integrations/" class="md-nav__link">
       
   
   
   <span class="md-ellipsis">
     
   
-    More
+    Guides
   
 
     
@@ -663,219 +693,130 @@
               <article class="md-content__inner md-typeset">
                 
                   
+  
+
 
 
   
   
 
 
-<p align="center">
-  <img src="docs/assets/bi_components_logo.svg" alt="BI Components logo" width="120">
-</p>
-
-<h1 align="center">BI Components</h1>
-
-<p align="center">
-    <em>Embed Analytics Everywhere</em>
-</p>
-
-<hr />
+<h1 id="dashboards-your-llm-can-write-and-your-app-can-safely-run">Dashboards your LLM can write, and your app can safely run<a class="headerlink" href="#dashboards-your-llm-can-write-and-your-app-can-safely-run" title="Permanent link">¶</a></h1>
+<p><strong>BI Components</strong> are a dozen HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;line-chart&gt;</code>, <code>&lt;data-table&gt;</code>, filters.
+A dashboard is a short piece of plain HTML, which makes it easy to write by hand and just as easy to <strong>generate with a language model</strong>.
+It then runs <strong>in a sandbox</strong>, with the rights of the person looking at it.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a>
+<a class="md-button" href="get_started/">Get started</a>
+<a class="md-button" href="generative_ai/">Generative AI guide</a></p>
 <p><br></p>
-<h2 id="bi-components">BI Components?<a class="headerlink" href="#bi-components" title="Permanent link">¶</a></h2>
-<p>BI Components is <strong>the easiest way to embed <u>Interactive Dashboards</u> in your website</strong>.</p>
-<p><br></p>
-<h2 id="your-first-dashboard">Your first dashboard<a class="headerlink" href="#your-first-dashboard" title="Permanent link">¶</a></h2>
-<p>To create a dashboard, you only need to:</p>
-<blockquote>
-<ol>
-<li><a href="#1-add-bi-components-in-a-html-file">Add BI components in a html file</a></li>
-<li><a href="#2-open-the-file-in-a-browser">Open the file in a browser</a></li>
-<li><a href="#3-play-with-your-dashboard">Play with your dashboard</a></li>
-<li><a href="#4-deploy-anywhere">Deploy Anywhere</a></li>
-</ol>
-</blockquote>
-<p><br></p>
-<h4 id="1-add-bi-components-in-a-html-file">1. Add BI components in a html file<a class="headerlink" href="#1-add-bi-components-in-a-html-file" title="Permanent link">¶</a></h4>
-<p>To follow the evolution of stocks value of some companies over time, create an html file with this content:</p>
-<p><div class="highlight"><span class="filename">my_first_dashboard.html</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
-  <span class="na">name</span><span class="o">=</span><span class="s">"stocks"</span>
-  <span class="na">url</span><span class="o">=</span><span class="s">"https://idl.uw.edu/mosaic/data/stocks.parquet"</span>
-  <span class="na">columns</span><span class="o">=</span><span class="s">"*, Symbol as company, Close as stock_value, date_trunc('month', Date) as month"</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+<h2 id="a-dashboard-is-a-few-lines-of-html">A dashboard is a few lines of HTML<a class="headerlink" href="#a-dashboard-is-a-few-lines-of-html" title="Permanent link">¶</a></h2>
+<p>This is the whole source of the dashboard below. It is live: click a bar to filter the rest, <code>Ctrl</code> / <code>Cmd</code> + click to select several.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Result</label><label for="__tabbed_1_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><source-table
+  name="orders"
+  url="examples/data/orders.csv"
+  date-column="date">
+</source-table></p>
+<div class="grid cards" markdown>
+<ul>
+<li>
+<p><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></p>
+</li>
+<li>
+<p><score-card title="Orders" table="orders" measure="count(*)" format="int"></score-card></p>
+</li>
+<li>
+<p><score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card></p>
+</li>
+</ul>
+</div>
+<div class="grid" markdown>
+<p><bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur" height="300px"></bar-chart></p>
+<p><line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)" breakdown-by="channel" format="eur" height="300px"></line-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">bar-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">"company"</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Orders"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Average order"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">line-chart</span>
-  <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span>
-  <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span>
-  <span class="na">by</span><span class="o">=</span><span class="s">"month"</span>
-  <span class="na">order_by</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;</span>
-<span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
-
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">order_by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/source_tables.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<br></p>
-<h4 id="2-open-the-file-in-a-browser">2. Open the file in a browser<a class="headerlink" href="#2-open-the-file-in-a-browser" title="Permanent link">¶</a></h4>
-<p>Open the file in Google Chrome (or any browser) and you'll get this simple dashboard:</p>
-<p><img alt="simple_dashboard" src="docs/assets/simple_dashboard.png" /></p>
+</div>
+</div>
+</div>
+<p>No build step, no framework: the page above queries a CSV file with <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> inside your browser.</p>
 <p><br></p>
-<h4 id="3-play-with-your-dashboard">3. Play with your dashboard<a class="headerlink" href="#3-play-with-your-dashboard" title="Permanent link">¶</a></h4>
-<p>The dashboard is interactive! Click on <code>AMZN</code> bar in the bar chart to filter the data in other charts:</p>
-<p><img alt="simple_dashboard_filtered" src="docs/assets/simple_dashboard_filtered.png" /></p>
-<p><br></p>
-<h4 id="4-deploy-anywhere">4. Deploy Anywhere<a class="headerlink" href="#4-deploy-anywhere" title="Permanent link">¶</a></h4>
-<p>You can deploy a website with BI Components anywhere:</p>
+<h2 id="made-for-generated-dashboards">Made for generated dashboards<a class="headerlink" href="#made-for-generated-dashboards" title="Permanent link">¶</a></h2>
+<div class="grid cards">
 <ul>
-<li>in your own website, web app</li>
-<li>in static websites hosting services: github pages, gitlab pages, s3, google cloud storage, netlify, vercel, etc</li>
+<li>
+<p><strong>A grammar a model gets right</strong></p>
+<p>A dozen declarative tags and a handful of attributes. The <a href="generative_ai/#the-system-prompt">system prompt</a> that teaches them fits on one screen.</p>
+</li>
+<li>
+<p><strong>Your measures, not your database</strong></p>
+<p>In semantic mode the model only knows the names of your measures (<code>revenue</code>, <code>margin_rate</code>). No SQL, no schema, and an invented name is refused instead of executed.</p>
+</li>
+<li>
+<p><strong>A sandbox for what it writes</strong></p>
+<p>Generated HTML and JavaScript run in an isolated frame with no network access. They cannot read your application, its cookies or its tokens.</p>
+</li>
+<li>
+<p><strong>The viewer's rights, always</strong></p>
+<p>Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard.</p>
+</li>
+<li>
+<p><strong>Custom charts, contained</strong></p>
+<p>When no component fits, the model writes a script with ECharts and the same data access as the components. It runs in the same sandbox.</p>
+</li>
+<li>
+<p><strong>Errors that correct themselves</strong></p>
+<p>A refused query shows its reason in the component. Send that text back to the model and the next version is fixed.</p>
+</li>
 </ul>
+</div>
+<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> shows the result: a chat on the left, the dashboards it produced on the right, and the HTML behind each of them.</p>
 <p><br></p>
-<h2 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">¶</a></h2>
-<ol>
-<li><strong>Declarative UI</strong><ul>
-<li><em>Define data sources and charts using simple custom HTML tags (e.g., <code>&lt;bar-chart&gt;</code>, <code>&lt;score-card&gt;</code>, <code>&lt;source-table&gt;</code>).</em></li>
-<li><em>Includes Rich &amp; Customizable Component Library.</em></li>
-</ul>
-</li>
-<li><strong>Interactive Filtering</strong><ul>
-<li><em>Click on chart elements (bars, lines, pie slices) to filter the data across other components on the page.</em></li>
-<li><em>Supports multi-select with <code>Ctrl</code>/<code>Cmd</code> key.</em></li>
-</ul>
-</li>
-<li><strong>Serverless Analytics</strong><ul>
-<li><em>Runs entirely in the browser after loading static assets (HTML, JS, CSS, data files).</em></li>
-<li><em>Can be deployed anywhere</em></li>
-</ul>
-</li>
-</ol>
-<p><br></p>
-<h2 id="architecture-one-interface-windowdashboard">Architecture: one interface, <code>window.dashboard</code><a class="headerlink" href="#architecture-one-interface-windowdashboard" title="Permanent link">¶</a></h2>
-<p>BI components never build SQL and never talk to a database. They turn their HTML attributes into a <strong><code>QuerySpec</code></strong> and hand it to <strong><code>window.dashboard</code></strong>, a small interface installed by a <strong>connector</strong>. The same components therefore run in two architectures:</p>
+<h2 id="two-ways-to-run-the-same-components">Two ways to run the same components<a class="headerlink" href="#two-ways-to-run-the-same-components" title="Permanent link">¶</a></h2>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Connector</th>
 <th>Where queries run</th>
+<th>Use it for</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Standalone, in the browser</strong></td>
-<td><a href="src/connectors/duckdb-wasm.js"><code>src/connectors/duckdb-wasm.js</code></a></td>
-<td>DuckDB-WASM (Web Worker) in the page, on Parquet / CSV / JSON files declared with <code>&lt;source-table&gt;</code></td>
+<td><strong>Standalone</strong></td>
+<td>In the browser, with DuckDB-WASM, on Parquet / CSV / JSON files</td>
+<td>Static sites, documentation, reports, data apps without a backend. <a href="get_started/">Get started</a></td>
 </tr>
 <tr>
-<td><strong>Sandboxed iframe ↔ Host</strong></td>
-<td><a href="src/connectors/iframe-bridge.js"><code>src/connectors/iframe-bridge.js</code></a></td>
-<td>In the parent application: the page lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>connect-src 'none'</code> and only exchanges <code>postMessage</code> messages with its Host (<a href="src/connectors/host-bridge.js"><code>host-bridge.js</code></a>)</td>
+<td><strong>Embedded in your application</strong></td>
+<td>In your backend, through a sandboxed frame and a small Host</td>
+<td>Dashboards generated or written by your users, on your own engine and access rules. <a href="integrations/">Embed in your app</a></td>
 </tr>
 </tbody>
 </table>
-<p>and with two query grammars:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Example</th>
-<th>QuerySpec</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Table mode</strong> (SQL expressions)</td>
-<td><code>&lt;bar-chart table="stocks" measure="avg(stock_value)" by="company"&gt;</code></td>
-<td><code>{ mode: "table", table, metrics, dimensions, breakdown, filters, ... }</code> compiled to SQL by the connector</td>
-</tr>
-<tr>
-<td><strong>Semantic mode</strong> (no <code>table</code> attribute)</td>
-<td><code>&lt;bar-chart measure="revenue" by="region" compare="yoy"&gt;</code></td>
-<td><code>{ mode: "semantic", metrics, dimensions, filters, date_range, period_comparison_method, ... }</code> resolved by the Host's measures dictionary</td>
-</tr>
-</tbody>
-</table>
-<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="p">,</span><span class="w"> </span><span class="nx">meta</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">);</span><span class="w">      </span><span class="c1">// or query('a_named_query')</span>
-<span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">toggle</span><span class="p">(</span><span class="s1">'country'</span><span class="p">,</span><span class="w"> </span><span class="s1">'France'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">multi</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// what a Ctrl + click does</span>
-<span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">setDateRange</span><span class="p">([</span><span class="s1">'2026-01-01'</span><span class="p">,</span><span class="w"> </span><span class="s1">'2026-11-30'</span><span class="p">]);</span>
-<span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">subscribe</span><span class="p">((</span><span class="nx">change</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">render</span><span class="p">());</span><span class="w">               </span><span class="c1">// filters, dateRange, options, variables, theme, sourcesReady</span>
-</code></pre></div>
-<p>Custom scripts (for instance a hand-written ECharts chart) use exactly the same API as the built-in components.</p>
-<p>👉 Details: <a href="docs/architecture/">Architecture</a> · runnable demos: <a href="docs/examples/"><code>examples/</code></a> · Python: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit integration</a> (<code>st.components.v2</code> + DuckDB)</p>
 <p><br></p>
-<h2 id="run-the-examples-and-the-tests">Run the examples and the tests<a class="headerlink" href="#run-the-examples-and-the-tests" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
-</code></pre></div>
-<p>Then open <a href="http://localhost:8000/docs/examples/">http://localhost:8000/docs/examples/</a> followed by the path of an example:</p>
-<ul>
-<li><a href="docs/examples/01-duckdb-wasm-standalone/"><code>01-duckdb-wasm-standalone/</code></a> : static page, DuckDB-WASM in the browser</li>
-<li><a href="docs/examples/02-iframe-semantic-playground/host.html"><code>02-iframe-semantic-playground/host.html</code></a> : Host + sandboxed iframe, semantic mode, security playground</li>
-<li><a href="docs/examples/03-iframe-duckdb-host-worker/host.html"><code>03-iframe-duckdb-host-worker/host.html</code></a> : sandboxed iframe in table mode, DuckDB-WASM running in the Host</li>
-</ul>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span><span class="nb">test</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>test:e2e
-</code></pre></div>
-<p><code>npm test</code> runs the unit tests (no dependency needed). <code>npm run test:e2e</code> opens the examples in headless Chromium (needs Playwright).</p>
-<p><br></p>
-<details>
-<summary>How it works</summary>
-<p>BI Components is powered by <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a>, <a href="https://echarts.apache.org/">ECharts</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Components">Web Components</a>. No build step: everything is vanilla ES modules.</p>
-<ol>
-<li><strong>Connector:</strong> a connector script installs <code>window.dashboard</code> (DuckDB-WASM in the page, or a <code>postMessage</code> bridge to a Host).</li>
-<li><strong>Data Management (standalone):</strong> <code>&lt;source-table&gt;</code> components register their file (Parquet, CSV, JSON) with <code>window.dashboard.registerSource</code>; the connector loads it into the in-browser database.</li>
-<li><strong>Data Querying:</strong> when the page loads or filters change, each component builds a <code>QuerySpec</code> from its attributes (<code>table</code>, <code>measure</code>, <code>by</code>, <code>breakdown-by</code>...) and the global filters, and calls <code>window.dashboard.query(spec)</code>. The connector compiles it to SQL (or forwards it to the Host).</li>
-<li><strong>Rendering:</strong> the component receives <code>{ rows, meta }</code> and renders with ECharts or plain HTML (tables, score cards), with loading / empty / error states.</li>
-<li><strong>Interactivity:</strong> a click on a chart element calls <code>window.dashboard.filters.toggle(dimension, value)</code>. Every subscribed component queries again and re-renders.</li>
-</ol>
-</details>
-<details>
-<summary>Inspiration</summary>
-<ul>
-<li><a href="https://evidence.dev/">Evidence</a></li>
-<li><a href="https://www.rilldata.com/">Rill Data</a></li>
-<li><a href="https://idl.uw.edu/mosaic/">Mosaic</a></li>
-<li><a href="http://lightdash.com/">Lightdash</a></li>
-</ul>
-</details>
-<p><br></p>
-<h2 id="contribute">Contribute!<a class="headerlink" href="#contribute" title="Permanent link">¶</a></h2>
-<p>BI Components is fully open-source (MIT License). Any contribution is more than welcome 🤗!</p>
-<ul>
-<li>Add a ⭐ on the <a href="https://github.com/unytics/bi-components">repo</a> to show your support</li>
-<li><a href="https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q">Join our Slack</a> and talk with us</li>
-<li><a href="https://github.com/unytics/bi-components/issues/new/choose">Raise an issue</a></li>
-<li>Open a Pull-Request!</li>
-</ul>
-<details>
-<summary>Todo Ideas</summary>
-<ul>
-<li>Add Examples</li>
-<li>Add Documentation</li>
-<li>Create a playground to edit dashboard code online and see result in realtime</li>
-<li>Add connectors to:<ul>
-<li>cubejs</li>
-<li>supabase</li>
-<li>Postgrest: <code>docker run --rm -p 3000:3000 -e PGRST_DB_URI="postgres://cube:12345@demo-db.cube.dev/ecom" -e PGRST_DB_ANON_ROLE=cube -e PGRST_DB_AGGREGATES_ENABLED=true postgrest/postgrest</code></li>
-<li>buckets</li>
-<li>data-warehouses...</li>
-<li>unytics</li>
-</ul>
-</li>
-<li>Add layout components?<ul>
-<li>tabs</li>
-<li>grid / columns</li>
-</ul>
-</li>
-</ul>
-</details>
-<p><br></p>
+<h2 id="open-source">Open source<a class="headerlink" href="#open-source" title="Permanent link">¶</a></h2>
+<p>BI Components is MIT licensed, on <a href="https://github.com/unytics/bi-components">GitHub</a>. It is built on <a href="https://echarts.apache.org/">Apache ECharts</a>, <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> and standard <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Components">Web Components</a>.</p>
+<script type="module" src="src/connectors/duckdb-wasm.js"></script>
+<script type="module" src="src/components/source_tables.js"></script>
+<script type="module" src="src/components/echarts.js"></script>
+<script type="module" src="src/components/score_cards.js"></script>
 
 
 
@@ -883,8 +824,13 @@
 
 
 
+  
+  
 
 
+
+
+  
 
 
 

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BI Components · 01 · DuckDB-WASM standalone</title>
+  <link rel="stylesheet" href="../examples.css">
+</head>
+<body>
+
+  <h1>01 · DuckDB-WASM standalone</h1>
+  <p class="lead">
+    100 % static page: the CSV file is loaded in DuckDB-WASM, every component uses <code>table="orders"</code>.
+    Click a bar, a point or a table row to filter the other components (<kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to select several values).
+    <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/01-duckdb-wasm-standalone">Source on GitHub</a> · <a href="../">All examples</a>
+  </p>
+
+  <!-- Data: a local CSV file (Parquet and JSON urls work the same way) -->
+  <source-table
+    name="orders"
+    url="../data/orders.csv"
+    columns="*, date_trunc('month', date) as month"
+    date-column="date">
+  </source-table>
+
+  <!-- A SQL view, also usable as a named query: window.dashboard.query('top_days') -->
+  <source-view name="top_days">
+    select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
+  </source-view>
+
+  <div class="toolbar">
+    <date-range-filter max="2026-11-30" presets="all,30d,90d,365d,ytd"></date-range-filter>
+    <ui-filter dimension="channel" type="segmented" table="orders" label="Channel"></ui-filter>
+    <ui-filter dimension="customer_type" type="select" table="orders" label="Customer"></ui-filter>
+    <button class="plain" id="theme">Light / Dark</button>
+    <button class="plain" id="reset">Reset filters</button>
+  </div>
+
+  <div class="grid cards">
+    <div class="card"><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></div>
+    <div class="card"><score-card title="Orders" table="orders" measure="count(*)" format="int"></score-card></div>
+    <div class="card"><score-card title="Average basket" table="orders" measure="avg(revenue)" format="eur"></score-card></div>
+    <div class="card"><score-card title="Best month" table="orders" value="strftime(month, '%b %Y')" by="month" order_by="sum(revenue) desc"></score-card></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Revenue by country</h2>
+      <bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur" height="300px"></bar-chart>
+    </div>
+    <div class="card">
+      <h2>Revenue by month</h2>
+      <line-chart table="orders" measure="sum(revenue)" by="month" format="eur" height="300px"></line-chart>
+    </div>
+    <div class="card">
+      <h2>Revenue by month and category</h2>
+      <bar-chart table="orders" measure="sum(revenue)" by="month" breakdown-by="category" stacked format="eur" height="300px"></bar-chart>
+    </div>
+    <div class="card">
+      <h2>Orders by category</h2>
+      <pie-chart table="orders" measure="count(*)" by="category" height="300px"></pie-chart>
+    </div>
+    <div class="card wide">
+      <h2>Detail by country</h2>
+      <data-table
+        table="orders"
+        by="country"
+        measures="sum(revenue), count(*), round(avg(revenue), 2), sum(quantity)"
+        formats="sum(revenue):eur, count(*):int, sum(quantity):int"
+        order_by="sum(revenue) desc">
+      </data-table>
+    </div>
+  </div>
+
+  <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../src/components/source_tables.js"></script>
+  <script type="module" src="../../src/components/echarts.js"></script>
+  <script type="module" src="../../src/components/score_cards.js"></script>
+  <script type="module" src="../../src/components/datatable.js"></script>
+  <script type="module" src="../../src/components/filters.js"></script>
+  <script type="module">
+    // window.dashboard is the only API: components and custom scripts use the same one.
+    document.getElementById('reset').onclick = () => {
+      window.dashboard.filters.clear();
+      window.dashboard.filters.setDateRange(null);
+    };
+    document.getElementById('theme').onclick = () => {
+      window.dashboard.sync({ theme: { mode: window.dashboard.theme.mode === 'dark' ? 'light' : 'dark' } });
+    };
+  </script>
+
+</body>
+</html>
