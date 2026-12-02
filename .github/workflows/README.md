@@ -16,6 +16,8 @@ Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../
 
 `docs/src` is a link to [`src/`](../../src), so the scripts are published with the site at `/bi-components/src/`.
 
+Once GitHub Pages serves the new version, the workflow purges everything under `unytics.io/bi-components` from the Cloudflare cache, so visitors get it at once. This uses the `CLOUDFLARE_API_TOKEN` secret, which needs the **Cache Purge** permission on the `unytics.io` zone; without it the site is still published and the step only shows a warning.
+
 ## `deploy-playground.yml`: the Python examples on Cloud Run
 
 Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (BI Components bundled at build time, tests run during the build) and deploys it as three Cloud Run services, on every push to `main` that touches `src/` or the examples. It can also be started by hand from the Actions tab, on `main`.
