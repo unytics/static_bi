@@ -19,14 +19,6 @@ hide:
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 [Get started](get_started.md){ .md-button }
 </div>
-
-<p class="hero__more"><a href="generative_ai/">Read the generative AI guide →</a></p>
-
-<ul class="hero__points">
-  <li>Sandboxed by design</li>
-  <li>Semantic layer or direct queries</li>
-  <li>Runs in a static page too</li>
-</ul>
 </div>
 <a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
 </div>
