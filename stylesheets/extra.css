@@ -34,3 +34,5 @@
   .hero { grid-template-columns: 1fr; padding: 1.4rem; gap: 1.4rem; }
   .md-typeset .hero h1 { font-size: 1.6rem; }
 }
+.md-typeset .hero ol { margin: .2rem 0 0; padding: 0; font-size: .82rem; line-height: 1.5; color: #0f172a; }
+.md-typeset .hero ol li { margin: 0 0 .35rem 1.1rem; }
