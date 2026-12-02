@@ -1089,7 +1089,7 @@ A global filter only applies to the tables that have the filtered column.
 <div class="admonition warning">
 <p class="admonition-title">Streamlit</p>
 <p>A Streamlit component value is not a message queue but a single state value, overwritten by each call. A dashboard sends several requests in the same millisecond (the batch of score cards, each chart, each table): sent one by one, only the last one would reach Python and the other components would wait until their timeout.</p>
-<p>The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">playground</a> shows the pattern that works, with <code>st.components.v2</code>: <code>resolveQuery</code> gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See <a href="../integrations/#streamlit">Embed in your app</a>.</p>
+<p>The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit">Streamlit server of the playground</a> shows the pattern that works, with <code>st.components.v2</code>: <code>resolveQuery</code> gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See <a href="../integrations/#streamlit">Embed in your app</a>.</p>
 </div>
 <h3 id="row-level-security">Row-level security<a class="headerlink" href="#row-level-security" title="Permanent link">¶</a></h3>
 <p>Apply the user's restrictions in <code>enforce</code> with <code>restrictFilters</code>, which <strong>intersects</strong> them with what the iframe asked instead of overwriting it:</p>

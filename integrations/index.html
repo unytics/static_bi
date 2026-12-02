@@ -709,7 +709,7 @@
   <a href="#streamlit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Python: Streamlit
+        Python: FastAPI or Streamlit
       
     </span>
   </a>
@@ -895,8 +895,8 @@
 <li><a href="../architecture/#connector-2-iframe-bridgejs-host-bridgejs">Architecture and security</a>: the protocol, the options of <code>HostBridge</code>, the security model.</li>
 <li><a href="../generative_ai/">Generative AI</a>: the system prompt that makes a model write these dashboards.</li>
 </ul>
-<h2 id="streamlit">Python: Streamlit<a class="headerlink" href="#streamlit" title="Permanent link">¶</a></h2>
-<p>Two examples, for two situations:</p>
+<h2 id="streamlit">Python: FastAPI or Streamlit<a class="headerlink" href="#streamlit" title="Permanent link">¶</a></h2>
+<p>Three examples, all on the same DuckDB engine and the same server-side checks:</p>
 <table>
 <thead>
 <tr>
@@ -907,29 +907,31 @@
 </thead>
 <tbody>
 <tr>
-<td><strong><a href="https://unytics.io/bi-components/examples/streamlit/">A dashboard in a Streamlit app</a></strong></td>
-<td>Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit"><code>docs/examples/streamlit</code></a></td>
+<td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, served by FastAPI</strong></td>
+<td>A chat product. A static page, and two endpoints: one gives the page its configuration, one answers each batch of queries. The usual shape of a web application.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi"><code>servers/fastapi</code></a></td>
 </tr>
 <tr>
-<td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a></strong></td>
-<td>A chat product: Streamlit is the server, and one full-page component draws the whole interface. No native widget is visible.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground"><code>docs/examples/playground</code></a></td>
+<td><strong>The <a href="https://unytics.io/bi-components/examples/playground-streamlit/">same playground</a>, served by Streamlit</strong></td>
+<td>The same interface as one full-page Streamlit component. No native widget is visible.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a></td>
+</tr>
+<tr>
+<td><strong><a href="https://unytics.io/bi-components/examples/streamlit-basic/">A dashboard in a Streamlit app</a></strong></td>
+<td>Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing Streamlit app.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic"><code>streamlit-basic</code></a></td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/requirements.txt
-</code></pre></div>
-<div class="highlight"><pre><span></span><code>streamlit<span class="w"> </span>run<span class="w"> </span>docs/examples/streamlit/app.py
-</code></pre></div>
-<p>Both work the same way underneath:</p>
+<p>The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers. You only need one.</p>
+<p>What they share:</p>
 <ul>
-<li><strong>Custom Components v2</strong> (<code>st.components.v2.component</code>): the component code runs in the Streamlit page and mounts <code>&lt;iframe sandbox="allow-scripts"&gt;</code>, driven by <code>HostBridge</code> and <code>buildSrcdoc</code>. A v2 component has no isolation of its own, so the dashboard HTML never goes into the page itself.</li>
+<li><strong>The dashboard never goes into the page itself.</strong> The page mounts <code>&lt;iframe sandbox="allow-scripts"&gt;</code>, driven by <code>HostBridge</code> and <code>buildSrcdoc</code>.</li>
 <li><strong>No build step, no copy of <code>src/</code></strong>: a small Python bundler reads the ES modules from <code>src/</code> and inlines them, with ECharts cached on first run.</li>
-<li><strong>One rerun per batch of queries</strong>: Streamlit's component state is a single value, not a message queue. <code>resolveQuery</code> therefore gathers the queries during a fixed 10 ms window and sends <strong>every query still waiting</strong> as one value. Python answers the ones it has not answered yet and reruns once to deliver them.</li>
-<li><strong>No flicker</strong>: the frame is only replaced when the dashboard changes. Theme and viewer profile are pushed to the running dashboard with <code>bridge.setState</code>.</li>
+<li><strong>Queries travel in batches.</strong> The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.</li>
 <li><strong>Checked again on the server</strong>: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.</li>
 </ul>
+<p>Where they differ is the transport. With <strong>FastAPI</strong>, a batch is one <code>POST</code> and its answers are the response. With <strong>Streamlit</strong> (Custom Components v2), a component has a single value, not a message queue: the batch leaves as that value, holding every query still waiting, and one rerun delivers the answers.</p>
 <h2 id="another-engine">Another engine<a class="headerlink" href="#another-engine" title="Permanent link">¶</a></h2>
 <p>A connector is a small script that installs <code>window.dashboard</code> with a function able to answer a query. To run the components on something else than DuckDB-WASM or a Host (a REST API, a warehouse proxy), see <a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> and the two <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a>.</p>
 
