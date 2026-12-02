@@ -1,6 +1,6 @@
 """BI Components in a Streamlit app: a sandboxed dashboard among native widgets.
 
-    streamlit run docs/examples/streamlit/app.py
+    streamlit run docs/examples/streamlit-basic/app.py
 
 The dashboard is HTML (what an application would store, or a model would generate). It runs in a
 sandboxed iframe mounted by one component; every query is answered here, by a DuckDB semantic engine.
@@ -23,8 +23,8 @@ import streamlit as st
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))  # the bundler and the engine are shared with the playground
 
-from bundler import REPO_ROOT, build_host_component_js  # noqa: E402
-from semantic_engine import NAMED_QUERIES, SemanticEngine  # noqa: E402
+from core.bundler import REPO_ROOT, build_host_component_js  # noqa: E402
+from core.semantic_engine import NAMED_QUERIES, SemanticEngine  # noqa: E402
 
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
 
@@ -91,7 +91,7 @@ state.setdefault("last_batch", None)
 st.title("Sales")
 st.caption(
     "A [BI Components](https://unytics.io/bi-components/) dashboard among native Streamlit widgets. "
-    "[Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "
+    "[Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) · "
     "[Playground](https://unytics.io/bi-components/examples/playground/)"
 )
 left, right = st.columns([3, 1])

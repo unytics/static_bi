@@ -1,6 +1,6 @@
 """Tests of the playground (Streamlit integration) that need neither a browser nor the network.
 
-    python3 -m unittest docs/examples/playground/test_integration.py
+    python3 -m unittest docs/examples/playground/test_playground.py
 """
 
 from __future__ import annotations
@@ -11,14 +11,15 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import bundler  # noqa: E402
-from conversations import CONVERSATIONS  # noqa: E402
-from semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
+from core import bundler, playground  # noqa: E402
+from core.conversations import CONVERSATIONS  # noqa: E402
+from core.semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 ECHARTS = "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"
@@ -103,7 +104,7 @@ class BundlerTest(unittest.TestCase):
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
 
     def test_the_streamlit_example_uses_the_same_bundle_and_rules(self):
-        template = bundler.HERE.parent / "streamlit" / "dashboard_component.js"
+        template = HERE.parent / "streamlit-basic" / "dashboard_component.js"
         js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", template=template)
         self.assertNotIn("__BUNDLE__", js)
         self.assertNotIn("__HOST_BRIDGE_URL__", js)
@@ -324,9 +325,72 @@ class ConversationsTest(unittest.TestCase):
                     self.assertNotRegex(dashboard["html"], r"https?://|\bfetch\(|\bimport\b")
 
     def test_system_prompt_has_the_dictionary_placeholders(self):
-        prompt = (HERE / "system_prompt.md").read_text(encoding="utf-8")
+        prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
         for expected in ("{{metrics}}", "{{dimensions}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query"):
             self.assertIn(expected, prompt)
+
+
+class ServersTest(unittest.TestCase):
+    """Two interchangeable servers: same interface, same data, same answers."""
+
+    BATCH = {
+        "by_country": {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["country"]},
+        "unknown": {"mode": "semantic", "metrics": ["salary"]},
+        "named": {"named": "category_mix"},
+    }
+
+    def test_batches_are_answered_for_the_viewer(self):
+        answers, figures = playground.answer_batch(self.BATCH, "western_europe")
+        self.assertEqual({row["country"] for row in answers["by_country"]["rows"]}, {"France", "Germany", "Spain"})
+        self.assertIn("Unknown metrics: salary", answers["unknown"]["error"])
+        self.assertEqual(figures["total"], 3)
+        for nobody in ("unprovisioned", "not_a_profile", None):  # an unknown viewer sees nothing
+            with self.subTest(profile=nobody):
+                refused, _ = playground.answer_batch(self.BATCH, nobody)
+                self.assertTrue(all("error" in answer for answer in refused.values()), refused)
+        with self.assertRaises(ValueError):
+            playground.answer_batch({str(index): {} for index in range(playground.MAX_QUERIES_PER_BATCH + 1)}, "global_hq")
+
+    def test_static_data_names_the_server_and_hides_the_rules(self):
+        data = playground.static_data(server="X")
+        self.assertEqual(data["server"], "X")
+        self.assertEqual([profile["id"] for profile in data["profiles"]], list(playground.PROFILES))
+        self.assertNotIn("row_level_filters", json.dumps(data))  # what each viewer may see stays on the server
+
+    def test_fastapi_gives_the_same_answers_as_the_core(self):
+        try:
+            from fastapi.testclient import TestClient
+        except ImportError:
+            self.skipTest("FastAPI (or httpx) is not installed")
+        sys.path.insert(0, str(HERE / "servers" / "fastapi"))
+        with mock.patch.object(playground, "interface_js", return_value="export const startHttp = () => {};"):
+            import main
+            client = TestClient(main.app)
+            base = main.BASE
+            page = client.get(f"{base}/")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn('import { startHttp } from "./playground.js"', page.text)
+            self.assertEqual(client.get(f"{base}/playground.js").headers["content-type"].split(";")[0], "text/javascript")
+            self.assertIn(".pg {", client.get(f"{base}/playground.css").text)
+            self.assertEqual(client.get(f"{base}/api/config").json(), json.loads(json.dumps(playground.static_data(server="FastAPI"))))
+            for profile in ("global_hq", "western_europe", "unprovisioned", "not_a_profile"):
+                with self.subTest(profile=profile):
+                    response = client.post(f"{base}/api/queries", json={"profile": profile, "queries": self.BATCH})
+                    self.assertEqual(response.status_code, 200)
+                    expected, _ = playground.answer_batch(self.BATCH, profile)
+                    self.assertEqual(response.json()["answers"], json.loads(json.dumps(expected, default=str)))
+            too_many = {str(index): {} for index in range(playground.MAX_QUERIES_PER_BATCH + 1)}
+            self.assertEqual(client.post(f"{base}/api/queries", json={"profile": "global_hq", "queries": too_many}).status_code, 422)
+            self.assertEqual(client.post(f"{base}/api/queries", json={"queries": "select 1"}).status_code, 422)
+
+    def test_the_streamlit_server_uses_the_same_core(self):
+        source = (HERE / "servers" / "streamlit" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("playground.answer_batch(missing, profile_id)", source)
+        self.assertIn('playground.static_data(server="Streamlit")', source)
+        self.assertNotIn("duckdb", source)   # no engine, no rule of its own
+        fastapi_source = (HERE / "servers" / "fastapi" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("playground.answer_batch(batch.queries, batch.profile)", fastapi_source)
+        self.assertNotIn("streamlit", fastapi_source.split('"""', 2)[2])
 
 
 if __name__ == "__main__":

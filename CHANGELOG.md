@@ -12,6 +12,8 @@ Library upgrades. Dashboards keep the same look and the same figures: every exam
 - **Apache ECharts 6.1.0** (was 5.6.0). The `app` theme pins the few sizes that changed (line symbols, pie label lines, legend spacing), so charts look the same. Custom charts that use another theme get the new ECharts defaults, for instance a legend at the bottom.
 - The standalone connector no longer loads the Flechette library: results are decoded by the Arrow reader shipped with DuckDB-WASM.
 
+- The playground has one interface and two interchangeable servers, FastAPI (the live one) and Streamlit. The first Streamlit example is now `streamlit-basic`.
+
 ### To know
 
 - With the new DuckDB, the **Parquet** and **JSON** readers are extensions that the browser downloads from `extensions.duckdb.org` the first time a page reads such a file. CSV files and records pushed by a script need nothing. A page that must work without access to that domain should use CSV.

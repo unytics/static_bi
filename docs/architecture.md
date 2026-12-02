@@ -186,7 +186,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 !!! warning "Streamlit"
     A Streamlit component value is not a message queue but a single state value, overwritten by each call. A dashboard sends several requests in the same millisecond (the batch of score cards, each chart, each table): sent one by one, only the last one would reach Python and the other components would wait until their timeout.
 
-    The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) shows the pattern that works, with `st.components.v2`: `resolveQuery` gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See [Embed in your app](integrations.md#streamlit).
+    The [Streamlit server of the playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) shows the pattern that works, with `st.components.v2`: `resolveQuery` gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See [Embed in your app](integrations.md#streamlit).
 
 ### Row-level security
 

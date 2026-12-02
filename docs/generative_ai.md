@@ -59,7 +59,7 @@ Steps 2 to 4 are what this project provides. See [Embed in your app](integration
 This is the prompt used by the playground. The two placeholders at the end are filled with your own measures and dimensions.
 
 ``` text
---8<-- "docs/examples/playground/system_prompt.md"
+--8<-- "docs/examples/playground/core/system_prompt.md"
 ```
 
 Things that work well in practice:

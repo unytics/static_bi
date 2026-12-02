@@ -16,14 +16,19 @@ Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../
 
 `docs/src` is a link to [`src/`](../../src), so the scripts are published with the site at `/bi-components/src/`.
 
-## `deploy-playground.yml`: playground on Cloud Run
+## `deploy-playground.yml`: the Python examples on Cloud Run
 
-Builds the image of [`docs/examples/playground`](../../docs/examples/playground) (a Streamlit app; BI Components bundled at build time, tests run during the build) and deploys it to Cloud Run, on every push to `main` that touches `src/` or the playground. It can also be started by hand from the Actions tab, on `main`.
+Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (BI Components bundled at build time, tests run during the build) and deploys it as three Cloud Run services, on every push to `main` that touches `src/` or the examples. It can also be started by hand from the Actions tab, on `main`.
 
-It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to routes of `unytics.io`:
+| Service | Runs (`SERVER`) | Address on `unytics.io` |
+|---|---|---|
+| `bi-components-playground` | the playground served by FastAPI | `/bi-components/examples/playground/` |
+| `bi-components-streamlit` | the same playground served by Streamlit | `/bi-components/examples/playground-streamlit/` |
+| `bi-components-streamlit-example` | the basic Streamlit example | `/bi-components/examples/streamlit-basic/` |
 
-- `/bi-components/examples/playground*` is forwarded to the playground service, and `/bi-components/examples/streamlit*` to a second service, `bi-components-streamlit-example`, which runs the smaller Streamlit example from the same image with the same service accounts (WebSockets included);
-- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed. Other pages under `/bi-components/examples/` pass through to the static site.
+The two Streamlit services keep the names they were created with, so that no orphan service is left behind. All three use the same two service accounts.
+
+It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), which forwards each of these addresses to its service (WebSockets included) and redirects the addresses that moved: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`), and the examples that were renamed or removed. Other pages under `/bi-components/examples/` pass through to the static site.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 
@@ -106,9 +111,9 @@ What it creates:
 
 The workflow reads six secrets in all; they appear as `***` in the run logs.
 
-**4. Deploy.** Push to `main`, or start the workflow by hand. The Cloud Run service is `bi-components-streamlit` (its first name, kept so that a rename does not leave a second service behind); the Worker is `bi-components-router`.
+**4. Deploy.** Push to `main`, or start the workflow by hand. The Worker is `bi-components-router`.
 
-**5. Contact button (optional).** The "New chat" dialog of the playground has a contact button. It leads to `CONTACT_URL` (label: `CONTACT_LABEL`), two values set at the top of the workflow and passed to the Cloud Run service; when `CONTACT_URL` is empty, the button leads to the issues of the repository.
+**5. Contact button (optional).** The "New chat" dialog of the playground has a contact button. It leads to `CONTACT_URL` (label: `CONTACT_LABEL`), two values set at the top of the workflow and passed to the Cloud Run services; when `CONTACT_URL` is empty, the button leads to the issues of the repository.
 
 ### If your organisation restricts public services
 

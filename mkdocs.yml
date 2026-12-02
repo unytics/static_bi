@@ -22,7 +22,7 @@ nav:
     - Embedded in an application:
       - Semantic layer: examples/sandbox-semantic-layer/host.html
       - Direct queries: examples/sandbox-direct-queries/host.html
-      - Streamlit: https://unytics.io/bi-components/examples/streamlit/
+      - Streamlit: https://unytics.io/bi-components/examples/streamlit-basic/
   - Components: bi_components.md
   - Guides:
     - Embed in your app: integrations.md
@@ -82,5 +82,5 @@ extra:
 # The playground is a Python application, deployed on its own (see .github/workflows)
 exclude_docs: |
   /examples/playground/
-  /examples/streamlit/
+  /examples/streamlit-basic/
   /site_theme_overrides/

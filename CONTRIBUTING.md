@@ -23,7 +23,7 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 ```
 
 ```bash
-pip install -r docs/examples/playground/requirements.txt && python3 -m unittest docs/examples/playground/test_integration.py
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx && python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
 ```bash
@@ -38,7 +38,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 |---|---|
 | `src/` | The library: `dashboard.js` (the `window.dashboard` contract), `connectors/`, `components/` |
 | `docs/` | The documentation site (mkdocs) and the examples |
-| `docs/examples/playground/` | The playground (Streamlit, DuckDB) |
+| `docs/examples/playground/` | The playground: one interface, two interchangeable servers (FastAPI, Streamlit), DuckDB |
 | `tests/` | Unit tests (`*.test.mjs`) and browser tests (`e2e/`) |
 
 ## Guidelines

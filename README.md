@@ -33,7 +33,7 @@
 
 > *"Give me an overview of our sales: revenue, orders and average order value, with the monthly trend compared with last year."*
 
-A model that was given the [system prompt](docs/examples/playground/system_prompt.md) (one screen: the tags, and the names of your measures) answers with this:
+A model that was given the [system prompt](docs/examples/playground/core/system_prompt.md) (one screen: the tags, and the names of your measures) answers with this:
 
 ``` html
 <h1>Sales overview</h1>
@@ -139,14 +139,14 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> : Host and sandboxed frame, with a hostile dashboard to try
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html> : sandboxed frame in table mode, DuckDB-WASM in the Host
 
-The playground is a Streamlit application (for a dashboard among native Streamlit widgets, see [`docs/examples/streamlit`](docs/examples/streamlit)):
+The playground has two interchangeable servers, FastAPI or Streamlit; you only need one (see its [README](docs/examples/playground)). With FastAPI:
 
 ```bash
-pip install -r docs/examples/playground/requirements.txt
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt
 ```
 
 ```bash
-streamlit run docs/examples/playground/app.py
+uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
 ```
 
 Tests:
@@ -160,7 +160,7 @@ npm install && npm run test:e2e
 ```
 
 ```bash
-python3 -m unittest docs/examples/playground/test_integration.py
+python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
 `npm test` runs the unit tests (no dependency needed). `npm run test:e2e` opens the examples in headless Chromium (needs Playwright).

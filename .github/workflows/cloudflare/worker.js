@@ -1,7 +1,6 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
-// - /bi-components/examples/playground...  forwarded to the playground (Streamlit on Cloud Run),
-// - /bi-components/examples/streamlit...   forwarded to the Streamlit example (a second service),
-//   WebSockets included. The path is kept as is: each app is served under its path (BASE_URL_PATH).
+// - the Python examples are forwarded to their Cloud Run service (see APPS), WebSockets included.
+//   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
 //     /bi-components/docs/...               -> /bi-components/...        (pages used to live under /docs)
@@ -11,12 +10,14 @@
 const SITE = '/bi-components';
 // Path of each application -> name of the variable holding the URL of its Cloud Run service
 const APPS = [
-  [`${SITE}/examples/playground`, 'STREAMLIT_ORIGIN'],
-  [`${SITE}/examples/streamlit`, 'STREAMLIT_EXAMPLE_ORIGIN'],
+  [`${SITE}/examples/playground`, 'PLAYGROUND_ORIGIN'],                      // served by FastAPI
+  [`${SITE}/examples/playground-streamlit`, 'PLAYGROUND_STREAMLIT_ORIGIN'],  // the same, served by Streamlit
+  [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
 ];
 const MOVED = [
   ['/static_bi', SITE],
   [`${SITE}/docs`, SITE],
+  [`${SITE}/examples/streamlit`, `${SITE}/examples/streamlit-basic`],
   [`${SITE}/examples/01-duckdb-wasm-standalone`, `${SITE}/examples/sales-dashboard`],
   [`${SITE}/examples/02-iframe-semantic-playground`, `${SITE}/examples/sandbox-semantic-layer`],
   [`${SITE}/examples/03-iframe-duckdb-host-worker`, `${SITE}/examples/sandbox-direct-queries`],

@@ -1,5 +1,5 @@
-# Deploys the playground (docs/examples/playground) and the Streamlit example (docs/examples/streamlit)
-# to Cloud Run: one image, two services.
+# Deploys the Python examples to Cloud Run: one image, three services.
+#   the playground served by FastAPI, the same playground served by Streamlit, and the basic Streamlit example.
 #
 # Then deploys the Cloudflare Worker that routes unytics.io to it.
 #
@@ -13,7 +13,7 @@ on:
     paths:
       - 'src/**'
       - 'docs/examples/playground/**'
-      - 'docs/examples/streamlit/**'
+      - 'docs/examples/streamlit-basic/**'
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
       - 'tests/router_worker.test.mjs'
@@ -32,8 +32,10 @@ jobs:
       contents: read
       id-token: write   # Workload Identity Federation
     env:
-      SERVICE: bi-components-streamlit
-      EXAMPLE_SERVICE: bi-components-streamlit-example
+      # Cloud Run services (the two Streamlit ones keep the names they were created with)
+      PLAYGROUND_SERVICE: bi-components-playground
+      PLAYGROUND_STREAMLIT_SERVICE: bi-components-streamlit
+      STREAMLIT_BASIC_SERVICE: bi-components-streamlit-example
       # Where the "set this up at my company" button of the playground leads
       CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
       CONTACT_LABEL: Contact me on LinkedIn
@@ -59,36 +61,27 @@ jobs:
           docker build -f docs/examples/playground/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
+      # Same image and service accounts for the three services: SERVER chooses what runs (see the Dockerfile)
       - name: Deploy to Cloud Run
         run: |
-          gcloud run deploy "$SERVICE" \
-            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
-            --project "$PROJECT_ID" \
-            --region "$REGION" \
-            --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
-            --allow-unauthenticated \
-            --cpu 1 --memory 1Gi \
-            --min-instances 0 --max-instances 1 \
-            --timeout 3600 \
-            --session-affinity \
-            --update-env-vars "CONTACT_URL=$CONTACT_URL,CONTACT_LABEL=$CONTACT_LABEL" \
-            --quiet
-
-      # Same image, same service accounts, another application and path
-      - name: Deploy the Streamlit example to Cloud Run
-        run: |
-          gcloud run deploy "$EXAMPLE_SERVICE" \
-            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
-            --project "$PROJECT_ID" \
-            --region "$REGION" \
-            --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
-            --allow-unauthenticated \
-            --cpu 1 --memory 1Gi \
-            --min-instances 0 --max-instances 1 \
-            --timeout 3600 \
-            --session-affinity \
-            --update-env-vars "APP=docs/examples/streamlit/app.py,BASE_URL_PATH=bi-components/examples/streamlit" \
-            --quiet
+          deploy() {  # service, SERVER, path under unytics.io, extra flags
+            service=$1; server=$2; base=$3; shift 3
+            gcloud run deploy "$service" \
+              --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
+              --project "$PROJECT_ID" \
+              --region "$REGION" \
+              --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+              --allow-unauthenticated \
+              --cpu 1 --memory 1Gi \
+              --min-instances 0 \
+              --set-env-vars "SERVER=$server,BASE_URL_PATH=$base,CONTACT_URL=$CONTACT_URL,CONTACT_LABEL=$CONTACT_LABEL" \
+              --quiet "$@"
+          }
+          # FastAPI keeps nothing between two requests: any instance can answer
+          deploy "$PLAYGROUND_SERVICE" fastapi bi-components/examples/playground --max-instances 3 --timeout 60
+          # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance
+          deploy "$PLAYGROUND_STREAMLIT_SERVICE" streamlit bi-components/examples/playground-streamlit --max-instances 1 --timeout 3600 --session-affinity
+          deploy "$STREAMLIT_BASIC_SERVICE" streamlit-basic bi-components/examples/streamlit-basic --max-instances 1 --timeout 3600 --session-affinity
 
       # Cloudflare Worker on unytics.io: each application path -> its service,
       # plus the redirects from old addresses. See .github/workflows/cloudflare.
@@ -100,7 +93,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          url=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
-          example_url=$(gcloud run services describe "$EXAMPLE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
-          test -n "$url" && test -n "$example_url"
-          npx --yes wrangler@4 deploy --var "STREAMLIT_ORIGIN:$url" --var "STREAMLIT_EXAMPLE_ORIGIN:$example_url"
+          origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)'; }
+          playground=$(origin "$PLAYGROUND_SERVICE")
+          playground_streamlit=$(origin "$PLAYGROUND_STREAMLIT_SERVICE")
+          streamlit_basic=$(origin "$STREAMLIT_BASIC_SERVICE")
+          test -n "$playground" && test -n "$playground_streamlit" && test -n "$streamlit_basic"
+          npx --yes wrangler@4 deploy --var "PLAYGROUND_ORIGIN:$playground" --var "PLAYGROUND_STREAMLIT_ORIGIN:$playground_streamlit" --var "STREAMLIT_BASIC_ORIGIN:$streamlit_basic"

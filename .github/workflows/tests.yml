@@ -31,8 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: pip install -r docs/examples/playground/requirements.txt
-      - run: python -m unittest docs/examples/playground/test_integration.py
+      - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx
+      - run: python -m unittest docs/examples/playground/test_playground.py
 
   browsers:
     runs-on: ubuntu-latest

@@ -4,78 +4,84 @@ What a "chat with your data" product looks like once a model writes the dashboar
 
 **Live:** <https://unytics.io/bi-components/examples/playground/>
 
-No language model runs here: the conversations are recorded (`conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe inside a Streamlit page, and every query is answered by a DuckDB semantic engine in the Streamlit server, with the rights of the person looking at it.
+No language model runs here: the conversations are recorded (`core/conversations.py`). Everything after the model is real. Each dashboard is the HTML a model would write; it runs in a sandboxed iframe, and every query is answered by a DuckDB semantic engine on the server, with the rights of the person looking at it.
 
-"New chat" and the chat input open a dialog saying so, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
+## Two interchangeable servers: run one
 
-No npm, no build step, no copy of `src/`.
+The interface and the logic are shared. Only the server differs, and **you only need one**:
 
-## Quickstart
+| Server | Choose it when | Run it (from the root of the repository) |
+|---|---|---|
+| **[FastAPI](servers/fastapi)** | Your application is a web page with an HTTP backend. This is the one behind the live address. | `pip install -r docs/examples/playground/servers/fastapi/requirements.txt` then `uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000` |
+| **[Streamlit](servers/streamlit)** | Your team already builds with Streamlit. [Live](https://unytics.io/bi-components/examples/playground-streamlit/) | `pip install -r docs/examples/playground/servers/streamlit/requirements.txt` then `streamlit run docs/examples/playground/servers/streamlit/app.py` |
 
-From the root of the repository:
+Both serve the same page and give the same answers (a test checks it). The page says which one served it, under the reply box.
 
-```bash
-pip install -r docs/examples/playground/requirements.txt
+The first start downloads ECharts, ssf and two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. No npm, no build step, no copy of `src/`.
+
+## Layout
+
+```
+playground/
+├── frontend/            the interface, identical for both servers
+│   ├── playground_ui.js     sidebar, thread, composer, panel, dialog, and the HostBridge that drives the sandboxed frame
+│   └── playground_ui.css
+├── core/                what any server needs; no web framework in it
+│   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
+│   ├── semantic_engine.py   DuckDB engine, validation of every query, fail-closed row-level security
+│   ├── bundler.py           packs BI Components for the sandboxed frame, straight from src/
+│   ├── conversations.py     the recorded conversations and the HTML of each dashboard
+│   └── system_prompt.md     what a model is given: the components and the data dictionary
+├── servers/
+│   ├── fastapi/main.py      option A: a static page and two endpoints
+│   └── streamlit/app.py     option B: one full-page component
+├── test_playground.py   unittest suite (no browser, no network)
+└── Dockerfile, start.sh one image; SERVER chooses what runs
 ```
 
-```bash
-streamlit run docs/examples/playground/app.py
-```
+Neither server imports the other. Each one imports `core/` and serves `frontend/`.
 
-The first start downloads ECharts, ssf and two open-source fonts from jsDelivr into `docs/examples/playground/.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`.
-
-What to try:
+## What to try
 
 - **The recorded conversations**: each assistant answer has a card that opens the dashboard as it was at that point.
-- **The views of the panel**: the dashboard (Preview), the HTML written by the model (Code), and the system prompt it was given (Prompt).
+- **The views of the panel**: the dashboard (Preview), the HTML written by the model (Code), and the system prompt it was given (Prompt). "Expand" shows the dashboard alone.
 - **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
 - **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
-- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), light / dark, and the last batch of queries received in one rerun.
+- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), light / dark, and the figures of the last batch of queries.
 - **A phone**: the conversation, the sidebar and the dashboard take the screen in turn.
 
-## Connecting a model
-
-The loop to add is small: send the conversation and `system_prompt.md` (with the dictionary filled in, see `system_prompt()` in `app.py`) to a model, take the HTML block of its answer, and add it to the conversation as a new dashboard (the component puts it in the sandboxed frame). When a component reports an error, send that text back as the next message. Nothing else changes: the sandbox, the validation and the engine do not depend on who wrote the HTML.
-
-## Files
-
-| File | Role |
-|---|---|
-| `app.py` | The server: `st.components.v2.component` mount, viewer profiles, batch execution loop |
-| `playground_ui.js`, `playground_ui.css` | The interface, as one component: sidebar, thread, composer, panel, dialog, and the `HostBridge` that drives the sandboxed frame |
-| `conversations.py` | The recorded conversations and the HTML of each dashboard |
-| `system_prompt.md` | What a model is given: the components and the data dictionary |
-| `bundler.py` | Reads `src/` from disk and inlines it (modules + import map for the iframe, `HostBridge` for the page) into the component's JavaScript |
-| `semantic_engine.py` | DuckDB engine, server-side validation of every spec, fail-closed row-level security |
-| `test_integration.py` | `unittest` suite (no browser, no network) |
+"New chat" and the reply box open a dialog saying that no model is connected, with a contact button (`CONTACT_URL` and `CONTACT_LABEL` environment variables; the issues of the repository when unset).
 
 ## How queries travel
 
 ```
-Sandboxed iframe                Streamlit page (component JS)               Python
-components, custom scripts  ->  HostBridge validates each query
-                                gathers them for 10 ms                 ->   pending_queries = every query still waiting
-                                                                             validate again, row-level security, DuckDB
-                                resolves each waiting query            <-   settled_queries (one rerun)
+Sandboxed iframe                 The page (frontend/playground_ui.js)            The server
+components, custom scripts  ->   HostBridge validates each query
+                                 gathers them for 10 ms                     ->   validate again, row-level security, DuckDB
+                                 resolves each waiting query                <-   one answer per query
 ```
 
-- **Fixed 10 ms window.** The window opens with the first query and is never restarted, so charts (sent at once) and score cards (batched by the iframe within 4 ms) leave together.
-- **Every unsettled query in each batch.** Streamlit may abandon a run when a newer value arrives. Since a batch always holds all the queries still waiting, the newer run answers them too.
-- **Idempotent settlement.** Python keeps the answers of the current batch in `st.session_state`, executes only the queries it has not answered, reruns once to deliver them, and stops.
-- **No flicker.** The iframe document is replaced only when the dashboard changes. Theme and profile changes are pushed with `bridge.setState`.
+The interface hands batches to a `send` function and receives answers through `settle`. The two servers plug these differently:
+
+- **FastAPI**: `POST api/queries` with the batch, answers in the response. Nothing is kept between two requests.
+- **Streamlit**: a component has a single value, not a message queue. The batch (every query still waiting) leaves as that value; the script answers the queries it has not answered yet, and one rerun delivers them. Because each batch holds all waiting queries, nothing is lost when Streamlit abandons a run to start a newer one.
+
+In both cases the 10 ms window opens with the first query and is never restarted, so charts (sent at once) and score cards (batched by the iframe within 4 ms) leave together. The frame's document is replaced only when the dashboard changes; theme and viewer are pushed with `bridge.setState`.
 
 ## Security
 
-- A v2 component runs in the Streamlit page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `HostBridge` (see the security model in [`docs/architecture.md`](../../architecture.md)).
-- The page itself runs in the viewer's browser, so the server trusts nothing it receives: `semantic_engine.py` rebuilds every spec from white lists, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
+- The interface runs in the page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `HostBridge` (see the security model in [`docs/architecture.md`](../../architecture.md)). In the Code view it is shown as escaped text.
+- The page runs in the visitor's browser, so the server trusts nothing it receives: `semantic_engine.py` rebuilds every query from white lists, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
-- Answers are cached per session for the current batch only, and dropped when the profile changes.
+- The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.
+
+## Connecting a model
+
+The loop to add is small: send the conversation and `core/system_prompt.md` (with the dictionary filled in, see `system_prompt()` in `core/playground.py`) to a model, take the HTML block of its answer, and add it to the conversation as a new dashboard. When a component reports an error, send that text back as the next message. Nothing else changes: the sandbox, the validation and the engine do not depend on who wrote the HTML.
 
 ## Deployment: Cloud Run behind Cloudflare
 
-The public demo runs on Cloud Run and is served at `https://unytics.io/bi-components/examples/playground/`, next to the static documentation site.
-
-**Image.** Built from the root of the repository; the bundling (and the download of ECharts) happens at build time, and the tests run during the build:
+One image serves three Cloud Run services; the `SERVER` environment variable chooses what runs (`fastapi`, `streamlit`, or `streamlit-basic` for the [smaller Streamlit example](../streamlit-basic)).
 
 ```bash
 docker build -f docs/examples/playground/Dockerfile -t bi-components-playground .
@@ -85,14 +91,12 @@ docker build -f docs/examples/playground/Dockerfile -t bi-components-playground 
 docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-playground
 ```
 
-The second command serves the app at <http://localhost:8080>. Environment variables adapt it to where it is published: `BASE_URL_PATH` (the path Streamlit is served under), `ALLOWED_ORIGIN` (the only site allowed to open its WebSocket), `CONTACT_URL` and `CONTACT_LABEL` (the contact button).
+The second command serves the FastAPI playground at <http://localhost:8080>; add `-e SERVER=streamlit` for the Streamlit one. `BASE_URL_PATH` is the path the application is published under. The bundling (and the download of ECharts and the fonts) happens at build time, and the tests run during the build.
 
-**Deployment.** [`.github/workflows/deploy-playground.yml`](../../../.github/workflows/deploy-playground.yml) builds and deploys on every push to `main` that touches `src/` or this folder. The one-time Google Cloud setup (a script to paste in Cloud Shell) and the repository secrets it needs are described in [`.github/workflows/README.md`](../../../.github/workflows/README.md). The service scales to zero and is limited to one instance, because Streamlit keeps each session in memory.
-
-**Routing.** The workflow then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) on `unytics.io/bi-components/examples*`: the playground path is forwarded to Cloud Run with the path kept as is (Streamlit expects it, see `BASE_URL_PATH`) and WebSockets passing through, plus the addresses that moved (`/static_bi*`, `/bi-components/docs*`), redirected to the current ones.
+[`.github/workflows/deploy-playground.yml`](../../../.github/workflows/deploy-playground.yml) builds and deploys on every push to `main` that touches `src/` or these folders, then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) that forwards each address of `unytics.io` to its service. The one-time Google Cloud setup is described in [`.github/workflows/README.md`](../../../.github/workflows/README.md).
 
 ## Tests
 
 ```bash
-python3 -m unittest docs/examples/playground/test_integration.py
+python3 -m unittest docs/examples/playground/test_playground.py
 ```

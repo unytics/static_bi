@@ -1,8 +1,14 @@
-// The playground, as one Streamlit component (st.components.v2): a chat assistant with a side panel.
+// The interface of the playground: a chat assistant with a side panel.
 //
-// It runs in the Streamlit page, with the privileges of the page, so it never puts dashboard HTML in
-// the page itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, behind HostBridge.
-// Everything a visitor clicks is handled here; Python only answers the queries of the dashboard.
+// It runs in the page, with the privileges of the page, so it never puts dashboard HTML in the page
+// itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, behind HostBridge.
+// Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
+//
+// The same file is served by two interchangeable servers. It talks to them through two functions:
+//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, queries: { id: query } }`
+//   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
+// `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
+// servers/streamlit) are the two ways of plugging them.
 import { HostBridge, buildSrcdoc } from "__HOST_BRIDGE_URL__";
 
 // BI Components modules and libraries for the iframe. Part of the component code: sent once, not on every rerun.
@@ -78,7 +84,7 @@ function skeleton(data) {
         <button type="submit" class="pg-send" title="Send" aria-label="Send" disabled>${icon("send", 18, 2.25)}</button>
       </div>
     </form>
-    <p class="pg-note">Recorded demo, no model connected. Dashboards and queries are real.</p>
+    <p class="pg-note">Recorded demo, no model connected. Dashboards and queries are real, served by ${escapeHtml(data.server)}.</p>
   </div>
 </main>
 <section class="pg-panel" aria-label="Dashboard">
@@ -126,8 +132,7 @@ function skeleton(data) {
 </div>`;
 }
 
-function create(parentElement, data) {
-  const root = parentElement.querySelector(".pg");
+function create(root, data, send) {
   if (FONT_FACES && !document.getElementById("bic-playground-fonts")) {
     // @font-face only applies when declared in the page itself, not inside the component
     const style = document.createElement("style");
@@ -147,8 +152,8 @@ function create(parentElement, data) {
   root.querySelector(".bic-host-root").append(iframe);
 
   const inst = {
-    root, iframe, data, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
-    batchSeq: 0, rpcSeq: 0, loaded: null, setStateValue: null,
+    root, iframe, data, send, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
+    batchSeq: 0, rpcSeq: 0, loaded: null,
     ui: {
       conversation: conversations.find((conversation) => conversation.id === requested) || conversations[0],
       versions: {},                   // conversation id -> version on screen (the last one by default)
@@ -169,7 +174,7 @@ function create(parentElement, data) {
     namedQueries: data.named_queries,
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, locale: "en-GB" } },
-    // One Python rerun answers many queries: they are gathered, then sent together.
+    // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
       const excludeDiscounts = spec.params?.exclude_discounts === true || inst.bridge.state.options.exclude_discounts === true;
       const params = excludeDiscounts ? { exclude_discounts: true } : {};
@@ -181,12 +186,12 @@ function create(parentElement, data) {
       inst.unsettledSpecs.set(rpcId, payload);
       // Fixed window, never restarted by a new query: charts (t = 0) and batched score cards (t = 4 ms)
       // leave in the same batch. The batch holds every query still waiting, not only the new ones,
-      // so nothing is lost when Streamlit drops a run to start a newer one.
+      // so nothing is lost when a server drops a request to serve a newer one (Streamlit does).
       if (!inst.timer) {
         inst.timer = setTimeout(() => {
           inst.timer = null;
           if (inst.unsettledSpecs.size > 0) {
-            inst.setStateValue("pending_queries", { seq: ++inst.batchSeq, profile: inst.ui.profile, queries: Object.fromEntries(inst.unsettledSpecs) });
+            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, queries: Object.fromEntries(inst.unsettledSpecs) });
           }
         }, COALESCING_WINDOW_MS);
       }
@@ -217,7 +222,7 @@ function create(parentElement, data) {
       </div>
       <hr>
       <div class="pg-menu-note">${batch
-        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one rerun, ${batch.engine_ms} ms in DuckDB.`
+        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in DuckDB.`
         : "No query yet."}</div>`;
   }
 
@@ -346,7 +351,7 @@ function create(parentElement, data) {
     },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
-        // Another viewer: the dashboard asks again, and Python answers with the rights of that viewer
+        // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
         inst.ui.profile = target.dataset.id;
         inst.bridge.setState({ variables: { ...inst.bridge.state.variables, profile: inst.ui.profile }, filters: {} });
       }
@@ -386,17 +391,9 @@ function create(parentElement, data) {
   return inst;
 }
 
-export default function ({ parentElement, data, setStateValue }) {
-  let inst = instances.get(parentElement);
-  if (!inst) {
-    inst = create(parentElement, data);
-    instances.set(parentElement, inst);
-  }
-  inst.setStateValue = setStateValue;
-  inst.data = data;
-
-  // Answers computed by Python during the last rerun
-  for (const [rpcId, outcome] of Object.entries(data.settled_queries || {})) {
+// Answers computed by the server
+function settle(inst, answers) {
+  for (const [rpcId, outcome] of Object.entries(answers || {})) {
     const waiting = inst.inFlight.get(rpcId);
     if (waiting) {
       inst.inFlight.delete(rpcId);
@@ -405,14 +402,65 @@ export default function ({ parentElement, data, setStateValue }) {
       else { waiting.resolve({ rows: outcome.rows, meta: outcome.meta }); }
     }
   }
+}
+
+function destroy(inst) {
+  inst.bridge.destroy();
+  clearTimeout(inst.timer);
+  inst.root.removeEventListener("click", inst.onClick);
+  document.removeEventListener("keydown", inst.onKey);
+  inst.root.replaceChildren();
+}
+
+// ---------------------------------------------------------------- plain HTTP (servers/fastapi)
+// GET <api>/config once, then POST <api>/queries for each batch.
+export async function startHttp(root, { api = "api" } = {}) {
+  const config = await fetch(`${api}/config`);
+  if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
+  const asked = new Set();  // queries already on their way: a batch repeats every query still waiting
+  const inst = create(root, { ...await config.json(), last_batch: null }, async (batch) => {
+    const queries = Object.fromEntries(Object.entries(batch.queries).filter(([rpcId]) => !asked.has(rpcId)));
+    const ids = Object.keys(queries);
+    if (ids.length === 0) { return; }
+    ids.forEach((rpcId) => asked.add(rpcId));
+    try {
+      const response = await fetch(`${api}/queries`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ profile: batch.profile, queries }),
+      });
+      if (!response.ok) { throw new Error(`The server refused the queries (HTTP ${response.status})`); }
+      const body = await response.json();
+      settle(inst, body.answers);
+      inst.data = { ...inst.data, last_batch: body.last_batch };
+      inst.renderMenu();
+    }
+    catch (error) {
+      settle(inst, Object.fromEntries(ids.map((rpcId) => [rpcId, { error: error.message }])));
+    }
+    finally {
+      ids.forEach((rpcId) => asked.delete(rpcId));
+    }
+  });
+  return () => destroy(inst);
+}
+
+// ---------------------------------------------------------------- Streamlit component (servers/streamlit)
+// Queries leave as the component value `pending_queries`; answers come back in `data.settled_queries`
+// at the next rerun.
+export default function ({ parentElement, data, setStateValue }) {
+  let inst = instances.get(parentElement);
+  if (!inst) {
+    inst = create(parentElement.querySelector(".pg"), data, (batch) => inst.setStateValue("pending_queries", batch));
+    instances.set(parentElement, inst);
+  }
+  inst.setStateValue = setStateValue;
+  inst.data = data;
+  settle(inst, data.settled_queries);
   inst.renderMenu();  // the figures of the last batch
 
   return () => {
-    inst.bridge.destroy();
-    clearTimeout(inst.timer);
-    inst.root.removeEventListener("click", inst.onClick);
-    document.removeEventListener("keydown", inst.onKey);
-    inst.root.replaceChildren();
+    destroy(inst);
     instances.delete(parentElement);
   };
 }

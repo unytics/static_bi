@@ -1,10 +1,10 @@
-"""Packs BI Components for Streamlit, straight from `src/` at the root of the repository.
+"""Packs BI Components for the playground, straight from `src/` at the root of the repository.
 
 No npm, no build step, no copy of `src/`: the ES modules are read from disk and turned into
 `data:` URLs, the same way `bundleModules` of `src/connectors/host-bridge.js` does in a browser.
 
 - `bundle_dashboard()`: what the sandboxed iframe needs (modules + import map, libraries inlined);
-- `build_host_component_js()`: the JavaScript of the Streamlit component (`playground_ui.js`), which runs in the page.
+- `build_host_component_js()`: the JavaScript of the interface (`frontend/playground_ui.js`), which runs in the page.
 
 ECharts, ssf and two fonts are downloaded once from jsDelivr into `.vendor_cache/` (git-ignored).
 """
@@ -20,9 +20,11 @@ from typing import Callable
 from urllib.parse import urljoin
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[2]
+PLAYGROUND = HERE.parent
+FRONTEND = PLAYGROUND / "frontend"
+REPO_ROOT = PLAYGROUND.parents[2]
 SRC = REPO_ROOT / "src"
-VENDOR_CACHE = HERE / ".vendor_cache"
+VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
 DASHBOARD_MODULES = (
     "connectors/iframe-bridge.js", "components/echarts.js", "components/score_cards.js",
     "components/datatable.js", "components/filters.js",
@@ -116,7 +118,7 @@ def font_faces(cache_dir: Path = VENDOR_CACHE, fetch_bytes: Callable[[str], byte
     return "\n".join(rules)
 
 
-def build_host_component_js(fetch_bytes: Callable[[str], bytes] = download_bytes, template: Path = HERE / "playground_ui.js", **bundle_options) -> str:
+def build_host_component_js(fetch_bytes: Callable[[str], bytes] = download_bytes, template: Path = FRONTEND / "playground_ui.js", **bundle_options) -> str:
     """The inline ES module given to `st.components.v2.component(js=...)`: the template, made self-contained."""
     cache_dir = bundle_options.get("cache_dir", VENDOR_CACHE)
     return (

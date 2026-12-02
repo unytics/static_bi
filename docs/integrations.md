@@ -67,30 +67,26 @@ Go further:
 - [Architecture and security](architecture.md#connector-2-iframe-bridgejs-host-bridgejs): the protocol, the options of `HostBridge`, the security model.
 - [Generative AI](generative_ai.md): the system prompt that makes a model write these dashboards.
 
-## Python: Streamlit { #streamlit }
+## Python: FastAPI or Streamlit { #streamlit }
 
-Two examples, for two situations:
+Three examples, all on the same DuckDB engine and the same server-side checks:
 
 | | What it is | Source |
 |---|---|---|
-| **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing app. | [`docs/examples/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/)** | A chat product: Streamlit is the server, and one full-page component draws the whole interface. No native widget is visible. | [`docs/examples/playground`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), served by FastAPI** | A chat product. A static page, and two endpoints: one gives the page its configuration, one answers each batch of queries. The usual shape of a web application. | [`servers/fastapi`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
+| **The [same playground](https://unytics.io/bi-components/examples/playground-streamlit/), served by Streamlit** | The same interface as one full-page Streamlit component. No native widget is visible. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 
-```bash
-pip install -r docs/examples/playground/requirements.txt
-```
+The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers. You only need one.
 
-```bash
-streamlit run docs/examples/streamlit/app.py
-```
+What they share:
 
-Both work the same way underneath:
-
-- **Custom Components v2** (`st.components.v2.component`): the component code runs in the Streamlit page and mounts `<iframe sandbox="allow-scripts">`, driven by `HostBridge` and `buildSrcdoc`. A v2 component has no isolation of its own, so the dashboard HTML never goes into the page itself.
+- **The dashboard never goes into the page itself.** The page mounts `<iframe sandbox="allow-scripts">`, driven by `HostBridge` and `buildSrcdoc`.
 - **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/` and inlines them, with ECharts cached on first run.
-- **One rerun per batch of queries**: Streamlit's component state is a single value, not a message queue. `resolveQuery` therefore gathers the queries during a fixed 10 ms window and sends **every query still waiting** as one value. Python answers the ones it has not answered yet and reruns once to deliver them.
-- **No flicker**: the frame is only replaced when the dashboard changes. Theme and viewer profile are pushed to the running dashboard with `bridge.setState`.
+- **Queries travel in batches.** The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.
 - **Checked again on the server**: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
+
+Where they differ is the transport. With **FastAPI**, a batch is one `POST` and its answers are the response. With **Streamlit** (Custom Components v2), a component has a single value, not a message queue: the batch leaves as that value, holding every query still waiting, and one rerun delivers the answers.
 
 ## Another engine
 
