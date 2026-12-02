@@ -8,7 +8,7 @@ hide:
 <div markdown>
 <span class="hero__eyebrow">Open source · no build step</span>
 
-# Dashboards your LLM can <em>safely</em> build
+# AI-generated dashboards, <span class="hero__keep"><em>safe</em> to embed</span>
 
 **BI Components** are HTML tags like `<bar-chart>` that a language model can write for your users, or that you can drop into a static page.
 

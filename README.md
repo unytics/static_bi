@@ -5,7 +5,7 @@
 <h1 align="center">BI Components</h1>
 
 <p align="center">
-  <em>Dashboards your LLM can safely build.</em>
+  <em>AI-generated dashboards, safe to embed.</em>
 </p>
 
 <p align="center">
