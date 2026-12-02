@@ -28,7 +28,7 @@ nav:
     - Architecture and security: architecture.md
 theme:
   name: material
-  custom_dir: overrides
+  custom_dir: docs/site_theme_overrides
   logo: assets/bi_components_logo_dark.svg
   favicon: assets/bi_components_logo.svg
   palette:
@@ -80,3 +80,4 @@ extra:
 exclude_docs: |
   /examples/playground/
   /examples/streamlit/
+  /site_theme_overrides/
