@@ -1,12 +1,13 @@
-"""Tests of the Streamlit integration that need neither a browser nor the network.
+"""Tests of the playground (Streamlit integration) that need neither a browser nor the network.
 
-    python3 -m unittest docs/examples/streamlit/test_integration.py
+    python3 -m unittest docs/examples/playground/test_integration.py
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -16,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import bundler  # noqa: E402
-from semantic_engine import NAMED_QUERIES, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
+from conversations import CONVERSATIONS  # noqa: E402
+from semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
 
 ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 ECHARTS = "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.esm.min.js"
@@ -78,7 +80,7 @@ class BundlerTest(unittest.TestCase):
         self.assertEqual(len(list(self.cache.iterdir())), 3)
 
     def test_host_component_is_one_inline_module(self):
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch)
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font")
         self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
         self.assertNotIn("__BUNDLE__", js)
         self.assertNotIn("__HOST_BRIDGE_URL__", js)
@@ -94,6 +96,24 @@ class BundlerTest(unittest.TestCase):
         self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
             self.assertNotIn(legacy, js)
+        # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
+        self.assertIn("iframe.srcdoc = buildSrcdoc({ body: dashboard.html", js)
+        self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
+        self.assertIn("return escapeHtml(source)", js)
+        self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
+
+    def test_fonts_are_embedded_when_they_can_be_fetched(self):
+        css = bundler.font_faces(self.cache, lambda url: b"font")
+        self.assertEqual(css.count("@font-face"), len(bundler.FONTS))
+        self.assertIn(base64.b64encode(b"font").decode(), css)
+
+        def offline(url):
+            raise OSError("no network")
+
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(bundler.font_faces(Path(empty), offline), "")  # system fonts are used instead
+            js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=offline)
+        self.assertIn("const FONT_FACES = ", js)
 
 
 class ValidationTest(unittest.TestCase):
@@ -257,6 +277,48 @@ class EngineTest(unittest.TestCase):
                 self.engine.query(semantic(filters=filters) if filters else semantic(), allowed)
         with self.assertRaisesRegex(PermissionError, "Access denied"):
             self.engine.query({"named": "category_mix"}, {"country": []})
+
+
+class ConversationsTest(unittest.TestCase):
+    """The recorded conversations are what a model following system_prompt.md would write."""
+
+    NAMES = re.compile(r'\b(measure|measures|by|breakdown-by|dimension|sort-by|option)="([^"]*)"')
+    INVENTED = {"profit_margin"}  # the conversation about a measure that does not exist
+
+    def dashboards(self):
+        for conversation in CONVERSATIONS:
+            for message in conversation["messages"]:
+                if "dashboard" in message:
+                    yield conversation["id"], message["dashboard"]
+
+    def test_every_conversation_ends_with_a_dashboard(self):
+        self.assertEqual(len({conversation["id"] for conversation in CONVERSATIONS}), len(CONVERSATIONS))
+        for conversation in CONVERSATIONS:
+            with self.subTest(conversation=conversation["id"]):
+                self.assertEqual(conversation["messages"][0]["role"], "user")
+                self.assertIn("dashboard", conversation["messages"][-1])
+
+    def test_dashboards_only_use_the_dictionary(self):
+        known = set(METRICS) | set(DIMENSIONS) | set(PARAMS)
+        invented = set()
+        for conversation_id, dashboard in self.dashboards():
+            used = {name.strip() for _, value in self.NAMES.findall(dashboard["html"]) for name in value.split(",")}
+            unknown = used - known
+            invented |= unknown
+            with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
+                self.assertLessEqual(unknown, self.INVENTED if conversation_id == "unknown-measure" else set())
+        self.assertEqual(invented, self.INVENTED)
+
+    def test_ordinary_dashboards_reference_nothing_outside_the_frame(self):
+        for conversation_id, dashboard in self.dashboards():
+            if conversation_id != "stress-test":  # that one tries, and is stopped by the sandbox
+                with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
+                    self.assertNotRegex(dashboard["html"], r"https?://|\bfetch\(|\bimport\b")
+
+    def test_system_prompt_has_the_dictionary_placeholders(self):
+        prompt = (HERE / "system_prompt.md").read_text(encoding="utf-8")
+        for expected in ("{{metrics}}", "{{dimensions}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query"):
+            self.assertIn(expected, prompt)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,14 @@
+# Read when Streamlit is started from this folder or from the repository root.
+# The interface is drawn by the component (playground_ui.css); this only sets what shows while it loads.
+[theme]
+base = "light"
+primaryColor = "#c96442"
+backgroundColor = "#faf9f5"
+secondaryBackgroundColor = "#f0eee6"
+textColor = "#141413"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

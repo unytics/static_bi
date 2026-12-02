@@ -393,33 +393,9 @@ Quick presets and start / end dates. Applies to the tables declaring a `date-col
 
 
 
-<input id="email_input"></input>
-<button id="email_input_submit_button">Submit</button>
-
-<script>
-document.getElementById('email_input_submit_button').onclick = async (event) => {
-    alert('hello!');
-    const email = document.getElementById('email_input_submit_button').value;
-    alert(email);
-    const google_form_url = 'https://docs.google.com/forms/d/e/1FAIpQLSe03sAb8y_h4YWTNujH3vFpYFkgAAsGeH8l3kK6wOygIqV08w/viewform?usp=pp_url&entry.1010327462=';
-    const submission_url = google_form_url + email;
-    const response = await fetch(
-        submission_url,
-        {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-        }
-    );
-    alert('Thanks');
-</script>
-
-
-<script type="module" src="../../src/connectors/duckdb.js"></script>
-<script type="module" src="../../src/components/source_tables.js"></script>
-<script type="module" src="../../src/components/echarts.js"></script>
-<script type="module" src="../../src/components/datatable.js"></script>
-<script type="module" src="../../src/components/score_cards.js"></script>
-<script type="module" src="../../src/components/filters.js"></script>
+<script type="module" src="../src/connectors/duckdb.js"></script>
+<script type="module" src="../src/components/source_tables.js"></script>
+<script type="module" src="../src/components/echarts.js"></script>
+<script type="module" src="../src/components/datatable.js"></script>
+<script type="module" src="../src/components/score_cards.js"></script>
+<script type="module" src="../src/components/filters.js"></script>

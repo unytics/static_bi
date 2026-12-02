@@ -85,10 +85,10 @@
     </div>
   </template>
 
-  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
-  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../src/components/source_tables.js"></script>
   <script type="module">
-    import { HostBridge, bundleModules, buildSrcdoc } from '../../../src/connectors/host-bridge.js';
+    import { HostBridge, bundleModules, buildSrcdoc } from '../../src/connectors/host-bridge.js';
 
     const iframe = document.getElementById('sandbox');
     const log = document.getElementById('log');
@@ -136,11 +136,11 @@
       body: document.getElementById('dashboard-template').innerHTML,
       css: await (await fetch('../examples.css')).text(),
       ...await bundleModules([
-        '../../../src/connectors/iframe-bridge.js',
-        '../../../src/components/echarts.js',
-        '../../../src/components/score_cards.js',
-        '../../../src/components/datatable.js',
-        '../../../src/components/filters.js',
+        '../../src/connectors/iframe-bridge.js',
+        '../../src/components/echarts.js',
+        '../../src/components/score_cards.js',
+        '../../src/components/datatable.js',
+        '../../src/components/filters.js',
       ]),
     });
   </script>

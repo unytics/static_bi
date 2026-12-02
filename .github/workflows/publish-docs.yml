@@ -1,4 +1,4 @@
-# Publishes the documentation site (mkdocs, config in docs/mkdocs.yml) to GitHub Pages,
+# Publishes the documentation site (mkdocs.yml, pages in docs/) to GitHub Pages,
 # served at https://unytics.io/bi-components/.
 #
 # Same mechanism as the manual `mkdocs gh-deploy` used before: the built site is committed
@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'README.md'
+      - 'mkdocs.yml'
       - 'docs/**'
       - 'src/**'
       - '.github/workflows/publish-docs.yml'
@@ -39,5 +39,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages:gh-pages   # publish on top of the current site
-          cd docs
           mkdocs gh-deploy --strict --message "Deployed {sha} with MkDocs version {version}"

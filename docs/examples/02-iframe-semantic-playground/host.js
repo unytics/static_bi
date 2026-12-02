@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
 
-import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from '../../../src/connectors/host-bridge.js';
+import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from '../../src/connectors/host-bridge.js';
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -105,12 +105,12 @@ const bridge = new HostBridge({
 // load the libraries from the public CDN, and `libraries: { origin: 'https://cdn.acme.com' }` from yours.
 const libraries = new URLSearchParams(location.search).get('libraries') || 'inline';
 const bundle = bundleModules([
-  '../../../src/connectors/iframe-bridge.js',
-  '../../../src/components/echarts.js',
-  '../../../src/components/score_cards.js',
-  '../../../src/components/datatable.js',
-  '../../../src/components/filters.js',
-  '../../../src/components/bar_chart_grid.js',
+  '../../src/connectors/iframe-bridge.js',
+  '../../src/components/echarts.js',
+  '../../src/components/score_cards.js',
+  '../../src/components/datatable.js',
+  '../../src/components/filters.js',
+  '../../src/components/bar_chart_grid.js',
 ], { libraries });
 const css = fetch('../examples.css').then((response) => response.text());
 

@@ -1,0 +1,69 @@
+site_name: BI Components
+site_description: "Dashboards your LLM can write, and your app can safely run. BI web components in plain HTML, no build step."
+site_url: 'https://unytics.io/bi-components/'
+repo_name: 'unytics/bi-components'
+repo_url: 'https://github.com/unytics/bi-components'
+edit_uri: 'edit/main/docs'
+copyright: 'Copyright &copy; 2025 Unytics'
+docs_dir: docs
+site_dir: site
+nav:
+  - Home: index.md
+  - Get Started: get_started.md
+  - Generative AI: generative_ai.md
+  - Examples:
+    - Overview: examples/README.md
+    - Playground (chat + generated dashboards): https://unytics.io/bi-components/examples/playground/
+    - Standalone (DuckDB-WASM in the browser):
+      - Sales Dashboard: examples/01-duckdb-wasm-standalone/index.html
+      - Google Cloud Release Notes: examples/gcp_release_notes.md
+      - GitHub Stars: examples/github_stars.md
+      - Conference-Hall Proposals: examples/conference_hall/forward_data_conference.md
+      - FinOps BigQuery:
+        - Overview: examples/finops_bigquery/overview.md
+        - Storage Cost: examples/finops_bigquery/storage_costs.md
+    - Sandboxed Iframe (queries run in the Host):
+      - Semantic Host: examples/02-iframe-semantic-playground/host.html
+      - DuckDB-WASM in the Host: examples/03-iframe-duckdb-host-worker/host.html
+  - Components: bi_components.md
+  - Guides:
+    - Embed in your app: integrations.md
+    - Customization: customization.md
+    - Architecture and security: architecture.md
+theme:
+  name: material
+  logo: assets/bi_components_logo_dark.svg
+  favicon: assets/bi_components_logo.svg
+  palette:
+    primary: cyan
+  features:
+    - tabs
+    - content.tabs.link
+    - content.code.copy
+    - toc.integrate
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.tracking
+    - navigation.indexes
+    - navigation.prune
+markdown_extensions:
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      toc_depth: 2
+      permalink: "¶"
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true
+plugins:
+  - search
+# The playground is a Python application, deployed on its own (see .github/workflows)
+exclude_docs: |
+  /examples/playground/

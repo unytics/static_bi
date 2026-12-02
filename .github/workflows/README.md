@@ -1,13 +1,19 @@
 # Workflows
 
-## `deploy-streamlit.yml`: Streamlit example on Cloud Run
+## `publish-docs.yml`: documentation site
 
-Builds the image of [`docs/examples/streamlit`](../../docs/examples/streamlit) (BI Components bundled at build time, tests run during the build) and deploys it to Cloud Run, on every push to `main` that touches `src/` or the example. It can also be started by hand from the Actions tab, on `main`.
+Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/` or `src/`. No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to two routes of `unytics.io`:
+`docs/src` is a link to [`src/`](../../src), so the scripts are published with the site at `/bi-components/src/`.
 
-- `/bi-components/docs/examples/streamlit*` is forwarded to the Cloud Run service (WebSockets included);
-- `/static_bi*` redirects permanently to `/bi-components*`, the new name of the project.
+## `deploy-playground.yml`: playground on Cloud Run
+
+Builds the image of [`docs/examples/playground`](../../docs/examples/playground) (a Streamlit app; BI Components bundled at build time, tests run during the build) and deploys it to Cloud Run, on every push to `main` that touches `src/` or the playground. It can also be started by hand from the Actions tab, on `main`.
+
+It then deploys a Cloudflare Worker, [`cloudflare/`](cloudflare), bound to routes of `unytics.io`:
+
+- `/bi-components/examples/playground*` is forwarded to the Cloud Run service (WebSockets included);
+- addresses that moved redirect permanently to the current one: `/static_bi*` (former name of the project), `/bi-components/docs*` (the site used to live under `/docs/`) and `/bi-components/examples/streamlit*`.
 
 GitHub authenticates to Google Cloud with **Workload Identity Federation**: no key is stored in GitHub, and only workflows of this repository running on `main` can deploy.
 
@@ -40,7 +46,7 @@ GitHub authenticates to Google Cloud with **Workload Identity Federation**: no k
 
   echo "== Service accounts"
   gcloud iam service-accounts describe "$RUNTIME" >/dev/null 2>&1 \
-    || gcloud iam service-accounts create bi-components-runtime --display-name="BI Components Streamlit runtime (no role)"
+    || gcloud iam service-accounts create bi-components-runtime --display-name="BI Components playground runtime (no role)"
   gcloud iam service-accounts describe "$DEPLOYER" >/dev/null 2>&1 \
     || gcloud iam service-accounts create bi-components-deployer --display-name="BI Components GitHub deployer"
 
@@ -90,9 +96,9 @@ What it creates:
 
 The workflow reads six secrets in all; they appear as `***` in the run logs.
 
-**4. Deploy.** Push to `main`, or start the workflow by hand. The Cloud Run service is `bi-components-streamlit`; the Worker is `bi-components-router`.
+**4. Deploy.** Push to `main`, or start the workflow by hand. The Cloud Run service is `bi-components-streamlit` (its first name, kept so that a rename does not leave a second service behind); the Worker is `bi-components-router`.
 
-The `/static_bi` redirect goes live with the first deployment: deploy only once the repository is renamed and the site is published under `/bi-components`.
+**5. Contact button (optional).** The "New chat" dialog of the playground has a contact button. It leads to `CONTACT_URL` (label: `CONTACT_LABEL`), two values set at the top of the workflow and passed to the Cloud Run service; when `CONTACT_URL` is empty, the button leads to the issues of the repository.
 
 ### If your organisation restricts public services
 

@@ -1,26 +1,26 @@
-# Deploys the Streamlit example (docs/examples/streamlit) to Cloud Run.
+# Deploys the playground (docs/examples/playground, a Streamlit app) to Cloud Run.
 #
 # Then deploys the Cloudflare Worker that routes unytics.io to it.
 #
 # One-time setup (Google Cloud resources, then six repository secrets): see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
-name: Deploy Streamlit example
+name: Deploy playground
 
 on:
   push:
     branches: [main]
     paths:
       - 'src/**'
-      - 'docs/examples/streamlit/**'
+      - 'docs/examples/playground/**'
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
-      - 'tests/streamlit_worker.test.mjs'
-      - '.github/workflows/deploy-streamlit.yml'
+      - 'tests/router_worker.test.mjs'
+      - '.github/workflows/deploy-playground.yml'
       - '.github/workflows/cloudflare/**'
   workflow_dispatch:
 
 concurrency:
-  group: deploy-streamlit
+  group: deploy-playground
   cancel-in-progress: false
 
 jobs:
@@ -31,13 +31,16 @@ jobs:
       id-token: write   # Workload Identity Federation
     env:
       SERVICE: bi-components-streamlit
+      # Where the "set this up at my company" button of the playground leads
+      CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
+      CONTACT_LABEL: Contact me on LinkedIn
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Test the Cloudflare Worker
-        run: node --test tests/streamlit_worker.test.mjs
+        run: node --test tests/router_worker.test.mjs
 
       - uses: google-github-actions/auth@v2
         with:
@@ -50,7 +53,7 @@ jobs:
         run: |
           IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -f docs/examples/streamlit/Dockerfile -t "$IMAGE" .
+          docker build -f docs/examples/playground/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Deploy to Cloud Run
@@ -65,10 +68,11 @@ jobs:
             --min-instances 0 --max-instances 1 \
             --timeout 3600 \
             --session-affinity \
+            --update-env-vars "CONTACT_URL=$CONTACT_URL,CONTACT_LABEL=$CONTACT_LABEL" \
             --quiet
 
-      # Cloudflare Worker on unytics.io: /bi-components/docs/examples/streamlit -> the service above,
-      # and /static_bi/* -> /bi-components/* (the project was renamed). See .github/workflows/cloudflare.
+      # Cloudflare Worker on unytics.io: /bi-components/examples/playground -> the service above,
+      # plus the redirects from old addresses. See .github/workflows/cloudflare.
       # The service URL contains secret values (region, project number): it is read and used in the same
       # step, because GitHub blanks secret values wherever they would be passed on as outputs.
       - name: Deploy the Cloudflare Worker

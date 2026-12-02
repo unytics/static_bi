@@ -2,5 +2,5 @@
 site/
 node_modules/
 tests/e2e/.vendor/
-docs/examples/streamlit/.vendor_cache/
+docs/examples/playground/.vendor_cache/
 __pycache__/
