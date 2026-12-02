@@ -13,12 +13,15 @@ the visitor's browser), then answered by DuckDB with the rights of the viewer.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
@@ -30,20 +33,33 @@ from core import playground  # noqa: E402
 # Path the app is published under ("" at the root), e.g. bi-components/examples/playground
 BASE = "/" + os.environ.get("BASE_URL_PATH", "").strip("/") if os.environ.get("BASE_URL_PATH", "").strip("/") else ""
 
-PAGE = f"""<!doctype html>
+# The interface files never change while the server runs. The page names them with a fingerprint of
+# their content, so a browser keeps them for good and a new version gets a new address.
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def fingerprint(content: str) -> str:
+    return hashlib.sha256(content.encode()).hexdigest()[:16]
+
+
+@lru_cache(maxsize=1)
+def page_html() -> str:
+    script = fingerprint(playground.interface_js())
+    style = fingerprint(playground.interface_css())
+    return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BI Components playground</title>
   <link rel="icon" href="{playground.logo()}">
-  <link rel="stylesheet" href="playground.css">
+  <link rel="stylesheet" href="playground.css?v={style}">
   <style>html, body {{ margin: 0; background: #faf9f5; }}</style>
 </head>
 <body>
   <div class="pg"></div>
   <script type="module">
-    import {{ startHttp }} from "./playground.js";
+    import {{ startHttp }} from "./playground.js?v={script}";
     startHttp(document.querySelector(".pg"), {{ api: "api" }});
   </script>
 </body>
@@ -63,22 +79,39 @@ router = APIRouter(prefix=BASE)
 
 @router.get("/", response_class=HTMLResponse)
 def page() -> HTMLResponse:
-    return HTMLResponse(PAGE, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+    return HTMLResponse(page_html(), headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
+
+def cached_file(content: str, media_type: str, version: str | None) -> Response:
+    """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
+    current = fingerprint(content)
+    return Response(content, media_type=media_type, headers={"Cache-Control": IMMUTABLE if version == current else "no-cache", "ETag": f'"{current}"'})
 
 
 @router.get("/playground.js")
-def interface_js() -> Response:
-    return Response(playground.interface_js(), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+def interface_js(v: str | None = None) -> Response:
+    return cached_file(playground.interface_js(), "text/javascript", v)
 
 
 @router.get("/playground.css")
-def interface_css() -> Response:
-    return Response(playground.interface_css(), media_type="text/css", headers={"Cache-Control": "no-cache"})
+def interface_css(v: str | None = None) -> Response:
+    return cached_file(playground.interface_css(), "text/css", v)
+
+
+@lru_cache(maxsize=1)
+def config_body() -> tuple[str, str]:
+    body = json.dumps(playground.static_data(server="FastAPI"))
+    return body, f'"{fingerprint(body)}"'
 
 
 @router.get("/api/config")
-def config() -> dict:
-    return playground.static_data(server="FastAPI")
+def config(request: Request) -> Response:
+    """What the interface shows. A returning visitor is told "unchanged" instead of receiving it again."""
+    body, etag = config_body()
+    headers = {"Cache-Control": "no-cache", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
 
 
 @router.post("/api/queries")
@@ -106,5 +139,6 @@ if BASE:
 @app.on_event("startup")
 def build_once() -> None:
     """The interface and the engine are built before the first visitor, not for them."""
-    playground.interface_js()
+    page_html()
+    config_body()
     playground.engine()

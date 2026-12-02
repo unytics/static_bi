@@ -369,8 +369,16 @@ class ServersTest(unittest.TestCase):
             base = main.BASE
             page = client.get(f"{base}/")
             self.assertEqual(page.status_code, 200)
-            self.assertIn('import { startHttp } from "./playground.js"', page.text)
-            self.assertEqual(client.get(f"{base}/playground.js").headers["content-type"].split(";")[0], "text/javascript")
+            version = re.search(r'import \{ startHttp \} from "\./playground\.js\?v=(\w{16})"', page.text)[1]
+            self.assertEqual(page.headers["cache-control"], "no-cache")  # the page itself is always checked
+            script = client.get(f"{base}/playground.js?v={version}")
+            self.assertEqual(script.headers["content-type"].split(";")[0], "text/javascript")
+            self.assertIn("immutable", script.headers["cache-control"])  # kept for good under its fingerprint
+            self.assertEqual(client.get(f"{base}/playground.js").headers["cache-control"], "no-cache")
+            self.assertEqual(client.get(f"{base}/playground.js?v=0000000000000000").headers["cache-control"], "no-cache")
+            etag = client.get(f"{base}/api/config").headers["etag"]
+            unchanged = client.get(f"{base}/api/config", headers={"If-None-Match": etag})
+            self.assertEqual((unchanged.status_code, unchanged.content), (304, b""))
             self.assertIn(".pg {", client.get(f"{base}/playground.css").text)
             self.assertEqual(client.get(f"{base}/api/config").json(), json.loads(json.dumps(playground.static_data(server="FastAPI"))))
             for profile in ("global_hq", "western_europe", "unprovisioned", "not_a_profile"):
