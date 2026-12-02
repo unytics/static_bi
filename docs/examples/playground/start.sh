@@ -11,6 +11,8 @@ case "${SERVER:-fastapi}" in
   *)
     echo "Unknown SERVER: ${SERVER}" >&2; exit 1 ;;
 esac
+# Production settings: no file watching, no developer menu, and no Python traceback shown to visitors
 exec streamlit run "$APP" --server.port="${PORT:-8080}" --server.address=0.0.0.0 --server.headless=true \
-  --server.fileWatcherType=none --browser.gatherUsageStats=false \
+  --server.fileWatcherType=none --server.runOnSave=false --browser.gatherUsageStats=false \
+  --client.showErrorDetails=none --client.toolbarMode=minimal \
   --server.baseUrlPath="${BASE_URL_PATH:-}" --server.corsAllowedOrigins="${ALLOWED_ORIGIN:-}"
