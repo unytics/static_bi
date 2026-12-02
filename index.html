@@ -732,9 +732,11 @@
 <div>
 <p><span class="hero__eyebrow">Open source · no build step</span></p>
 <h1 id="dashboards-your-llm-can-write-and-your-app-can-safely-run">Dashboards your LLM can write, and your app can <em>safely</em> run<a class="headerlink" href="#dashboards-your-llm-can-write-and-your-app-can-safely-run" title="Permanent link">¶</a></h1>
-<p><strong>BI Components</strong> are a dozen HTML tags: <code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;line-chart&gt;</code>, <code>&lt;data-table&gt;</code>, <code>&lt;ui-filter&gt;</code>, <code>&lt;date-range-filter&gt;</code>.
-A dashboard is a short piece of plain HTML: easy to write by hand, and just as easy to <strong>generate with a language model</strong>.</p>
-<p>Generated dashboards run <strong>in a sandbox</strong>, with the rights of the person looking at them.</p>
+<p><strong>BI Components</strong> are HTML tags for dashboards (<code>&lt;score-card&gt;</code>, <code>&lt;bar-chart&gt;</code>, <code>&lt;data-table&gt;</code>…). Use them to:</p>
+<ol>
+<li><strong>Let a language model build dashboards for your users, safely.</strong> It writes a few lines of HTML; your app runs them in a sandbox and checks every query against the viewer's access rights.</li>
+<li><strong>Turn a static HTML page into a dashboard</strong>, with no backend and no build step.</li>
+</ol>
 <div class="hero__actions">
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a>
 <a class="md-button" href="get_started/">Get started</a></p>
