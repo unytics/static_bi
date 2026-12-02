@@ -31,7 +31,7 @@ const BASE_CSS = `
   .bic-body { position: relative; min-height: 2.4em; }
   .bic-content { transition: opacity .15s; }
   :host([data-state="loading"]) .bic-content { opacity: .45; }
-  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content { visibility: hidden; }
+  :host([data-state="empty"]) .bic-content, :host([data-state="error"]) .bic-content, :host([data-blank="true"]) .bic-content { visibility: hidden; }
   .bic-overlay {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: .85em; pointer-events: none; overflow: hidden;
@@ -194,7 +194,13 @@ class ChartElement extends HTMLElement {
   set_state(state, message = '') {
     this.state = state;
     this.dataset.state = state;
-    const first_load = state === 'loading' && !this.last_result;
+    // What was drawn before an error or an empty answer is out of date (it may even have been
+    // computed for another viewer): while the next answer loads, a skeleton is shown, never that drawing.
+    if (state !== 'loading') {
+      this.shows_content = state === 'ready';
+    }
+    const first_load = state === 'loading' && !this.shows_content;
+    this.dataset.blank = String(first_load);
     this.overlayElement.hidden = !(first_load || state === 'empty' || state === 'error');
     this.overlayElement.innerHTML = (
       first_load ? '<div class="bic-skeleton"></div>' :
