@@ -14,6 +14,7 @@ on:
       - 'src/**'
       - 'scripts/build.mjs'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/publish-docs.yml'
   workflow_dispatch:
 

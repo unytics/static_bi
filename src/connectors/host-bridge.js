@@ -235,6 +235,13 @@ export function sanitizeSpec(raw, config = {}) {
 }
 
 
+// Removed in 1.2.0: a Host that kept it would believe its rules apply, while they would be ignored.
+function refuseEnforce(options, where) {
+  if (options && 'enforce' in options) {
+    fail(`${where} has no "enforce" option: apply your rules in resolveQuery, which gets every validated query`);
+  }
+}
+
 export class HostBridge {
 
   // options:
@@ -246,6 +253,7 @@ export class HostBridge {
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - every `sanitizeSpec` config key (dictionary, allowTableMode, tables, namedQueries, ...)
   constructor(options) {
+    refuseEnforce(options, 'HostBridge');
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -558,10 +566,7 @@ export function embedDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {
     fail('embedDashboard needs the element the dashboard goes in');
   }
-  if ('enforce' in options) {
-    // Removed in 1.2.0: a Host that kept it would believe its rules apply. They go in resolveQuery.
-    fail('embedDashboard has no "enforce" option: apply your rules in resolveQuery, which gets every validated query');
-  }
+  refuseEnforce(options, 'embedDashboard');
   for (const name of Object.keys(options)) {
     if (!DOCUMENT_OPTIONS.includes(name) && !BRIDGE_OPTIONS.includes(name)) {
       fail(`embedDashboard has no "${name}" option. It takes ${[...DOCUMENT_OPTIONS, ...BRIDGE_OPTIONS].join(', ')}`);
@@ -571,7 +576,9 @@ export function embedDashboard(container, options = {}) {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
   const { html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
-  frameResources(resources, base);  // refused now, not when the first dashboard is shown
+  // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
+  // (a route of a single-page app) still gives every dashboard the same files.
+  const files = frameResources(resources, base).head.map((resource) => resource.href || resource.src);
 
   const iframe = container.ownerDocument.createElement('iframe');
   iframe.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
@@ -609,7 +616,8 @@ export function embedDashboard(container, options = {}) {
     load(nextHtml, nextState = {}) {
       Object.assign(bridge.state, JSON.parse(selection), nextState);
       bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
-      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), resources, css, lang, base, theme: bridge.state.theme?.mode });
+      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), resources: files, css, lang, theme: bridge.state.theme?.mode });
+      bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {
       bridge.destroy();

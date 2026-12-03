@@ -5,8 +5,8 @@
 //
 // Only `mode: "table"` QuerySpecs are supported (components with a `table` attribute).
 
-// Loaded when the connector starts: a page that never shows a <source-table> downloads none of it, and the
-// built file (dist/bi-components.js) does not carry it.
+// Loaded when the connector starts (this module, or defineComponents() of the built file): the built file
+// (dist/bi-components.js) does not carry it, and a Host page using embedDashboard never downloads it.
 const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';

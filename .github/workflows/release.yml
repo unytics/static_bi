@@ -48,7 +48,12 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           test -n "$NODE_AUTH_TOKEN" || { echo "The secret NPM_TOKEN is missing"; exit 1; }
-          npm publish --access public
+          # Already there (a rerun after the next step failed): go on to the tag and the release
+          if [ "$(npm view "bi-components@$(node -p 'require("./package.json").version')" version 2>/dev/null)" != "" ]; then
+            echo "Already published on npm: skipped"
+          else
+            npm publish --access public
+          fi
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}

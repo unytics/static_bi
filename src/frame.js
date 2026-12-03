@@ -4,7 +4,7 @@
 // - 'frame': in the sandboxed frame of embedDashboard, which copies the text of the function there. The
 //   data comes from the Host, through postMessage (iframe-bridge.js); the frame has no network access.
 // - 'page': in a page of your own, by defineComponents(). The data is read in the browser by DuckDB-WASM,
-//   downloaded from jsDelivr when the first <source-table> asks for it.
+//   downloaded from jsDelivr when defineComponents() is called.
 //
 // The connector of the other mode is never run. Every component, ECharts and ssf are shared.
 const mode = typeof __BIC_MODE__ === 'string' ? __BIC_MODE__ : 'frame';  // eslint-disable-line no-undef

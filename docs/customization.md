@@ -101,7 +101,7 @@ The script goes after the BI Components scripts. With the single file, `window.e
 
 ## Serving the libraries yourself
 
-The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when the first `<source-table>` asks for it. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
+The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when `defineComponents()` is called. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">

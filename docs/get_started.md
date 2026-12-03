@@ -39,7 +39,7 @@ What each part does:
 
 - `<source-table>` loads a Parquet, CSV or JSON file into an in-browser database and names it.
 - Each component describes what it shows: a `measure` (any SQL aggregate), split `by` a column.
-- The `<script>` loads BI Components, a single file, and `defineComponents()` makes the tags work: every component, and DuckDB-WASM to run the queries in the browser (downloaded when the first `<source-table>` asks for it).
+- The `<script>` loads BI Components, a single file, and `defineComponents()` makes the tags work: every component, and DuckDB-WASM to run the queries in the browser (downloaded from jsDelivr when the page starts).
 
 ## 2. Open it in a browser
 

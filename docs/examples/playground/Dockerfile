@@ -17,7 +17,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY scripts/ scripts/
 COPY src/ src/
-COPY --from=build /app/dist/ dist/
 RUN npm run build
 
 FROM python:3.13-slim
@@ -41,8 +40,9 @@ COPY docs/examples/playground/servers/fastapi/requirements.txt requirements-fast
 COPY docs/examples/playground/servers/streamlit/requirements.txt requirements-streamlit.txt
 RUN pip install --no-cache-dir -r requirements-fastapi.txt -r requirements-streamlit.txt httpx
 
-# Same layout as the repository: the code reads src/ and the example data relative to itself
+# Same layout as the repository: the code reads src/, dist/ and the example data relative to itself
 COPY src/ src/
+COPY --from=build /app/dist/ dist/
 COPY docs/examples/examples.css docs/examples/examples.css
 COPY docs/examples/data/orders.csv docs/examples/data/orders.csv
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg

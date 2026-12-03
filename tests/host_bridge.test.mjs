@@ -395,9 +395,11 @@ test('embedDashboard creates the sandboxed iframe and writes the dashboard in it
 test('load: another dashboard starts with no filter, keeps theme and variables, and never gets the answers of the previous one', async () => {
   const release = [];
   const { container, sent, receive } = fakePage();
+  const changes = [];
   const dashboard = embedDashboard(container, {
     html: 'first',
     state: { variables: { profile: 'hq' } },
+    onStateChange: (state) => changes.push(structuredClone(state.filters)),
     resolveQuery: () => new Promise((resolve) => release.push(() => resolve({ rows: [{ old: true }], meta: {} }))),
     dictionary: DICTIONARY,
   });
@@ -407,6 +409,7 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
   await new Promise((resolve) => setTimeout(resolve, 5));
   dashboard.load('second', { theme: { mode: 'dark' } });
+  assert.deepEqual(changes.slice(-2), [{ region: 'West' }, {}], 'the Host hears of the reset selection');
   assert.match(container.children[0].srcdoc, /second/);
   assert.match(container.children[0].srcdoc, /data-theme=&quot;dark&quot;/);
   assert.deepEqual(dashboard.state, { filters: {}, dateRange: null, options: {}, variables: { profile: 'hq' }, theme: { mode: 'dark' } });
@@ -424,6 +427,27 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   // setState goes to the running dashboard
   dashboard.setState({ theme: { mode: 'light' } });
   assert.deepEqual(sent.at(-1), { type: 'STATE_SYNC', payload: dashboard.state });
+});
+
+test('relative resources are resolved once: a later change of the page address changes nothing', () => {
+  const location = { href: 'https://host.test/app/' };
+  globalThis.location = location;
+  try {
+    const { container } = fakePage();
+    const dashboard = embedDashboard(container, { html: 'a', resources: ['theme.css'], resolveQuery: async () => ({ rows: [] }) });
+    location.href = 'https://host.test/app/reports/42/';  // a route of a single-page app
+    dashboard.load('b');
+    assert.match(container.children[0].srcdoc, /https:\/\/host\.test\/app\/theme\.css/);
+    assert.doesNotMatch(container.children[0].srcdoc, /reports/);
+  }
+  finally {
+    delete globalThis.location;
+  }
+});
+
+test('HostBridge refuses enforce too: rules given there would be ignored', () => {
+  assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, enforce: (spec) => spec, resolveQuery: async () => ({}) }),
+    /HostBridge has no "enforce" option: apply your rules in resolveQuery/);
 });
 
 test('destroy removes the iframe and stops listening', () => {
