@@ -83,7 +83,7 @@ The two playground servers are interchangeable: one interface, one core, and a t
 What they share:
 
 - **The dashboard never goes into the page itself.** The page mounts `<iframe sandbox="allow-scripts">`, driven by `HostBridge` and `buildSrcdoc`.
-- **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/` and inlines them. ECharts is embedded too (the Streamlit app) or loaded by the frame from its URL (the playground, which also gives its dashboards daisyUI and Tailwind): see [Libraries and CSS of the frame](frame_resources.md#preparing-the-bundle-on-a-server).
+- **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/`. Everything is embedded in the frame (the Streamlit app), or downloaded by the frame from its URL (the playground, which also gives its dashboards daisyUI and Tailwind): see [Libraries and CSS of the frame](frame_resources.md#preparing-the-bundle-on-a-server).
 - **Queries travel in batches.** The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.
 - **Checked again on the server**: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
 

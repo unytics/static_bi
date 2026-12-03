@@ -103,17 +103,20 @@ const bridge = new HostBridge({
 // The BI Components modules and the libraries they use (ECharts) are fetched by the Host and embedded:
 // the iframe itself has no network access. With host.html?libraries=url, the modules stay embedded
 // (`inline: true` on each of them) and the iframe downloads the libraries itself: its CSP then allows
-// these files and nothing else. `redirect` would make it take them from your own domain.
+// these files and nothing else. An address in `importMap` would make it take them from your own domain.
 const requested = new URLSearchParams(location.search).get('libraries');
 const inline = !['url', 'jsdelivr'].includes(requested);  // "jsdelivr" is the former name of "url"
-const bundle = bundleModules([
-  '../../src/connectors/iframe-bridge.js',
-  '../../src/components/echarts.js',
-  '../../src/components/score_cards.js',
-  '../../src/components/datatable.js',
-  '../../src/components/filters.js',
-  '../../src/components/bar_chart_grid.js',
-].map((module) => ({ module, inline: true })), { inline });
+const bundle = bundleModules({
+  inline,
+  modules: [
+    '../../src/connectors/iframe-bridge.js',
+    '../../src/components/echarts.js',
+    '../../src/components/score_cards.js',
+    '../../src/components/datatable.js',
+    '../../src/components/filters.js',
+    '../../src/components/bar_chart_grid.js',
+  ].map((url) => ({ url, inline: true })),
+});
 const css = fetch('../examples.css').then((response) => response.text());
 
 async function loadPreset() {

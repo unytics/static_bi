@@ -250,7 +250,7 @@ By default the frame downloads nothing: `bundleModules` embeds the BI Components
 | `true` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
 | `false` | their URLs: the modules you listed, and the libraries they import (jsDelivr, exact versions) | these files, and no other |
 
-The list given to `bundleModules` also takes `{ style: url }`, `{ script: url }` and `{ module: url, as: 'name' }`, and `inline` can be set on one file. `redirect` replaces the address of a library by one of your own domain.
+`bundleModules` takes `modules`, `styles` and `scripts`, and `inline` can be set on one file. Its `importMap` gives custom scripts a module to import by name, or replaces the address of a library by one of your own domain.
 
 The options, how the import map and the policy work together, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
 

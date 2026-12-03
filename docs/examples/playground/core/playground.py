@@ -22,10 +22,8 @@ MAX_QUERIES_PER_BATCH = 100
 # What every dashboard gets besides the components: daisyUI (the look) and the Tailwind runtime (layout
 # classes), so that a model writes class names and no CSS. Versions are exact: the frame may load these
 # files and no other. See docs/frame_resources.md.
-DASHBOARD_RESOURCES = [
-    {"style": "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"},
-    {"script": "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"},
-]
+DASHBOARD_STYLES = ["https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"]
+DASHBOARD_SCRIPTS = ["https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"]
 
 # Who is looking, and what they may see. In a real application this comes from the signed-in user;
 # here the visitor picks a profile in the account menu, and the rules are applied on the server.
@@ -51,10 +49,10 @@ def interface_js() -> str:
     start the server with `BI_COMPONENTS_URL=inline`: the local modules are then embedded in the frame.
     `BI_COMPONENTS_URL` can also be the address of another published `src/`, ending with "/"."""
     published = os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
+    extras = {"styles": DASHBOARD_STYLES, "scripts": DASHBOARD_SCRIPTS, "inline": False}
     if published == "inline":
-        components = [{"module": module, "inline": True} for module in DASHBOARD_MODULES]
-        return build_host_component_js(files=[*components, *DASHBOARD_RESOURCES], inline=False)
-    return build_host_component_js(files=[*DASHBOARD_MODULES, *DASHBOARD_RESOURCES], inline=False, src_url=published)
+        return build_host_component_js(modules=[{"url": module, "inline": True} for module in DASHBOARD_MODULES], **extras)
+    return build_host_component_js(modules=DASHBOARD_MODULES, src_url=published, **extras)
 
 
 def interface_css() -> str:

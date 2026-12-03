@@ -34,12 +34,13 @@
     const components = ['../../../src/connectors/iframe-bridge.js', '../../../src/components/score_cards.js'];
     iframe.srcdoc = buildSrcdoc({
       body: document.getElementById('dashboard-template').innerHTML,
-      ...await bundleModules([
-        ...components.map((module) => ({ module, inline: asked.get('components') !== 'url' })),
-        { style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' },
-        { script: 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js' },
-        { module: 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm', as: 'ssf' },
-      ], { inline: asked.get('libraries') !== 'url' }),
+      ...await bundleModules({
+        modules: components.map((url) => ({ url, inline: asked.get('components') !== 'url' })),
+        styles: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],
+        scripts: ['https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'],
+        importMap: { ssf: 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm' },
+        inline: asked.get('libraries') !== 'url',
+      }),
     });
   </script>
 </body>

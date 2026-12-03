@@ -401,68 +401,107 @@ function fileSource(url) {
 }
 
 // A sandboxed iframe (opaque origin + connect-src 'none') can load nothing by itself. This prepares, on the
-// Host side, everything it is given. `files` is the list of what every dashboard gets:
+// Host side, everything it is given:
 //
-//     'https://.../components/echarts.js'   a module imported in every dashboard (a BI Components module);
-//                                           `{ module: url }` is the same thing
-//     { module: url, as: 'd3' }             a module a custom script can import by that name; loaded only if imported
-//     { style: url }                        a stylesheet (a CSS framework, your design system)
-//     { script: url }                       a classic script, run before the modules
+//     bundleModules({
+//       modules: [url, ...],                 imported in every dashboard: the BI Components modules
+//       styles: [url, ...],                  stylesheets (a CSS framework, your design system)
+//       scripts: [url, ...],                 classic scripts, run before the modules
+//       importMap: { key: url, ... },        see below
+//       inline: true,                        how all of this reaches the iframe
+//     })
 //
-// - `inline` (true by default) says how they reach the iframe:
-//     true     copied in the srcdoc: the iframe has no network access at all
-//     false    downloaded by the iframe from their address; its CSP names each file, and nothing else.
+// - `inline` (true by default):
+//     true     everything is copied in the srcdoc: the iframe has no network access at all
+//     false    the iframe downloads everything; its CSP names each file, and nothing else.
 //              The addresses must be public and send CORS headers.
-//   `inline: true | false` on one file of the list decides for that file. The modules a file imports with a
-//   relative address follow it; the libraries the modules import by a full URL (ECharts on jsDelivr) follow
-//   the option. A file reached both ways is embedded once, and used by everyone.
-// - `redirect` replaces the address of what the modules import, with the rules of an import map: an exact
-//   address, or a prefix ending with "/".
-//     { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/' }     your own copies of the libraries
-//   The Host reads the copies, and the iframe loads them (when not embedded) instead of the original.
+//   A file written `{ url, inline: true | false }` instead of its address decides for itself, and
+//   `{ url, integrity: 'sha384-...' }` makes the browser check a file the iframe downloads.
+//   The modules a module imports with a relative address follow it; the libraries the modules import by a
+//   full URL (ECharts on jsDelivr) follow `inline`. A module reached both ways is embedded once, for everyone.
+// - `importMap` says what the iframe gets when code imports a key, with the rules of a browser import map:
+//     { d3: url }                                                  a name: scripts of a dashboard can write
+//                                                                  `import ... from 'd3'`. Always available,
+//                                                                  loaded only when imported.
+//     { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/' }     an address, or a prefix ending with "/":
+//                                                                  your own copy of what the modules import.
+//                                                                  Only applies to what they really import.
 // - `source: (url) => url` tells where the Host itself fetches what it embeds or inspects, instead of the address.
-// - `integrity: 'sha384-...'` on a file the iframe downloads makes the browser check its content.
+// - `base`: what relative addresses are resolved against (the address of the page by default).
+//
+// `bundleModules([url, ...])` is the short form of `bundleModules({ modules: [url, ...] })`.
 //
 // Returns `{ modules, importMap, head, csp }`, to spread into `buildSrcdoc`: `modules` are imported in the
-// iframe, the import map holds the embedded modules, the redirections and the names; `head` are the tags
-// of the stylesheets and scripts; the CSP lists what the iframe may download. The result is plain JSON:
-// it can be computed once (on a server, at build time) and reused.
+// iframe; the import map holds yours, completed with the embedded modules; `head` are the tags of the
+// stylesheets and scripts; the CSP lists what the iframe may download. The result is plain JSON: it can be
+// computed once (on a server, at build time) and reused.
+const BUNDLE_OPTIONS = ['modules', 'styles', 'scripts', 'importMap', 'inline', 'source', 'base'];
 const FORMER_OPTIONS = {
-  libraries: "use `inline: false` to let the iframe load the files, and `redirect` for your own copies of the libraries",
-  components: 'use `inline: false`, or `{ module: url, inline: false }` for one module',
-  resources: 'put them in the list, with the modules',
+  libraries: "use `inline: false` to let the iframe download the files, and an address in `importMap` for your own copies of the libraries",
+  components: 'use `inline: false`, or `{ url, inline: false }` for one module',
+  resources: 'use `styles`, `scripts`, and a name in `importMap` for a module scripts import',
 };
+const MODULE_NAME = /^[\w@][\w@./-]*$/;
 
-function redirectRules(redirect) {
-  if (!redirect || typeof redirect !== 'object' || Array.isArray(redirect)) {
-    fail(`redirect must be an object { address: yourAddress }, got ${JSON.stringify(redirect)}`);
-  }
-  const rules = Object.entries(redirect).map(([from, to]) => {
-    const absolute = [from, to].every((url) => typeof url === 'string' && /^https?:\/\/[^/]/.test(url));
-    if (!absolute || from.endsWith('/') !== to.endsWith('/')) {
-      fail(`redirect: "${from}" and its replacement must be two http(s) addresses of a file, or two prefixes ending with "/"`);
+// The addresses of an import map given by the Host, as rules: the most specific first, as a browser does
+function addressRules(entries) {
+  const rules = entries.map(([from, to]) => {
+    if (typeof to !== 'string' || !/^https?:\/\/[^/]/.test(to) || from.endsWith('/') !== to.endsWith('/')) {
+      fail(`importMap: "${from}" must be replaced by an http(s) address of a file, or a prefix ending with "/" by another prefix`);
     }
     return [new URL(from).href, new URL(to).href];
   });
-  return rules.sort((a, b) => b[0].length - a[0].length);  // the most specific rule wins, as in an import map
+  return rules.sort((a, b) => b[0].length - a[0].length);
 }
 
-export async function bundleModules(files, options = {}) {
-  const { base = globalThis.location?.href, inline: embedByDefault = true, redirect = {}, source } = options;
-  for (const [name, advice] of Object.entries(FORMER_OPTIONS)) {
-    if (name in options) {
-      fail(`bundleModules no longer has a "${name}" option: ${advice}`);
+export async function bundleModules(given = {}, more = {}) {
+  const options = Array.isArray(given) ? { ...more, modules: given } : given;
+  if (!options || typeof options !== 'object') {
+    fail('bundleModules expects { modules, styles, scripts, importMap, inline }');
+  }
+  for (const name of Object.keys(options)) {
+    if (name in FORMER_OPTIONS) {
+      fail(`bundleModules no longer has a "${name}" option: ${FORMER_OPTIONS[name]}`);
+    }
+    if (!BUNDLE_OPTIONS.includes(name)) {
+      fail(`bundleModules has no "${name}" option. It takes ${BUNDLE_OPTIONS.join(', ')}`);
     }
   }
-  if (!Array.isArray(files)) {
-    fail('bundleModules expects the list of files given to every dashboard');
-  }
+  const { base = globalThis.location?.href, inline: embedByDefault = true, importMap: given_map = {}, source } = options;
   if (typeof embedByDefault !== 'boolean') {
     fail(`inline must be true or false, got ${JSON.stringify(embedByDefault)}`);
   }
-  const rules = redirectRules(redirect);
+  if (!given_map || typeof given_map !== 'object' || Array.isArray(given_map)) {
+    fail(`importMap must be an object { key: address }, got ${JSON.stringify(given_map)}`);
+  }
+  // One file of a list: its address, or { url, inline, integrity }
+  const fileOf = (entry, where) => {
+    const file = typeof entry === 'string' ? { url: entry } : entry;
+    const known = file && typeof file === 'object' && Object.keys(file).every((key) => ['url', 'inline', 'integrity'].includes(key));
+    if (!known || typeof file.url !== 'string' || !['undefined', 'boolean'].includes(typeof file.inline)) {
+      fail(`${where}: a file is its address, or { url, inline: true | false, integrity }, got ${JSON.stringify(entry)}`);
+    }
+    const embed = file.inline ?? embedByDefault;
+    return { url: new URL(file.url, base).href, embed, integrity: !embed && file.integrity ? { integrity: String(file.integrity) } : {} };
+  };
+  const list = (name) => {
+    const entries = options[name] ?? [];
+    if (!Array.isArray(entries)) {
+      fail(`${name} must be a list of files, got ${JSON.stringify(entries)}`);
+    }
+    return entries.map((entry) => fileOf(entry, name));
+  };
+  // The import map of the Host: names for the scripts of a dashboard, addresses for what the modules import
+  const isAddress = ([key]) => /^https?:\/\//.test(key);
+  const rules = addressRules(Object.entries(given_map).filter(isAddress));
+  const names = Object.entries(given_map).filter((entry) => !isAddress(entry)).map(([name, target]) => {
+    if (!MODULE_NAME.test(name)) {
+      fail(`importMap: "${name}" is neither an http(s) address nor a name such as 'd3'`);
+    }
+    return [name, fileOf(target, `importMap.${name}`)];
+  });
   const unused = new Set(rules.map(([from]) => from).filter((from) => !from.endsWith('/')));
-  // Where a module really is: its address, or the one `redirect` gives instead
+  // Where a module really is: its address, or the one the import map gives instead
   const located = (url) => {
     for (const [from, to] of rules) {
       if (from.endsWith('/') ? url.startsWith(from) : url === from) {
@@ -538,47 +577,29 @@ export async function bundleModules(files, options = {}) {
     }
   };
 
-  const modules = [];
-  const named = [];
-  const checked = [];
+  const modules = list('modules');
+  for (const { url, embed } of modules) {
+    await give(url, embed, false);
+  }
+  for (const [, { url, embed }] of names) {
+    await give(url, embed, true);
+  }
   const head = [];
   const allowed = { scripts: new Set(), styles: new Set() };  // what the iframe may download
-  for (const given of files) {
-    const file = typeof given === 'string' ? { module: given } : given;
-    const kinds = ['style', 'script', 'module'].filter((kind) => typeof file?.[kind] === 'string');
-    if (kinds.length !== 1) {
-      fail(`A file is a module address, { module: url }, { module: url, as: name }, { style: url } or { script: url }, got ${JSON.stringify(given)}`);
+  for (const { url, embed, integrity } of list('styles')) {
+    head.push(embed ? { type: 'style', text: await fetchFile(url) } : { type: 'style', href: url, ...integrity });
+    if (!embed) {
+      allowed.styles.add(fileSource(url));
     }
-    if (file.inline !== undefined && typeof file.inline !== 'boolean') {
-      fail(`inline must be true or false, got ${JSON.stringify(given)}`);
-    }
-    const [kind] = kinds;
-    const url = new URL(file[kind], base).href;
-    const embed = file.inline ?? embedByDefault;
-    const integrity = !embed && file.integrity ? { integrity: String(file.integrity) } : {};
-    if (kind === 'module') {
-      if (file.as !== undefined && (typeof file.as !== 'string' || !/^[\w@][\w@./-]*$/.test(file.as))) {
-        fail(`The name scripts import a module by is a word such as 'd3', got ${JSON.stringify(given)}`);
-      }
-      await give(url, embed, file.as !== undefined);
-      (file.as === undefined ? modules : named).push(file.as === undefined ? url : [file.as, url]);
-      checked.push([url, integrity.integrity]);
-    }
-    else if (kind === 'style') {
-      head.push(embed ? { type: 'style', text: await fetchFile(url) } : { type: 'style', href: url, ...integrity });
-      if (!embed) {
-        allowed.styles.add(fileSource(url));
-      }
-    }
-    else {
-      head.push({ type: 'script', src: embed ? toDataUrl(await fetchFile(url)) : url, ...integrity });
-      if (!embed) {
-        allowed.scripts.add(fileSource(url));
-      }
+  }
+  for (const { url, embed, integrity } of list('scripts')) {
+    head.push({ type: 'script', src: embed ? toDataUrl(await fetchFile(url)) : url, ...integrity });
+    if (!embed) {
+      allowed.scripts.add(fileSource(url));
     }
   }
 
-  // What the iframe downloads: named in the CSP, and redirected by the import map when it is somewhere else.
+  // What the iframe downloads: named in the CSP, and sent by the import map to where it really is.
   // A module that was also embedded is not downloaded: its entry of the import map serves everyone.
   for (const [url, location] of loaded) {
     if (!embedded.has(url)) {
@@ -589,20 +610,20 @@ export async function bundleModules(files, options = {}) {
     }
   }
   const integrity = {};
-  for (const [url, hash] of checked) {
-    if (hash && !embedded.has(url)) {
-      integrity[imports[url] || url] = hash;
+  for (const file of [...modules, ...names.map(([, file]) => file)]) {
+    if (file.integrity.integrity && !embedded.has(file.url)) {
+      integrity[imports[file.url] || file.url] = file.integrity.integrity;
     }
   }
-  for (const [name, url] of named) {
+  for (const [name, { url }] of names) {
     imports[name] = imports[url] || url;  // an import map is not applied twice: the name gives the final address
   }
   if (unused.size) {
-    fail(`redirect: no module imports ${[...unused].join(', ')}. Check the address, and the version it holds`);
+    fail(`importMap: no module imports ${[...unused].join(', ')}. Check the address, and the version it holds`);
   }
 
   return {
-    modules,
+    modules: modules.map(({ url }) => url),
     importMap: { imports, ...(Object.keys(integrity).length ? { integrity } : {}) },
     head,
     csp: buildCsp({ scripts: [...allowed.scripts], styles: [...allowed.styles] }),

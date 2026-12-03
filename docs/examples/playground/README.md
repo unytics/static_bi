@@ -74,7 +74,7 @@ In both cases the 10 ms window opens with the first query and is never restarted
 
 ## What the frame loads
 
-A dashboard is HTML with class names and no CSS. The frame gets what gives them a meaning from the Host (`DASHBOARD_RESOURCES` in `core/playground.py`):
+A dashboard is HTML with class names and no CSS. The frame gets what gives them a meaning from the Host (`DASHBOARD_STYLES` and `DASHBOARD_SCRIPTS` in `core/playground.py`):
 
 | File | Role | How it reaches the frame |
 |---|---|---|
@@ -88,7 +88,7 @@ The `srcdoc` of the frame holds no code besides the dashboard. Its policy names 
 
 Because the components come from the published site, a change you make to `src/` here is not seen by the frame. Start the server with `BI_COMPONENTS_URL=inline` to embed your local `src/` instead (or give the address of another published `src/`, ending with `/`).
 
-To embed everything and leave the frame without any network access, call `build_host_component_js(files=...)` without `inline=False`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
+To embed everything and leave the frame without any network access, call `build_host_component_js(...)` without `inline=False`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
 
 ## Security
 

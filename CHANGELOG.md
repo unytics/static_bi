@@ -4,13 +4,13 @@ Versions follow [semantic versioning](https://semver.org/): a change that can br
 
 ## 2.0.0
 
-What a sandboxed frame is given is now one list of files, each one embedded or downloaded by the frame. The options of `bundleModules` changed, which is why the first number changes; dashboards and pages of your own are not affected.
+What a sandboxed frame is given is now chosen file by file, each one embedded or downloaded by the frame. One option of `bundleModules` was removed, which is why the first number changes; `bundleModules([urls])`, dashboards and pages of your own are not affected.
 
 ### Added
 
-- `bundleModules(files, { inline })`: one list for everything a dashboard gets. A module address (a BI Components module), `{ style: url }` (a CSS framework, your design system), `{ script: url }`, or `{ module: url, as: 'd3' }` (importable by that name in custom scripts).
-- `inline: false`: the frame downloads the files instead of carrying them in its `srcdoc`. Its policy names each file, including the libraries the components import (ECharts): nothing else can be requested. `inline: true | false` on one file of the list decides for that file, and `integrity` makes the browser check a downloaded file.
-- `redirect: { address: yourAddress }`: your own copies of the libraries the components import, with the rules of an import map (an exact address, or a prefix ending with `/`).
+- `bundleModules({ modules, styles, scripts, importMap, inline })`: everything a dashboard gets, in one call. `styles` and `scripts` give every dashboard a CSS framework or your design system.
+- `inline: false`: the frame downloads the files instead of carrying them in its `srcdoc`. Its policy names each file, including the libraries the components import (ECharts): nothing else can be requested. A file written `{ url, inline, integrity }` decides for itself, and `integrity` makes the browser check a downloaded file.
+- `importMap`: with a name (`{ d3: url }`), a module custom scripts import by that name; with an address or a prefix (`{ 'https://cdn.jsdelivr.net/': 'https://your-cdn/' }`), your own copies of the libraries the components import.
 - `buildCsp({ scripts, styles })`, and `buildSrcdoc({ allow })` for a bundle prepared on a server.
 - A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
 - The playground gives its dashboards daisyUI and Tailwind, and embeds no code in the frame: components, libraries and CSS are downloaded from their addresses. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
@@ -19,8 +19,8 @@ What a sandboxed frame is given is now one list of files, each one embedded or d
 
 - The `libraries` option of `bundleModules`. `bundleModules` refuses it and says what replaces it:
     - `libraries: 'inline'` was the default, and still is: remove it.
-    - `libraries: { origin }` allowed the frame to request everything a domain serves. Use `inline: false` and `redirect: { 'https://cdn.jsdelivr.net/': 'https://your-cdn/' }`: same files, named one by one.
-    - `libraries: 'jsdelivr'` allowed the frame to request any file of `cdn.jsdelivr.net`. Anyone can publish there, so a hostile dashboard could use it to send data out. Use `inline: false`, with `inline: true` on the BI Components modules to keep them embedded. A dashboard that loaded other jsDelivr files by itself must now get them through the list.
+    - `libraries: { origin }` allowed the frame to request everything a domain serves. Use `inline: false` and `importMap: { 'https://cdn.jsdelivr.net/': 'https://your-cdn/' }`: same files, named one by one.
+    - `libraries: 'jsdelivr'` allowed the frame to request any file of `cdn.jsdelivr.net`. Anyone can publish there, so a hostile dashboard could use it to send data out. Use `inline: false`, with `{ url, inline: true }` on the BI Components modules to keep them embedded. A dashboard that loaded other jsDelivr files by itself must now get them through `styles`, `scripts` or `importMap`.
 
 ### Changed
 

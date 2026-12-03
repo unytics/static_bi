@@ -6,7 +6,7 @@ A dashboard written by a model or by another user runs in a [sandboxed frame](in
 - the libraries they use (ECharts);
 - whatever you add for every dashboard: a CSS framework, your design system, a library for custom charts.
 
-This page is the reference for that: the ways of giving a file to the frame, the files and options of `bundleModules` and `buildSrcdoc`, how it works, and what each choice lets out of the frame.
+This page is the reference for that: the ways of giving a file to the frame, the options of `bundleModules` and `buildSrcdoc`, how it works, and what each choice lets out of the frame.
 
 The rule behind every option: **the Host decides, the dashboard never does.** The list of files is written in your code, the tags are written by the library, and the policy of the frame is fixed before the first line of the dashboard is read. A generated dashboard never writes a URL.
 
@@ -23,63 +23,58 @@ The choice is made once for everything, and can be changed for each file.
 
 Embedding costs size: the BI Components modules add about 85 KB to every `srcdoc`, ECharts about 1.45 MB, daisyUI 1.2 MB. A downloaded file is downloaded once: in Chromium, a dashboard displayed again downloads nothing.
 
-## `bundleModules(files, options)`
+## `bundleModules(options)`
 
-Prepares what the frame needs. `files` is the list of what every dashboard gets, `options` say how it reaches the frame.
+Prepares what the frame needs: the files every dashboard gets, and how they reach the frame.
 
 ``` js
 import { bundleModules, buildSrcdoc } from 'https://unytics.io/bi-components/src/connectors/host-bridge.js';
 
 const SRC = 'https://unytics.io/bi-components/src';
-const bundle = await bundleModules([
-  `${SRC}/connectors/iframe-bridge.js`,
-  `${SRC}/components/echarts.js`,
-  `${SRC}/components/score_cards.js`,
-  `${SRC}/components/datatable.js`,
-  `${SRC}/components/filters.js`,
-  { style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' },
-  { script: 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js' },
-], { inline: false });
+const bundle = await bundleModules({
+  modules: [
+    `${SRC}/connectors/iframe-bridge.js`,
+    `${SRC}/components/echarts.js`,
+    `${SRC}/components/score_cards.js`,
+    `${SRC}/components/datatable.js`,
+    `${SRC}/components/filters.js`,
+  ],
+  styles: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],
+  scripts: ['https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'],
+  inline: false,
+});
 iframe.srcdoc = buildSrcdoc({ body: dashboardHtml, ...bundle });
 ```
 
+| Option | Value | Meaning |
+|---|---|---|
+| `modules` | a list of URLs | ES modules imported in every dashboard. This is where the BI Components modules go: importing one is what makes `<bar-chart>` exist. |
+| `styles` | a list of URLs | Stylesheets: a CSS framework, your design system. They come before the `css` given to `buildSrcdoc`, which can override them. |
+| `scripts` | a list of URLs | Classic scripts, run before the modules. |
+| `importMap` | `{ key: url }` | What the frame gets when code imports a key: a name for custom scripts, or your own copy of a library. See [below](#the-import-map). |
+| `inline` | `true` (default) | Everything is embedded. The frame has no network access. |
+| | `false` | The frame downloads everything. Its policy names each file, and the files they import themselves. |
+| `source` | `(url) => url` | Where the Host itself fetches what it embeds or inspects, instead of the address. |
+| `base` | a URL | What relative addresses are resolved against. The address of the page by default. |
+
 It returns `{ modules, importMap, head, csp }`, to spread into `buildSrcdoc`. The result is plain JSON, and only depends on what you gave: compute it once per page, or once on your server.
 
-### The files
+`bundleModules([url, ...])` is the short form of `bundleModules({ modules: [url, ...] })`.
 
-Each one is one file, of one of four kinds:
+### One file that differs from the rest
 
-| File | What the frame gets | Loaded |
-|---|---|---|
-| `'https://.../echarts.js'` | A module imported in every dashboard: this is how a BI Components module registers its components. `{ module: url }` is the same thing. | always |
-| `{ module: url, as: 'd3' }` | A module that a custom script imports by that name: `import * as d3 from 'd3'`. | only when a dashboard imports it |
-| `{ style: url }` | A stylesheet: a CSS framework, your design system. It comes before the `css` given to `buildSrcdoc`, which can override it. | always |
-| `{ script: url }` | A classic script, run before the modules. | always |
-
-Two more keys, on any of them:
+Anywhere a URL is expected, `{ url, inline, integrity }` can be written instead:
 
 - **`inline: true` or `false`** embeds this file, or makes the frame download it, whatever the option says.
 - **`integrity: 'sha384-...'`** on a file the frame downloads: the browser refuses it if its content is not the one you hashed. This protects against a CDN that would serve something else.
 
 ``` js
-[
-  { module: `${SRC}/components/echarts.js`, inline: true },                                                   // embedded
-  { style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css', integrity: 'sha384-...' },   // downloaded, checked
-  { module: 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm', as: 'd3' },                               // importable by name
-]
+modules: [{ url: `${SRC}/components/echarts.js`, inline: true }],                                    // embedded
+styles: [{ url: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css', integrity: 'sha384-...' }],   // downloaded, checked
+inline: false,
 ```
 
 Write exact versions (`daisyui@5.8.3`, never `daisyui@5`): the file behind the address must never change, and an address that redirects is not reliably held by the policy.
-
-### The options
-
-| Option | Value | Meaning |
-|---|---|---|
-| `inline` | `true` (default) | Everything is embedded. The frame has no network access. |
-| | `false` | The frame downloads everything. Its policy names each file, and the files they import themselves. |
-| `redirect` | `{ address: yourAddress }` | Your own copies of the libraries the components import (ECharts). See [below](#libraries-from-your-own-domain). |
-| `source` | `(url) => url` | Where the Host itself fetches what it embeds or inspects, instead of the address. |
-| `base` | a URL | What relative addresses are resolved against. The address of the page by default. |
 
 ### What the modules import
 
@@ -97,30 +92,45 @@ Two things to know before letting the frame download the BI Components modules:
 - **The version.** `https://unytics.io/bi-components/src/` serves the latest version: the frame gets a new one without you changing anything. Pin a version with `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/` when the frame must run the code you tested.
 - **Your own domain.** If you serve the modules yourself, the policy names the files and never the domain, so the frame still cannot reach the rest of your application. The files must be readable without a cookie, and sent with `Access-Control-Allow-Origin: *`: the frame has an origin of its own.
 
-### Libraries from your own domain
+### The import map
 
-The components import ECharts by its jsDelivr URL. `redirect` replaces that address by yours, with the rules of an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap): an exact address, or a prefix ending with `/`.
+`importMap` says: when code in the frame imports this key, give it that file. It follows the rules of a browser [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap), and takes two kinds of keys.
 
 ``` js
-// A mirror with the same paths: one line
-redirect: { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/' }
+importMap: {
+  // A name: a module for the scripts of a dashboard
+  d3: 'https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm',
 
-// Or file by file
-redirect: {
+  // An address: your own copy of a library the components import
   'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js': 'https://cdn.acme.com/libs/echarts.js',
+
+  // A prefix ending with "/": a mirror with the same paths, in one line
+  'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/',
 }
 ```
 
+**A name** is something you offer to dashboards. A custom script writes `import * as d3 from 'd3'`, and that line is what loads the module: a dashboard that does not import it does not download it. The Host cannot know which dashboard will, so the file is always made available: embedded, or allowed by the policy. Like any file, it can be written `{ url, inline, integrity }`.
+
+**An address or a prefix** is a correction to what the modules import. It adds nothing: it changes where a file that is already needed comes from.
+
+| | A name | An address or a prefix |
+|---|---|---|
+| Who imports the key | scripts of a dashboard, which the Host does not see in advance | the modules you listed, which `bundleModules` reads |
+| The file is made available | always | only if a module really imports that address |
+| If nothing imports it | normal: it is never loaded | an exact address is refused: it is a former version, most of the time. A prefix is a general rule, and may match nothing |
+| The original address | there is none | no longer allowed: the frame only reaches your copy |
+
+More on addresses:
+
 - The Host reads your copies instead of the originals: to embed them, or to list the files they import.
-- With `inline: false`, the import map of the frame sends each library to your address, and the policy names your files: nothing else on your domain, and nothing on jsDelivr.
-- The most specific rule wins. What has no rule stays where it is.
-- An exact address that no module imports is refused. After an upgrade of BI Components, this is how you learn that a library changed version.
+- The most specific rule wins, so an exact address can make an exception to a prefix. What has no rule stays where it is.
+- A prefix offers nothing by itself: `'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/'` does not let a dashboard import any file of your CDN.
 - Your files must be readable without a cookie and sent with `Access-Control-Allow-Origin: *`, for the Host and for the frame.
 
-It is the same idea as [serving the libraries yourself](customization.md#serving-the-libraries-yourself) in a page without a frame, where you write the import map yourself.
+It is the same idea as [serving the libraries yourself](customization.md#serving-the-libraries-yourself) in a page without a frame, where you write the whole import map yourself. Here `bundleModules` completes yours: the import map it returns also holds the embedded modules.
 
 !!! note "Coming from an earlier version"
-    `libraries`, `components` and `resources` no longer exist. The files of `resources` go in the list. `libraries: 'url'` is `inline: false` with `inline: true` on each BI Components module. `libraries: { origin }` is `redirect`. `libraries: 'jsdelivr'`, which allowed the whole of `cdn.jsdelivr.net`, has no equivalent: anyone can publish a file there, so a hostile dashboard could use requests to its own files to send data out.
+    `bundleModules([urls])` works as before. Its `libraries` option no longer exists: `libraries: { origin }` is an address or a prefix in `importMap`, with `inline: false`. `libraries: 'jsdelivr'`, which allowed the whole of `cdn.jsdelivr.net`, has no equivalent: anyone can publish a file there, so a hostile dashboard could use requests to its own files to send data out. Use `inline: false`, and `{ url, inline: true }` on the BI Components modules to keep them embedded.
 
 ## `buildSrcdoc(options)`
 
@@ -130,7 +140,7 @@ Writes the document of the frame.
 |---|---|
 | `body` | The HTML of the dashboard: the untrusted part. |
 | `modules`, `importMap`, `head`, `csp` | What `bundleModules` returned. |
-| `css` | CSS of the Host, placed after the stylesheets of the resources: your colors, the padding of the page. |
+| `css` | CSS of the Host, placed after `styles`: your colors, the padding of the page. |
 | `theme` | `'light'` (default) or `'dark'`: the `data-theme` of the document. |
 | `lang` | The `lang` of the document. |
 | `allow` | `{ scripts: [...], styles: [...] }`, instead of `csp`: what the frame may download. For a bundle prepared outside of `bundleModules`, see [on a server](#preparing-the-bundle-on-a-server). |
@@ -151,7 +161,7 @@ That URL never changes. In a page of your own, the browser simply loads it. In a
 |---|---|---|
 | Embedded | a copy, as a `data:` URL | reads the copy; no request |
 | Downloaded | none | loads the URL as written |
-| Downloaded, with `redirect` | your address | loads it from there |
+| Downloaded, with your address in `importMap` | your address | loads it from there |
 
 The substitution is done by the browser. An import map matches a whole address, or everything under a prefix ending with `/`; it has no wildcard. `bundleModules` writes one entry per file.
 
@@ -164,15 +174,15 @@ The policy of the frame is the safety net: if an entry were missing, the browser
 `buildSrcdoc` writes the `<head>` in this order, then the dashboard in `<body>`:
 
 1. the Content Security Policy, first, so that it applies to everything after it;
-2. the stylesheets of the resources, then your `css`;
+2. the stylesheets (`styles`), then your `css`;
 3. a script that removes what a dashboard has no use for (WebRTC, nested frames);
-4. the scripts of the resources;
+4. the classic scripts (`scripts`);
 5. the import map;
-6. one `import` per module of the list.
+6. one `import` per module of `modules`.
 
-The dashboard arrives after all of this. It cannot change the policy or the import map, and it has nothing to import: the components are already loaded, and a CSS framework needs no code. The one exception is a module resource, which a custom script imports by its name.
+The dashboard arrives after all of this. It cannot change the policy or the import map, and it has nothing to import: the components are already loaded, and a CSS framework needs no code. The one exception is a name of the import map, which a custom script imports.
 
-So ECharts is loaded with every dashboard, even one that only holds a table. Stylesheets and classic scripts too. Only module resources wait to be imported.
+So ECharts is loaded with every dashboard, even one that only holds a table. Stylesheets and classic scripts too. Only the names of the import map wait to be imported.
 
 ### Who does what
 
@@ -203,8 +213,8 @@ Without a stylesheet, a model has to write CSS, or you have to describe your own
 The [playground](https://unytics.io/bi-components/examples/playground/) does this with [daisyUI](https://daisyui.com/) (components: cards, tabs, badges) and the [Tailwind browser runtime](https://tailwindcss.com/docs/installation/play-cdn) (layout classes, generated in the frame from the classes a dashboard uses):
 
 ``` js
-{ style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' },
-{ script: 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js' },
+styles: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],
+scripts: ['https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js'],
 ```
 
 - Both are a single file with no dependency, and work in the sandbox as they are.
@@ -220,17 +230,14 @@ The Python examples do this with [`bundler.py`](https://github.com/unytics/bi-co
 
 ``` python
 bundle = bundle_dashboard(
-    files=[
-        "connectors/iframe-bridge.js",
-        "components/echarts.js",
-        {"style": "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"},
-        {"script": "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"},
-    ],
+    modules=["connectors/iframe-bridge.js", "components/echarts.js"],
+    styles=["https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"],
+    scripts=["https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"],
     inline=False,
 )
 ```
 
-It takes the same `files`, `inline` and `redirect`, and returns `{ modules, importMap, head, allow }`. The page spreads it into `buildSrcdoc` as it would the result of `bundleModules`. `allow` lists what the frame may download; `buildSrcdoc` writes the policy from it, so the policy itself is written in one place.
+It takes the same `modules`, `styles`, `scripts`, `import_map` and `inline`, and returns `{ modules, importMap, head, allow }`. The page spreads it into `buildSrcdoc` as it would the result of `bundleModules`. `allow` lists what the frame may download; `buildSrcdoc` writes the policy from it, so the policy itself is written in one place.
 
 One difference: a BI Components module is written as a path of `src/`. It is read on disk, and given to the frame under the address `src/` is published at (`src_url`, `https://unytics.io/bi-components/src/` by default). With `inline=False` the frame downloads it from there, so the local `src/` must be the published one.
 

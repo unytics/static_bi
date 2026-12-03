@@ -62,35 +62,37 @@ def file_source(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}{parts.path}"
 
 
-def redirect_rules(redirect) -> list[tuple[str, str]]:
-    """`{address: yours}` as rules, the most specific first: an exact address, or a prefix ending with "/"."""
-    if not isinstance(redirect, dict):
-        raise ValueError(f"redirect must be a dict {{address: your_address}}, got {redirect!r}")
-    for origin, target in redirect.items():
-        absolute = all(isinstance(url, str) and re.match(r"https?://[^/]", url) for url in (origin, target))
-        if not absolute or origin.endswith("/") != target.endswith("/"):
-            raise ValueError(f'redirect: "{origin}" and its replacement must be two http(s) addresses of a file, or two prefixes ending with "/"')
-    return sorted(redirect.items(), key=lambda rule: -len(rule[0]))
+MODULE_NAME = r"[\w@][\w@./-]*"
 
 
-def bundle_dashboard(files=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, inline: bool = True, redirect=None, src_url: str = COMPONENTS_URL) -> dict:
+def address_rules(entries) -> list[tuple[str, str]]:
+    """The addresses of an import map as rules, the most specific first: an exact address, or a prefix ending with "/"."""
+    for origin, target in entries:
+        if not (isinstance(target, str) and re.match(r"https?://[^/]", target)) or origin.endswith("/") != target.endswith("/"):
+            raise ValueError(f'import_map: "{origin}" must be replaced by an http(s) address of a file, or a prefix ending with "/" by another prefix')
+    return sorted(entries, key=lambda rule: -len(rule[0]))
+
+
+def bundle_dashboard(
+    modules=DASHBOARD_MODULES, styles=(), scripts=(), import_map=None, inline: bool = True,
+    src_url: str = COMPONENTS_URL, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download,
+) -> dict:
     """Returns `{"modules", "importMap", "head", "allow"}`, to spread into `buildSrcdoc`.
 
-    The same options as `bundleModules` of host-bridge.js. `files` is what every dashboard gets:
+    The same options as `bundleModules` of host-bridge.js:
 
-    - `"components/echarts.js"`, or `{"module": ...}`: a module imported in every dashboard. A path is a
-      BI Components module: read in `src/` of this repository, and known to the frame by the address
-      it is published at (`src_url`). A full URL is any other module;
-    - `{"module": url, "as": "d3"}`: a module a custom script imports by that name;
-    - `{"style": url}`, `{"script": url}`: a stylesheet, a classic script.
+    - `modules`: imported in every dashboard. A path such as `"components/echarts.js"` is a BI Components
+      module: read in `src/` of this repository, and known to the frame by the address it is published at
+      (`src_url`). A full URL is any other module;
+    - `styles`, `scripts`: stylesheets and classic scripts, by their URL;
+    - `import_map`: what the frame gets when code imports a key. `{"d3": url}` is a name a custom script
+      imports. `{"https://cdn.jsdelivr.net/": "https://cdn.acme.com/"}` is an address, or a prefix ending
+      with "/": your own copy of what the modules import.
 
-    `inline=True` embeds them in the frame, which then has no network access. `inline=False` lets the
-    frame download them: its policy names each file. `"inline": True / False` on one file decides for that
-    file; the libraries the modules import by a full URL (ECharts) follow the option. A file the frame
-    downloads may carry `"integrity": "sha384-..."`.
-
-    `redirect` replaces the address of what the modules import, with the rules of an import map (an exact
-    address, or a prefix ending with "/"): `{"https://cdn.jsdelivr.net/": "https://cdn.acme.com/"}`.
+    `inline=True` embeds all of it in the frame, which then has no network access. `inline=False` lets the
+    frame download it: its policy names each file. A file written `{"url": ..., "inline": True / False}`
+    decides for itself; the libraries the modules import by a full URL (ECharts) follow the option. A file
+    the frame downloads may carry `"integrity": "sha384-..."`.
 
     With `inline=False`, the local `src/` is only read to list the files: it must be what `src_url` serves.
 
@@ -101,10 +103,31 @@ def bundle_dashboard(files=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fe
         raise ValueError(f"inline must be True or False, got {inline!r}")
     if not re.fullmatch(r"https?://[^\s?#]+/", src_url):
         raise ValueError(f'src_url is the address src/ is published at, ending with "/", got {src_url!r}')
-    rules = redirect_rules(redirect or {})
+    if not isinstance(import_map or {}, dict):
+        raise ValueError(f"import_map must be a dict {{key: address}}, got {import_map!r}")
+
+    def file_of(entry, where: str) -> dict:
+        """One file of a list: its address, or `{"url", "inline", "integrity"}`."""
+        file = {"url": entry} if isinstance(entry, str) else entry
+        known = isinstance(file, dict) and set(file) <= {"url", "inline", "integrity"}
+        if not known or not isinstance(file.get("url"), str) or not isinstance(file.get("inline", inline), bool):
+            raise ValueError(f'{where}: a file is its address, or {{"url", "inline": True / False, "integrity"}}, got {entry!r}')
+        embed = file.get("inline", inline)
+        return {"url": file["url"], "embed": embed, "integrity": {"integrity": file["integrity"]} if not embed and file.get("integrity") else {}}
+
+    def is_address(key) -> bool:
+        return isinstance(key, str) and bool(re.match(r"https?://", key))
+
+    rules = address_rules([(key, target) for key, target in (import_map or {}).items() if is_address(key)])
+    names = []
+    for name, target in (import_map or {}).items():
+        if not is_address(name):
+            if not (isinstance(name, str) and re.fullmatch(MODULE_NAME, name)):
+                raise ValueError(f'import_map: "{name}" is neither an http(s) address nor a name such as "d3"')
+            names.append((name, file_of(target, f"import_map.{name}")))
     unused = {origin for origin, _ in rules if not origin.endswith("/")}
 
-    def located(url: str) -> str:  # where a module really is: its address, or the one `redirect` gives instead
+    def located(url: str) -> str:  # where a module really is: its address, or the one the import map gives instead
         for origin, target in rules:
             if url.startswith(origin) if origin.endswith("/") else url == origin:
                 unused.discard(origin)
@@ -158,9 +181,14 @@ def bundle_dashboard(files=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fe
                 # A library imported by its full URL follows the option; anything else follows the file importing it
                 pending.append((dependency, inline if library and not third_party else embed, library))
 
-    modules: list[str] = []
-    named: list[tuple[str, str]] = []
-    checked: list[tuple[str, str | None]] = []
+    given = [file_of(entry, "modules") for entry in modules]
+    for file in given:
+        if not re.match(r"https?://", file["url"]):  # a module of src/
+            file["url"] = src_url + file["url"]
+        give(file["url"], file["embed"], False)
+    for _, file in names:
+        give(file["url"], file["embed"], True)
+
     head: list[dict] = []
     allow: dict[str, list[str]] = {"scripts": [], "styles": []}
 
@@ -169,45 +197,29 @@ def bundle_dashboard(files=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fe
         if source not in allow[kind]:
             allow[kind].append(source)
 
-    for given in files:
-        file = {"module": given} if isinstance(given, str) else given
-        kinds = [kind for kind in ("style", "script", "module") if isinstance(file, dict) and isinstance(file.get(kind), str)]
-        if len(kinds) != 1:
-            raise ValueError(f'A file is a module, {{"module": url, "as": name}}, {{"style": url}} or {{"script": url}}, got {given!r}')
-        if not isinstance(file.get("inline", inline), bool):
-            raise ValueError(f"inline must be True or False, got {given!r}")
-        kind, url = kinds[0], file[kinds[0]]
-        embed = file.get("inline", inline)
-        integrity = {"integrity": file["integrity"]} if not embed and file.get("integrity") else {}
-        if kind == "module":
-            if "as" in file and not (isinstance(file["as"], str) and re.fullmatch(r"[\w@][\w@./-]*", file["as"])):
-                raise ValueError(f'The name scripts import a module by is a word such as "d3", got {given!r}')
-            if not re.match(r"https?://", url):  # a module of src/
-                url = src_url + url
-            give(url, embed, "as" in file)
-            named.append((file["as"], url)) if "as" in file else modules.append(url)
-            checked.append((url, integrity.get("integrity")))
-        elif kind == "style":
-            head.append({"type": "style", "text": vendor(url, cache_dir, fetch)} if embed else {"type": "style", "href": url, **integrity})
-        else:
-            head.append({"type": "script", "src": data_url(vendor(url, cache_dir, fetch)) if embed else url, **integrity})
-        if kind != "module" and not embed:
-            allowed(f"{kind}s", url)
+    for file in (file_of(entry, "styles") for entry in styles):
+        head.append({"type": "style", "text": vendor(file["url"], cache_dir, fetch)} if file["embed"] else {"type": "style", "href": file["url"], **file["integrity"]})
+        if not file["embed"]:
+            allowed("styles", file["url"])
+    for file in (file_of(entry, "scripts") for entry in scripts):
+        head.append({"type": "script", "src": data_url(vendor(file["url"], cache_dir, fetch)) if file["embed"] else file["url"], **file["integrity"]})
+        if not file["embed"]:
+            allowed("scripts", file["url"])
 
-    # What the frame downloads: named in the policy, and redirected by the import map when it is somewhere
-    # else. A module that was also embedded is not downloaded: its entry of the import map serves everyone.
+    # What the frame downloads: named in the policy, and sent by the import map to where it really is.
+    # A module that was also embedded is not downloaded: its entry of the import map serves everyone.
     for url, location in loaded.items():
         if url not in embedded:
             allowed("scripts", location)
             if location != url:
                 imports[url] = location
-    hashes = {imports.get(url, url): value for url, value in checked if value and url not in embedded}
-    for name, url in named:
-        imports[name] = imports.get(url, url)  # an import map is not applied twice: the name gives the final address
+    hashes = {imports.get(file["url"], file["url"]): file["integrity"]["integrity"] for file in [*given, *(file for _, file in names)] if file["integrity"] and file["url"] not in embedded}
+    for name, file in names:
+        imports[name] = imports.get(file["url"], file["url"])  # an import map is not applied twice: the name gives the final address
     if unused:
-        raise ValueError(f"redirect: no module imports {', '.join(sorted(unused))}. Check the address, and the version it holds")
+        raise ValueError(f"import_map: no module imports {', '.join(sorted(unused))}. Check the address, and the version it holds")
 
-    return {"modules": modules, "importMap": {"imports": imports, **({"integrity": hashes} if hashes else {})}, "head": head, "allow": allow}
+    return {"modules": [file["url"] for file in given], "importMap": {"imports": imports, **({"integrity": hashes} if hashes else {})}, "head": head, "allow": allow}
 
 
 def host_bridge_url(path: Path = SRC / "connectors" / "host-bridge.js") -> str:

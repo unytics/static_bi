@@ -37,7 +37,7 @@ TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.g
 D3 = "https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm"
 D3_ARRAY = "https://cdn.jsdelivr.net/npm/d3-array@3.2.4/+esm"
 SRC_URL = bundler.COMPONENTS_URL
-EXTRAS = [{"style": DAISY, "integrity": "sha384-style"}, {"script": TAILWIND}, {"module": D3, "as": "d3", "integrity": "sha384-d3"}]
+EXTRAS = {"styles": [{"url": DAISY, "integrity": "sha384-style"}], "scripts": [TAILWIND], "import_map": {"d3": {"url": D3, "integrity": "sha384-d3"}}}
 FAKE_RESOURCES = {
     DAISY: ".btn{color:red}",
     TAILWIND: 'window.tailwind = "</script>";',
@@ -83,7 +83,7 @@ class BundlerTest(unittest.TestCase):
             self.assertNotRegex(decode(url), r"""(?:from|import)\s*\(?\s*['"]\.{0,2}/""", name)
         # The embedded code is the file on disk, not a copy kept somewhere else
         self.assertEqual(decode(imports[SRC_URL + "format.js"]), (bundler.SRC / "format.js").read_text(encoding="utf-8"))
-        self.assertEqual(self.bundle(files=[{"module": entry} for entry in bundler.DASHBOARD_MODULES]), bundle)
+        self.assertEqual(self.bundle(modules=[{"url": entry} for entry in bundler.DASHBOARD_MODULES]), bundle)
 
     def test_libraries_are_inlined_with_their_own_imports_and_cached(self):
         imports = self.bundle()["importMap"]["imports"]
@@ -96,7 +96,7 @@ class BundlerTest(unittest.TestCase):
         self.assertEqual(len(list(self.cache.iterdir())), 3)
 
     def test_inline_is_the_default_and_allows_no_download(self):
-        bundle = self.bundle(files=[*bundler.DASHBOARD_MODULES, *EXTRAS])
+        bundle = self.bundle(**EXTRAS)
         self.assertEqual(bundle["allow"], {"scripts": [], "styles": []})
         self.assertNotIn("integrity", bundle["importMap"])
         self.assertEqual(bundle["head"][0], {"type": "style", "text": FAKE_RESOURCES[DAISY]})
@@ -105,9 +105,9 @@ class BundlerTest(unittest.TestCase):
         self.assertEqual(decode(bundle["importMap"]["imports"][D3_ARRAY]), FAKE_RESOURCES[D3_ARRAY])
 
     def test_downloaded_files_are_named_one_by_one(self):
-        self.bundle(files=[*bundler.DASHBOARD_MODULES, *EXTRAS])
+        self.bundle(**EXTRAS)
         downloads = len(self.fetched)
-        bundle = self.bundle(files=[*bundler.DASHBOARD_MODULES, *EXTRAS], inline=False)
+        bundle = self.bundle(**EXTRAS, inline=False)
         self.assertEqual(bundle["modules"], [SRC_URL + entry for entry in bundler.DASHBOARD_MODULES])
         # Nothing is embedded: the import map only holds the name a script imports, and the hash to check
         self.assertEqual(bundle["importMap"], {"imports": {"d3": D3}, "integrity": {D3: "sha384-d3"}})
@@ -127,62 +127,63 @@ class BundlerTest(unittest.TestCase):
 
     def test_one_file_can_be_embedded_or_downloaded_whatever_the_others_do(self):
         # Everything downloaded, except our modules: the libraries they import follow the option
-        ours = self.bundle(files=[{"module": entry, "inline": True} for entry in bundler.DASHBOARD_MODULES], inline=False)
+        ours = self.bundle(modules=[{"url": entry, "inline": True} for entry in bundler.DASHBOARD_MODULES], inline=False)
         self.assertTrue(all(name.startswith(SRC_URL) and url.startswith("data:") for name, url in ours["importMap"]["imports"].items()))
         self.assertEqual(sorted(ours["allow"]["scripts"]), sorted([ECHARTS, SSF, FRAC]))
         # Everything embedded, except one stylesheet and one module: what it shares with the others is embedded once
-        mixed = self.bundle(files=["components/echarts.js", {"module": "components/datatable.js", "inline": False}, {"style": DAISY, "inline": False}, {"script": TAILWIND}])
+        mixed = self.bundle(modules=["components/echarts.js", {"url": "components/datatable.js", "inline": False}], styles=[{"url": DAISY, "inline": False}], scripts=[TAILWIND])
         self.assertEqual(mixed["allow"], {"scripts": [SRC_URL + "components/datatable.js"], "styles": [DAISY]})
         self.assertTrue(mixed["importMap"]["imports"][SRC_URL + "dashboard.js"].startswith("data:"))
         self.assertTrue(mixed["head"][1]["src"].startswith("data:text/javascript;base64,"))
 
-    def test_redirect_gives_your_own_copies(self):
+    def test_an_address_of_the_import_map_gives_your_own_copies(self):
         mirror = {"https://cdn.jsdelivr.net/": "https://cdn.acme.com/"}
         own = {url.replace("cdn.jsdelivr.net", "cdn.acme.com"): code for url, code in FAKE_CDN.items()}
         self.fetch = lambda url: (self.fetched.append(url), {**own, **FAKE_CDN}[url])[1]
-        loaded = self.bundle(inline=False, redirect=mirror)
+        loaded = self.bundle(inline=False, import_map=mirror)
         self.assertEqual(loaded["importMap"]["imports"], {ECHARTS: ECHARTS.replace("jsdelivr.net", "acme.com"), SSF: SSF.replace("jsdelivr.net", "acme.com")})
         self.assertEqual(sorted(url for url in loaded["allow"]["scripts"] if not url.startswith(SRC_URL)), sorted(own))
         self.assertTrue(all("jsdelivr" not in url for url in self.fetched))
-        embedded = self.bundle(redirect=mirror)
+        embedded = self.bundle(import_map=mirror)
         self.assertEqual(decode(embedded["importMap"]["imports"][ECHARTS]), FAKE_CDN[ECHARTS])
         self.assertEqual(embedded["allow"], {"scripts": [], "styles": []})
         with self.assertRaisesRegex(ValueError, "no module imports .*echarts@5"):
-            self.bundle(redirect={ECHARTS.replace("@6.1.0", "@5.0.0"): "https://cdn.acme.com/echarts.js"})
-        for wrong in ("https://cdn.acme.com", {"https://cdn.jsdelivr.net/": "https://cdn.acme.com"}, {ECHARTS: "/libs/echarts.js"}):
-            with self.subTest(redirect=wrong), self.assertRaisesRegex(ValueError, "redirect"):
-                self.bundle(redirect=wrong)
+            self.bundle(import_map={ECHARTS.replace("@6.1.0", "@5.0.0"): "https://cdn.acme.com/echarts.js"})
+        named = self.bundle(modules=[], inline=False, import_map={**mirror, "ssf": SSF})
+        self.assertEqual(named["importMap"]["imports"]["ssf"], SSF.replace("jsdelivr.net", "acme.com"))
+        for wrong in ("https://cdn.acme.com", {"https://cdn.jsdelivr.net/": "https://cdn.acme.com"}, {ECHARTS: "/libs/echarts.js"}, {"./d3": D3}, {"d3": 3}):
+            with self.subTest(import_map=wrong), self.assertRaisesRegex(ValueError, "import_map"):
+                self.bundle(import_map=wrong)
 
-    def test_files_are_one_file_of_a_known_kind(self):
-        for file, message in (
-            ({"font": DAISY}, "A file is"),
-            ({"style": DAISY, "script": TAILWIND}, "A file is"),
-            (None, "A file is"),
-            ({"module": D3, "as": "./d3"}, "The name scripts import"),
-            ({"style": DAISY, "inline": "no"}, "inline must be"),
-            ({"style": "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/", "inline": False}, "address of one file"),
-            ({"script": "https://cdn.jsdelivr.net/a;b.js", "inline": False}, "address of one file"),
+    def test_files_are_the_address_of_one_file(self):
+        for options, message in (
+            ({"styles": [{"href": DAISY}]}, "styles: a file is"),
+            ({"styles": [None]}, "styles: a file is"),
+            ({"scripts": [{"url": TAILWIND, "as": "tailwind"}]}, "scripts: a file is"),
+            ({"styles": [{"url": DAISY, "inline": "no"}]}, "styles: a file is"),
+            ({"styles": ["https://cdn.jsdelivr.net/npm/daisyui@5.8.3/"], "inline": False}, "address of one file"),
+            ({"scripts": ["https://cdn.jsdelivr.net/a;b.js"], "inline": False}, "address of one file"),
+            ({"inline": "url"}, "inline must be"),
+            ({"src_url": "https://unytics.io/bi-components/src"}, "src_url"),
+            ({"src_url": "inline"}, "src_url"),
         ):
-            with self.subTest(file=file), self.assertRaisesRegex(ValueError, message):
-                self.bundle(files=[file])
-        for options, message in (({"inline": "url"}, "inline must be"), ({"src_url": "https://unytics.io/bi-components/src"}, "src_url"), ({"src_url": "inline"}, "src_url")):
             with self.subTest(options=options), self.assertRaisesRegex(ValueError, message):
                 self.bundle(**options)
 
     def test_the_playground_embeds_nothing_and_names_exact_files(self):
-        files = [*bundler.DASHBOARD_MODULES, *playground.DASHBOARD_RESOURCES]
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", files=files, inline=False)
+        extras = {"styles": playground.DASHBOARD_STYLES, "scripts": playground.DASHBOARD_SCRIPTS, "inline": False}
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", **extras)
         embedded = json.loads(js.split("const BUNDLE = ", 1)[1].split(";\nconst COALESCING_WINDOW_MS", 1)[0])
         self.assertEqual([resource.get("href") or resource.get("src") for resource in embedded["head"]], [DAISY, TAILWIND])
         self.assertEqual(embedded["importMap"], {"imports": {}})  # no code of the frame is carried in the page
         self.assertNotIn("data:", json.dumps(embedded))
         for url in embedded["allow"]["scripts"] + embedded["allow"]["styles"]:
             self.assertRegex(url, r"^https://(unytics\.io/bi-components/src/[\w/-]+\.js$|cdn\.jsdelivr\.net/npm/(@[\w-]+/)?[\w-]+@\d+\.\d+\.\d+/)", "one file")
-        local = [{"module": module, "inline": True} for module in bundler.DASHBOARD_MODULES]
+        local = [{"url": module, "inline": True} for module in bundler.DASHBOARD_MODULES]
         for env, expected in (
-            ({}, {"files": files, "inline": False, "src_url": bundler.COMPONENTS_URL}),
-            ({"BI_COMPONENTS_URL": "http://localhost:9000/src/"}, {"files": files, "inline": False, "src_url": "http://localhost:9000/src/"}),
-            ({"BI_COMPONENTS_URL": "inline"}, {"files": [*local, *playground.DASHBOARD_RESOURCES], "inline": False}),
+            ({}, {"modules": bundler.DASHBOARD_MODULES, "src_url": bundler.COMPONENTS_URL, **extras}),
+            ({"BI_COMPONENTS_URL": "http://localhost:9000/src/"}, {"modules": bundler.DASHBOARD_MODULES, "src_url": "http://localhost:9000/src/", **extras}),
+            ({"BI_COMPONENTS_URL": "inline"}, {"modules": local, **extras}),
         ):
             with mock.patch.object(playground, "build_host_component_js", return_value="js") as build, mock.patch.dict(os.environ, env):
                 if not env:
