@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
+import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, defineComponents } from '../src/connectors/host-bridge.js';
 import * as published from '../src/host.js';
 
 const DICTIONARY = { metrics: ['revenue', 'gross_margin'], dimensions: ['region', 'channel', 'store_code'], attributes: ['city'] };
@@ -258,7 +258,9 @@ const CDN = 'https://cdn.jsdelivr.net/npm';
 const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
 // What `npm run build` writes in the published file: the code a frame runs
-const FRAME = '(() => { customElements.define("bar-chart", class extends HTMLElement {}); })();';
+// What `npm run build` puts in the published file: the components, as a function of the mode they run in
+const COMPONENTS = function (mode) { globalThis.componentsMode = [...(globalThis.componentsMode || []), mode]; };
+const FRAME = `(${COMPONENTS})('frame');`;  // what a frame gets: its text, called in 'frame' mode
 
 const toDataUrlOf = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 // The document of the dashboard, read back from the frame in the frame
@@ -271,9 +273,24 @@ const order = (html, texts) => {
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
 };
 
-test('from the sources, buildSrcdoc says it needs the built file', () => {
-  assert.throws(() => buildSrcdoc({ body: '' }), /needs the built file: import it from dist\/bi-components\.js/);
-  globalThis.__BI_COMPONENTS_FRAME__ = FRAME;  // what the build does, for the tests below
+test('from the sources, the components are missing: the built file is asked for', () => {
+  assert.throws(() => buildSrcdoc({ body: '' }), /needs the built file here: import it from dist\/bi-components\.js/);
+  assert.throws(() => defineComponents(), /needs the built file here/);
+  globalThis.__BI_COMPONENTS_FRAME__ = COMPONENTS;  // what the build does, for the tests below
+});
+
+test('defineComponents runs the components in the page once, in page mode, and gives window.dashboard', async () => {
+  const dashboard = { query() {} };
+  globalThis.window = { dashboard };  // what the DuckDB-WASM connector installs
+  try {
+    const first = defineComponents();
+    assert.equal(defineComponents(), first);
+    assert.equal(await first, dashboard);
+    assert.deepEqual(globalThis.componentsMode, ['page']);
+  }
+  finally {
+    delete globalThis.window;
+  }
 });
 
 test('BI Components is always copied in the srcdoc: without resources, the iframe gets no network access', () => {
@@ -357,7 +374,7 @@ function fakePage() {
 }
 
 test('embedDashboard is what the published file exports, with restrictFilters', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters']);
+  assert.deepEqual(Object.keys(published).sort(), ['defineComponents', 'embedDashboard', 'restrictFilters']);
 });
 
 test('embedDashboard creates the sandboxed iframe and writes the dashboard in it', () => {

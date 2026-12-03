@@ -9,7 +9,7 @@ BI Components are native JavaScript (ES modules, no build step), so they fit in 
 
 ## In your own pages
 
-Put the tags in the page and load the scripts, as in [Get started](get_started.md). This works in:
+Put the tags in the page and call `defineComponents()`, as in [Get started](get_started.md). In an application built with npm: `npm install bi-components`, then `import { defineComponents } from 'bi-components'`. This works in:
 
 - plain HTML pages and web apps;
 - frameworks such as React, Vue or Svelte (the tags are standard custom elements);

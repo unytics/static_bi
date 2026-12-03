@@ -382,24 +382,47 @@ function fileSource(url) {
   return origin + pathname;
 }
 
-// What runs in the frame: every component, ECharts and ssf, as the text of one classic script. It is built
-// from src/frame.js by `npm run build`, which writes it here in place of __BI_COMPONENTS_FRAME__: the
-// published file (dist/bi-components.js) is this module with that text inside. Kept as a `data:` URL,
-// computed once per Host page.
+// What runs where the components are shown: every component, ECharts and ssf (src/frame.js). `npm run build`
+// puts it in the published file as a function, __BI_COMPONENTS_FRAME__(mode). From the sources, it is missing.
+function builtComponents() {
+  try {
+    return __BI_COMPONENTS_FRAME__;  // eslint-disable-line no-undef
+  }
+  catch (error) {
+    return fail('BI Components needs the built file here: import it from dist/bi-components.js (written by `npm run build`), not from src/');
+  }
+}
+
+// The frame gets the text of that function, called in 'frame' mode: a classic script, as a `data:` URL
+// computed once per page.
 let frameScript;
 
 function frameScriptUrl() {
-  if (!frameScript) {
-    let code;
-    try {
-      code = __BI_COMPONENTS_FRAME__;  // eslint-disable-line no-undef
-    }
-    catch (error) {
-      fail('buildSrcdoc needs the built file: import it from dist/bi-components.js (written by `npm run build`), not from src/');
-    }
-    frameScript = toDataUrl(code);
-  }
+  frameScript ??= toDataUrl(`(${builtComponents()})('frame');`);
   return frameScript;
+}
+
+let pageDashboard;
+
+// The components in the page itself, with the DuckDB-WASM connector: <source-table>, <bar-chart>... read
+// files in the browser. ECharts is on `window.echarts`. Returns a promise of `window.dashboard`, installed
+// just after the call; a second call returns the same promise and defines nothing more.
+//
+//   import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+//   const dashboard = await defineComponents();
+export function defineComponents() {
+  if (!pageDashboard) {
+    builtComponents()('page');
+    pageDashboard = new Promise((resolve) => {
+      if (typeof window.dashboard?.query === 'function') {
+        resolve(window.dashboard);
+      }
+      else {
+        document.addEventListener('dashboard-ready', () => resolve(window.dashboard), { once: true });
+      }
+    });
+  }
+  return pageDashboard;
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:

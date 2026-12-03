@@ -5,7 +5,9 @@
 //
 // Only `mode: "table"` QuerySpecs are supported (components with a `table` attribute).
 
-import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
+// Loaded when the connector starts: a page that never shows a <source-table> downloads none of it, and the
+// built file (dist/bi-components.js) does not carry it.
+const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
 
@@ -90,6 +92,7 @@ class DuckDBEngine {
   }
 
   async start() {
+    const duckdb = await import(DUCKDB_URL);
     const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
     const workerUrl = URL.createObjectURL(
       new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' })

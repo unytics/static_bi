@@ -38,13 +38,17 @@ async function clickChart(page, frame, selector, label, { ctrl = false, index = 
 const results = [];
 // A check that never ends would hold the whole run (and the CI job) forever: it fails after LIMIT_MS
 const LIMIT_MS = 120000;
+// The last step a check announced, given when it times out
+let lastStep = '';
+const step = (label) => { lastStep = label; };
 async function check(name, run) {
   const started = Date.now();
+  lastStep = 'start';
   let timer;
   try {
     await Promise.race([
       run(),
-      new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`Still running after ${LIMIT_MS / 1000} s`)), LIMIT_MS); }),
+      new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`Still running after ${LIMIT_MS / 1000} s, at step: ${lastStep}`)), LIMIT_MS); }),
     ]);
     results.push(true);
     console.log(`✔ ${name} (${Date.now() - started} ms)`);
@@ -190,6 +194,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html`);
   const iframeRequests = [];
   page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
+  step('waiting for DASHBOARD_READY');
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
   let frame = await dashboardFrame(page);
   await settle(frame);
@@ -199,6 +204,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   const iframeLoads = (count) => page.waitForFunction(
     (expected) => [...document.querySelectorAll('#console summary')].filter((line) => line.textContent.includes('BRIDGE_READY')).length === expected, count);
 
+  step('sandbox attributes');
   // The sandbox: opaque origin, scripts only, CSP as first element of <head>
   assert.equal(await page.getAttribute('#sandbox iframe', 'sandbox'), 'allow-scripts');
   assert.equal(await frame.evaluate(() => window.origin), 'null');
@@ -218,6 +224,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(await frame.locator('data-table thead th').allTextContents().then((cells) => cells.map((cell) => cell.replace(/[▲▼]/, '').trim()).join('|')),
     'store_code|city|brand|Revenue|Gross margin|Average basket');
 
+  step('brand filter');
   // A filter with nothing but its dimension gets its values from the Host
   assert.deepEqual(await frame.locator('ui-filter[dimension="brand"] option').allTextContents(), ['All', 'Central Optics', 'Glasses & Co', 'Vision Plus']);
   await frame.locator('ui-filter[dimension="brand"] select').selectOption({ label: 'Vision Plus' });
@@ -226,16 +233,19 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await frame.locator('ui-filter[dimension="brand"] select').selectOption({ label: 'All' });
   await settle(frame);
 
+  step('time series');
   // A time series sorted on its time column (what a click on the "date" header of a table sends)
   const series = await frame.evaluate(() => window.dashboard.query({ metrics: ['revenue'], date_granularity: 'month', sort_by: 'date', sort_ascending: false }));
   assert.equal(series.rows[0].date, '2026-11-01');
 
+  step('chart clicks');
   // Click in the iframe -> FILTER_SET -> Host state
   await clickChart(page, frame, 'bar-chart', 'Bretagne');
   assert.deepEqual((await hostState()).filters, { region: 'Bretagne' });
   await clickChart(page, frame, 'bar-chart', 'Occitanie', { ctrl: true });
   assert.deepEqual((await hostState()).filters, { region: ['Bretagne', 'Occitanie'] });
 
+  step('theme');
   // Theme: STATE_SYNC only, the iframe document is not reloaded
   await frame.evaluate(() => { window.__notReloaded = true; });
   await page.check('#dark');
@@ -244,6 +254,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(await frame.evaluate(() => window.dashboard.theme.mode), 'dark');
   assert.equal(await frame.evaluate(() => window.__notReloaded), true);
 
+  step('profile idf');
   // Changing the profile resets the selection: values picked before may be outside the new scope
   assert.deepEqual((await hostState()).filters, { region: ['Bretagne', 'Occitanie'] });
   await page.selectOption('#profile', 'idf');
@@ -256,6 +267,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(await valueQueries(), 2);
   assert.equal(await frame.evaluate(() => window.bic.find('ui-filter[dimension="brand"]').dataset.state), 'ready');
 
+  step('bar-chart-grid');
   // <bar-chart-grid> in semantic mode: time_by is a granularity of the query, not a dimension
   await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<bar-chart-grid id="grid" measure="revenue" by="channel" time_by="month"></bar-chart-grid>'));
   await settle(frame);
@@ -266,6 +278,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await frame.waitForFunction(() => window.dashboard.variables.profile === 'head_office');
   await settle(frame);
 
+  step('mixed preset');
   // Mixed preset: BI Components + custom ECharts charts using window.dashboard.query
   await page.selectOption('#preset', 'mixed');
   await iframeLoads(2);
@@ -275,6 +288,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.match(await consoleText(), /"region_profile"/);
   assert.equal(await frame.evaluate(() => window.echarts.getInstanceByDom(document.getElementById('radar')).getOption().series[0].data.length), 6);
 
+  step('security preset');
   // Hostile preset: what the Host refuses
   const outcomes = async () => {
     await frame.waitForFunction(() => document.getElementById('attempts')?.dataset.done === 'true');
@@ -298,6 +312,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(attempts.length, 10);
   assert.deepEqual(await states(frame), ['bar-chart:error', 'bar-chart:ready']);
 
+  step('regional profile');
   // Regional profile: row-level security is applied by the Host
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });
   await page.selectOption('#profile', 'idf');
@@ -306,6 +321,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await settle(frame);
   assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart', 1).chart.getOption().xAxis[0].data), ['Île-de-France']);
 
+  step('table mode on');
   // ALLOW_TABLE_MODE on: plain aggregations pass, the injection is still refused
   await frame.evaluate(() => { document.getElementById('attempts').dataset.done = ''; });
   await page.check('#allow-table');
@@ -386,6 +402,26 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   assert.deepEqual(others, ['blocked', 'blocked', 'blocked', 'blocked']);
   // The four refusals are logged by the browser, and nothing else
   assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content[- ]Security[- ]Policy/.test(problem)), []);
+  await page.close();
+});
+
+await check('built file in a page: defineComponents() gives the components, DuckDB-WASM and ECharts', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/built.html`);
+  await page.waitForFunction(() => document.getElementById('custom').dataset.done === 'true');
+  await settle(page);
+  const all = await states(page);
+  assert.equal(all.length, 5, all.join(' '));
+  assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
+  assert.match(await text(page, 'score-card', 0), /Revenue €1,121,103/);
+  assert.match(await text(page, 'score-card', 1), /Orders 3,836/);
+  assert.match(await text(page, 'score-card', 2), /Records 4/);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#custom canvas').length), 1);
+  // Cross-filtering, as with the files of src/
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
+  assert.match(await text(page, 'score-card', 1), /Orders 911/);
+  // A second call defines nothing more, and gives the same dashboard
+  assert.equal(await page.evaluate(async () => (await import('/dist/bi-components.js')).defineComponents().then((dashboard) => dashboard === window.dashboard)), true);
+  assert.deepEqual(page.problems, []);
   await page.close();
 });
 

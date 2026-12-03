@@ -13,7 +13,14 @@ A component only knows one thing: **`window.dashboard`**.
         (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
 ```
 
-Pick a connector with one script tag; nothing else changes in the page:
+The connector is the only thing that changes. `dist/bi-components.js`, built from `src/` by `npm run build`, holds the components once and picks the connector for you:
+
+| Call | Where the components run | Connector |
+|---|---|---|
+| `defineComponents()` | In your page | `duckdb-wasm.js`, with `<source-table>` and `<source-view>` |
+| `embedDashboard(container, options)` | In a sandboxed frame it creates | `iframe-bridge.js` in the frame, `host-bridge.js` in your page |
+
+Without the built file, pick a connector with one script tag, then load the components you use:
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>

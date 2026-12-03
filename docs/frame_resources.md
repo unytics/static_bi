@@ -15,7 +15,7 @@ The rule behind every option: **the Host decides, the dashboard never does.** Th
 import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components.js';
 ```
 
-`bi-components.js` holds the two things a Host needs: the code that runs in your page (`embedDashboard`, `restrictFilters`), and, as text, the code that runs in the frame (the components, with ECharts). `embedDashboard` writes that text into the frame: nothing is downloaded when a dashboard is displayed, by your page or by the frame.
+`bi-components.js` holds the two things a Host needs: the code that runs in your page (`embedDashboard`, `restrictFilters`), and, as text, the code that runs in the frame (the components, with ECharts). The same file also puts the components in a page of your own, with `defineComponents()` ([Get started](get_started.md)). `embedDashboard` writes that text into the frame: nothing is downloaded when a dashboard is displayed, by your page or by the frame.
 
 | | Address |
 |---|---|

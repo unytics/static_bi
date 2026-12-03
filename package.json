@@ -2,7 +2,7 @@
   "name": "bi-components",
   "version": "1.2.0",
   "type": "module",
-  "description": "Embed Analytics Everywhere: BI web components. No build step needed to use them in a page; dist/bi-components.js is what a Host imports to run a dashboard in a sandboxed frame.",
+  "description": "Embed Analytics Everywhere: BI web components. dist/bi-components.js puts them in a page (defineComponents) or runs a dashboard in a sandboxed frame (embedDashboard); the modules of src/ also work without any build.",
   "license": "MIT",
   "repository": {
     "type": "git",

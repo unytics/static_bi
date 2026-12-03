@@ -1,12 +1,14 @@
-// Builds dist/bi-components.js, the one file a Host imports to show dashboards in a sandboxed frame:
-// embedDashboard and restrictFilters, and inside it, as text, what a frame runs (every component, ECharts and ssf).
+// Builds dist/bi-components.js, the one file a page imports: embedDashboard (dashboards in a sandboxed frame),
+// defineComponents (the components in the page itself) and restrictFilters. Every component, ECharts and ssf
+// are in it once.
 //
 //   npm run build
 //
 // The modules of src/ stay usable as they are, without any build, in a page of your own: they import
 // their libraries from jsDelivr. Here the same addresses are taken from node_modules, so the built file
 // holds exactly the versions written in the code.
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +37,8 @@ export function installed(url) {
 const libraries = {
   name: 'libraries-from-node-modules',
   setup(build) {
-    build.onResolve({ filter: /^https?:\/\// }, (args) => ({ path: installed(args.path) }));
+    // DuckDB-WASM stays on jsDelivr: imported when a page reads a file, never in a frame
+    build.onResolve({ filter: /^https?:\/\// }, (args) => (args.path.includes('/@duckdb/') ? { path: args.path, external: true } : { path: installed(args.path) }));
   },
 };
 
@@ -44,7 +47,7 @@ const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https:/
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
-  // 1. What runs in a frame: a classic script, with no import, so nothing else to give to the frame
+  // 1. What runs where the components are shown: a classic script with no import (src/frame.js)
   const frame = await build({
     ...common,
     entryPoints: ['src/frame.js'],
@@ -52,15 +55,25 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     plugins: [libraries],
     write: false,
   });
-  // 2. What a Host imports: embedDashboard and restrictFilters, with the text of (1) inside
-  await build({
-    ...common,
-    entryPoints: ['src/host.js'],
-    outfile: path.join(outdir, 'bi-components.js'),
-    format: 'esm',
-    define: { __BI_COMPONENTS_FRAME__: JSON.stringify(frame.outputFiles[0].text) },
-    banner: { js: banner('embedDashboard, restrictFilters, and what a sandboxed frame runs: the components, Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
-  });
+  // 2. What a page imports: embedDashboard, defineComponents and restrictFilters. (1) goes in it as a
+  //    function, __BI_COMPONENTS_FRAME__(__BIC_MODE__): defineComponents calls it, embedDashboard copies its
+  //    text into each frame. One copy of ECharts serves both.
+  const temporary = mkdtempSync(path.join(os.tmpdir(), 'bi-components-'));
+  try {
+    const injected = path.join(temporary, 'frame.js');
+    writeFileSync(injected, `export function __BI_COMPONENTS_FRAME__(__BIC_MODE__) {\n${frame.outputFiles[0].text}\n}\n`);
+    await build({
+      ...common,
+      entryPoints: ['src/host.js'],
+      outfile: path.join(outdir, 'bi-components.js'),
+      format: 'esm',
+      inject: [injected],
+      banner: { js: banner('embedDashboard, defineComponents, restrictFilters, and the components: Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
+    });
+  }
+  finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
   return outdir;
 }
 

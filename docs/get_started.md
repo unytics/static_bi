@@ -29,18 +29,17 @@ Create `my_first_dashboard.html` with this content:
   by="date_trunc('month', date)">
 </line-chart>
 
-<script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/source_tables.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/filters.js"></script>
+<script type="module">
+  import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+  defineComponents();
+</script>
 ```
 
 What each part does:
 
 - `<source-table>` loads a Parquet, CSV or JSON file into an in-browser database and names it.
 - Each component describes what it shows: a `measure` (any SQL aggregate), split `by` a column.
-- The `<script>` tags load the connector (where queries run) and the components you use.
+- The `<script>` loads BI Components, a single file, and `defineComponents()` makes the tags work: every component, and DuckDB-WASM to run the queries in the browser (downloaded when the first `<source-table>` asks for it).
 
 ## 2. Open it in a browser
 
@@ -75,18 +74,31 @@ The page is static, so any host works: your own website or web app, GitHub Pages
 Two things to know:
 
 - **Data files must be reachable by the browser.** A file on another domain needs to allow cross-origin requests (CORS).
-- **The scripts can be self-hosted.** Copy the `src/` folder of the [repository](https://github.com/unytics/bi-components) next to your pages and point the `<script>` tags to it. To also serve ECharts and DuckDB-WASM yourself, see [Customization](customization.md#serving-the-libraries-yourself).
+- **The file can be self-hosted.** Download `bi-components.js` (from the address above, or `npm install bi-components`, in `dist/`) and import it from your own server. It contains ECharts; DuckDB-WASM still comes from jsDelivr, see [Customization](customization.md#serving-the-libraries-yourself) to serve it yourself.
 
 ## Pin a version
 
-The addresses above always serve the latest version. For a page that must keep working as it is, load a fixed version instead, from the jsDelivr CDN:
+The address above always serves the latest version. For a page that must keep working as it is, load a fixed version instead, from npm through the jsDelivr CDN:
 
-``` html
-<script type="module" src="https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/components/echarts.js"></script>
+``` js
+import { defineComponents } from 'https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js';
 ```
 
-Use the same version for every script of a page. Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md); a change that could break a dashboard only happens in a new major version (`v2.0.0`).
+Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md); a change that could break a dashboard only happens in a new major version (`2.0.0`).
+
+## Without the built file
+
+Each component is also a plain ES module in `src/`, used as it is, without any build: load the connector and only the components you use. This is how the pages of this site load them.
+
+``` html
+<script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/source_tables.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
+<script type="module" src="https://unytics.io/bi-components/src/components/filters.js"></script>
+```
+
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.0/src/...`, the same version for every script of a page.
 
 ## Next steps
 

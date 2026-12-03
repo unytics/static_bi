@@ -87,15 +87,15 @@ The same components run on their own, with [DuckDB-WASM](https://duckdb.org/docs
 <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
 <line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)"></line-chart>
 
-<script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/source_tables.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
-<script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
+<script type="module">
+  import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+  defineComponents();
+</script>
 ```
 
 Save it as an `.html` file and open it: charts are interactive, a click on a bar filters the rest of the page. [Get started](https://unytics.io/bi-components/get_started/).
 
-These addresses serve the latest version. To pin one, load the scripts from `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/...` (see the [changelog](CHANGELOG.md)).
+This address serves the latest version. To pin one, import `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js` (see the [changelog](CHANGELOG.md)). Without any build, the modules of `src/` also work as they are: see [Get started](https://unytics.io/bi-components/get_started/#without-the-built-file).
 
 <br>
 
@@ -163,7 +163,7 @@ npm install && npm run test:e2e
 python3 -m unittest docs/examples/playground/test_playground.py
 ```
 
-`npm test` runs the unit tests (no dependency needed). `npm run build` writes `dist/bi-components.js` (after `npm ci`): the file a Host imports to run a dashboard in a sandboxed frame. `npm run test:e2e` builds, then opens the examples in headless Chromium (needs Playwright).
+`npm test` runs the unit tests (no dependency needed). `npm run build` writes `dist/bi-components.js` (after `npm ci`): the single file a page imports, for its own components (`defineComponents`) or for a sandboxed frame (`embedDashboard`). `npm run test:e2e` builds, then opens the examples in headless Chromium (needs Playwright).
 
 <br>
 

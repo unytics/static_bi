@@ -97,11 +97,11 @@ When no component fits, write the chart yourself with [ECharts](https://echarts.
 </script>
 ```
 
-The script goes after the BI Components scripts. In a sandboxed frame, `window.echarts` is already there and nothing has to be imported.
+The script goes after the BI Components scripts. With the single file, `window.echarts` is already there: replace the import with `const dashboard = await defineComponents();`, which also waits for `window.dashboard`. The same goes for a sandboxed frame, where the components are already defined.
 
 ## Serving the libraries yourself
 
-By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
+The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when the first `<source-table>` asks for it. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">
