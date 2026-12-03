@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
-// The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
+// The sandboxed iframe only receives HTML + BI Components, and talks through postMessage.
 
-import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from '../../src/connectors/host-bridge.js';
+import { embedDashboard, restrictFilters } from '../../dist/bi-components.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -20,7 +20,6 @@ const PROFILES = {
 };
 
 const $ = (id) => document.getElementById(id);
-const iframe = $('sandbox');
 const consoleElement = $('console');
 let messageCount = 0;
 
@@ -55,8 +54,11 @@ function log({ direction, message }, isError = false) {
   consoleElement.scrollTop = consoleElement.scrollHeight;
 }
 
-const bridge = new HostBridge({
-  iframe,
+// BI Components (the components and ECharts) is in the file imported above, and copied in the srcdoc:
+// the iframe itself has no network access.
+const dashboard = embedDashboard($('sandbox'), {
+  css: await fetch('../examples.css').then((response) => response.text()),
+  title: 'Sandboxed dashboard',
   state: {
     filters: {},
     dateRange: ['2026-01-01', '2026-11-30'],
@@ -79,17 +81,13 @@ const bridge = new HostBridge({
     }),
   },
 
-  // --- security: applied AFTER validation, whatever the iframe sent ---
-  enforce(spec) {
-    const profile = PROFILES[bridge.state.variables.profile];
+  // --- every validated query, whatever the iframe sent: the viewer's rights, then the engine ---
+  // In production, an HTTP call to the server that runs the measures engine, which checks the rights again.
+  async resolveQuery(query) {
+    const profile = PROFILES[dashboard.state.variables.profile];
     // Intersection, not overwrite: a click on one allowed value keeps narrowing the result,
     // and asking only for values outside the user's scope is an access error.
-    const filters = restrictFilters(spec.filters, profile.rowLevelSecurity);
-    return { ...spec, filters };
-  },
-
-  // --- execution: in production, an HTTP call to the server that runs the measures engine ---
-  async resolveQuery(spec) {
+    const spec = { ...query, filters: restrictFilters(query.filters, profile.rowLevelSecurity) };
     const { mode, ...args } = spec;
     log({ direction: 'engine', message: { type: mode === 'table' ? 'table engine' : 'engine.query(...)', spec } });
     await new Promise((resolve) => setTimeout(resolve, 150));  // simulated network latency
@@ -100,31 +98,10 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// The BI Components modules and the libraries they use (ECharts) are fetched by the Host and inlined:
-// the iframe itself has no network access. Other choices: host.html?libraries=jsdelivr lets the iframe
-// load the libraries from the public CDN, and `libraries: { origin: 'https://cdn.acme.com' }` from yours.
-const libraries = new URLSearchParams(location.search).get('libraries') || 'inline';
-const bundle = bundleModules([
-  '../../src/connectors/iframe-bridge.js',
-  '../../src/components/echarts.js',
-  '../../src/components/score_cards.js',
-  '../../src/components/datatable.js',
-  '../../src/components/filters.js',
-  '../../src/components/bar_chart_grid.js',
-], { libraries });
-const css = fetch('../examples.css').then((response) => response.text());
-
-async function loadPreset() {
+function loadPreset() {
   const preset = PRESETS.find(({ id }) => id === $('preset').value);
   $('preset-description').textContent = preset.description;
-  bridge.state.filters = {};
-  iframe.srcdoc = buildSrcdoc({
-    body: preset.body,
-    ...(await bundle),
-    css: await css,
-    theme: bridge.state.theme.mode,
-    lang: 'en',
-  });
+  dashboard.load(preset.body);  // the selection is reset; profile and theme are kept
 }
 
 for (const preset of PRESETS) {
@@ -139,16 +116,16 @@ $('profile').onchange = () => {
   $('profile-description').textContent = PROFILES[$('profile').value].description;
   // `variables` changed: every component of the iframe queries again, with the new rights.
   // The selection is reset: values picked under the previous profile may be outside the new scope.
-  bridge.setState({ filters: {}, variables: { ...bridge.state.variables, profile: $('profile').value } });
+  dashboard.setState({ filters: {}, variables: { ...dashboard.state.variables, profile: $('profile').value } });
 };
 $('allow-table').onchange = () => {
-  bridge.allowTableMode = $('allow-table').checked;
-  bridge.setState({ variables: { ...bridge.state.variables, allow_table_mode: bridge.allowTableMode } });
+  dashboard.configure({ allowTableMode: $('allow-table').checked });
+  dashboard.setState({ variables: { ...dashboard.state.variables, allow_table_mode: $('allow-table').checked } });
 };
 $('dark').onchange = () => {
   const mode = $('dark').checked ? 'dark' : 'light';
   document.documentElement.dataset.theme = mode;
-  bridge.setState({ theme: { mode } });
+  dashboard.setState({ theme: { mode } });
 };
 $('clear').onclick = () => {
   consoleElement.replaceChildren();
@@ -158,4 +135,4 @@ $('clear').onclick = () => {
 
 $('profile-description').textContent = PROFILES.head_office.description;
 loadPreset();
-window.bridge = bridge;  // handy from the devtools console
+window.embedded = dashboard;  // handy from the devtools console

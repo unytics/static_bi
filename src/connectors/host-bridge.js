@@ -3,22 +3,26 @@
 // The Host page owns the data, the state and the security rules. The iframe is untrusted:
 // every incoming message is checked (sender identity + strict schema) before anything runs.
 //
-//   const bridge = new HostBridge({
-//     iframe,                              // <iframe sandbox="allow-scripts">
-//     resolveQuery: (spec) => backend(spec),   // returns { rows, meta }
+//   const dashboard = embedDashboard(container, {
+//     html: dashboardHtml,                      // untrusted
 //     dictionary: { metrics: [...], dimensions: [...], attributes: [...] },
-//     enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
+//     // a validated query -> { rows, meta }; your rules go here, and your server checks them again
+//     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
+//
+// `embedDashboard` is the public API (see src/host.js). `HostBridge` and `buildSrcdoc` are its parts,
+// exported for the tests.
 
 import { validateTableSpec } from './sql_compiler.js';
 
-// Content Security Policy of the sandboxed iframe. No network at all by default;
-// `scriptOrigins` lists the only origins scripts may be loaded from (a CDN for the libraries).
-export function buildCsp(scriptOrigins = []) {
+// Content Security Policy of the sandboxed iframe. No network at all by default.
+// `scripts` and `styles` list what the iframe may download, as addresses of files
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js': that file only).
+export function buildCsp({ scripts = [], styles = [] } = {}) {
   return [
     "default-src 'none'",
-    ["script-src 'unsafe-inline' data:", ...scriptOrigins].join(' '),  // inline scripts + inlined modules
-    "style-src 'unsafe-inline'",
+    ["script-src 'unsafe-inline' data:", ...scripts].join(' '),  // inline scripts + embedded files
+    ["style-src 'unsafe-inline'", ...styles].join(' '),
     'img-src data: blob:',
     'font-src data:',
     "connect-src 'none'",   // no fetch / XHR / WebSocket / EventSource / beacon
@@ -149,8 +153,8 @@ function sanitizeParams(params, config) {
 }
 
 // Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: an iframe cannot
-// add arguments to the query. What depends on the user (rights, cache keys...) is added by `enforce`,
-// which is Host code.
+// add arguments to the query. What depends on the user (rights, cache keys...) is added by
+// `resolveQuery`, which is Host code.
 //
 // config: { dictionary: { metrics, dimensions, attributes }, valuesMetric, timeColumn, allowTableMode, tables: { name: [columns] },
 //           namedQueries: [ids] or { id: spec }, comparisons, sanitizeParams, maxLimit }
@@ -231,17 +235,25 @@ export function sanitizeSpec(raw, config = {}) {
 }
 
 
+// Removed in 1.2.0: a Host that kept it would believe its rules apply, while they would be ignored.
+function refuseEnforce(options, where) {
+  if (options && 'enforce' in options) {
+    fail(`${where} has no "enforce" option: apply your rules in resolveQuery, which gets every validated query`);
+  }
+}
+
 export class HostBridge {
 
   // options:
   // - iframe: the sandboxed <iframe> element
-  // - resolveQuery(spec): async, returns { rows, meta } (spec is sanitized then enforced)
-  // - enforce(spec): Host-only rules applied after validation (row-level security, cache keys...)
+  // - resolveQuery(spec): async, returns { rows, meta }. Gets every query once validated: a QuerySpec, or the id
+  //   of a named query the Host resolves itself. Where the Host's rules go (row-level security, cache keys...)
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
   // - every `sanitizeSpec` config key (dictionary, allowTableMode, tables, namedQueries, ...)
   constructor(options) {
+    refuseEnforce(options, 'HostBridge');
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -325,8 +337,7 @@ export class HostBridge {
         const named = this.namedQueries[clean];
         clean = typeof named === 'function' ? named(this.state) : { ...named };
       }
-      const enforced = this.enforce && typeof clean === 'object' ? this.enforce(clean) : clean;
-      const { rows, meta } = await this.resolveQuery(enforced);
+      const { rows, meta } = await this.resolveQuery(clean);
       post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
     }
     catch (error) {
@@ -359,10 +370,6 @@ export class HostBridge {
 // Building the iframe document
 // ---------------------------------------------------------------------------
 
-const IMPORT = (prefix) => new RegExp(`(?:from|import)\\s*\\(?\\s*['"](${prefix}[^'"]+)['"]`, 'g');
-const specifiers = (code, prefix) => [...new Set([...code.matchAll(IMPORT(prefix))].map((match) => match[1]))];
-const replaceSpecifier = (code, from, to) => code.replaceAll(`'${from}'`, `'${to}'`).replaceAll(`"${from}"`, `"${to}"`);
-
 function toDataUrl(code) {
   const bytes = new TextEncoder().encode(code);
   let binary = '';
@@ -372,114 +379,57 @@ function toDataUrl(code) {
   return `data:text/javascript;base64,${btoa(binary)}`;
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} while fetching ${url}`);
+// One file the iframe is allowed to download, as a CSP source: this address and no other
+// (a query string is not part of what a CSP compares).
+function fileSource(url) {
+  const { protocol, origin, pathname } = new URL(url);
+  if (!/^https?:$/.test(protocol) || pathname.endsWith('/') || /[;,']/.test(pathname)) {
+    fail(`The iframe cannot be allowed to load ${url}: give the address of one file, without ";", "," or "'"`);
   }
-  return response.text();
+  return origin + pathname;
 }
 
-const libraryCache = new Map();  // fetched once per Host page, reused by every iframe
-const libraryText = new Map();
-// A failed download is forgotten, so that the next call tries again instead of failing forever.
-const forgetOnError = (cache, key, promise) => promise.catch((error) => {
-  cache.delete(key);
-  throw error;
-});
-const fetchLibrary = (url) => libraryText.get(url) || libraryText.set(url, forgetOnError(libraryText, url, fetchText(url))).get(url);
+// What runs where the components are shown: every component, ECharts and ssf (src/frame.js). `npm run build`
+// puts it in the published file as a function, __BI_COMPONENTS_FRAME__(mode). From the sources, it is missing.
+function builtComponents() {
+  try {
+    return __BI_COMPONENTS_FRAME__;  // eslint-disable-line no-undef
+  }
+  catch (error) {
+    return fail('BI Components needs the built file here: import it from dist/bi-components.js (written by `npm run build`), not from src/');
+  }
+}
 
-// A sandboxed iframe (opaque origin + connect-src 'none') cannot load ES modules from the Host
-// server. This prepares everything the iframe needs, on the Host side:
+// The frame gets the text of that function, called in 'frame' mode: a classic script, as a `data:` URL
+// computed once per page.
+let frameScript;
+
+function frameScriptUrl() {
+  frameScript ??= toDataUrl(`(${builtComponents()})('frame');`);
+  return frameScript;
+}
+
+let pageDashboard;
+
+// The components in the page itself, with the DuckDB-WASM connector: <source-table>, <bar-chart>... read
+// files in the browser. ECharts is on `window.echarts`. Returns a promise of `window.dashboard`, installed
+// just after the call; a second call returns the same promise and defines nothing more.
 //
-// - the BI Components modules (`urls`) and their relative imports are fetched and inlined as `data:` URLs;
-// - the third-party libraries they import by absolute URL (ECharts...) are handled according to `libraries`:
-//     'inline' (default)                 copies embedded in the srcdoc: the iframe has no network access at all
-//     { origin: 'https://cdn.acme.com' } loaded by the iframe from your own CDN, the only origin its CSP allows.
-//                                        Files are expected at the same paths as on jsDelivr; give
-//                                        `url: (libraryUrl) => yourUrl` for another layout. The CDN must send CORS headers.
-//     'jsdelivr'                         loaded by the iframe from the public jsDelivr CDN
-// - `source: (libraryUrl) => url` tells where the Host itself fetches the libraries to inline
-//   (for instance copies served from its own domain), instead of jsDelivr.
-//
-// Returns `{ modules, importMap, csp }`, to spread into `buildSrcdoc`. The import map holds the inlined
-// modules and redirects the library URLs written in the components to the chosen location; `modules` are
-// the names to import in the iframe; the CSP matches the choice made for the libraries.
-export async function bundleModules(urls, { base = globalThis.location?.href, libraries = 'inline', source } = {}) {
-  // Each BI Components module is embedded once, under a name of the import map. Its relative imports are
-  // rewritten to those names, so a module shared by several others is not duplicated.
-  const imports = {};
-  const name = (url) => `@bi-components${new URL(url).pathname}`;
-  const cache = new Map();
-  const externals = new Set();
-  const load = (url) => {
-    if (!cache.has(url)) {
-      cache.set(url, (async () => {
-        let code = await fetchText(url);
-        specifiers(code, 'https?://').forEach((library) => externals.add(library));
-        for (const specifier of specifiers(code, '\\.{1,2}/')) {
-          const dependency = new URL(specifier, url).href;
-          code = replaceSpecifier(code, specifier, name(dependency));
-          await load(dependency);
-        }
-        imports[name(url)] = toDataUrl(code);
-      })());
-    }
-    return cache.get(url);
-  };
-  const entries = urls.map((url) => new URL(url, base).href);
-  await Promise.all(entries.map(load));
-  const modules = entries.map(name);
-
-  if (libraries === 'jsdelivr') {
-    return { modules, importMap: { imports }, csp: buildCsp(['https://cdn.jsdelivr.net']) };
+//   import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+//   const dashboard = await defineComponents();
+export function defineComponents() {
+  if (!pageDashboard) {
+    builtComponents()('page');
+    pageDashboard = new Promise((resolve) => {
+      if (typeof window.dashboard?.query === 'function') {
+        resolve(window.dashboard);
+      }
+      else {
+        document.addEventListener('dashboard-ready', () => resolve(window.dashboard), { once: true });
+      }
+    });
   }
-  if (libraries !== 'inline') {
-    const origin = new URL(libraries.origin).origin;
-    const locate = libraries.url || ((library) => origin + new URL(library).pathname);
-    for (const library of externals) {
-      imports[library] = locate(library);
-    }
-    return { modules, importMap: { imports }, csp: buildCsp([origin]) };
-  }
-
-  // Inline: each library, and the files it imports itself, becomes a data: URL of the import map.
-  const inline = (library) => {
-    const key = `${library}\n${source ? source(library) : ''}`;
-    if (!libraryCache.has(key)) {
-      libraryCache.set(key, forgetOnError(libraryCache, key, (async () => {
-        let code = await fetchLibrary(source ? source(library) : library);
-        const dependencies = [];
-        for (const specifier of specifiers(code, '(?:\\.{1,2})?/')) {
-          // The scan is textual: in a minified library, something that looks like an import may be
-          // an ordinary string. Only what can really be fetched is treated as a dependency; the rest
-          // is left untouched instead of breaking the whole dashboard.
-          const dependency = new URL(specifier, library).href;
-          try {
-            await fetchLibrary(source ? source(dependency) : dependency);
-          }
-          catch (error) {
-            console.warn(`bundleModules: "${specifier}" found in ${library} is not a module that can be fetched, left as is (${error.message})`);
-            continue;
-          }
-          code = replaceSpecifier(code, specifier, dependency);
-          dependencies.push(dependency);
-        }
-        return { dataUrl: toDataUrl(code), dependencies };
-      })()));
-    }
-    return libraryCache.get(key);
-  };
-  const pending = [...externals];
-  while (pending.length) {
-    const library = pending.pop();
-    if (!(library in imports)) {
-      const { dataUrl, dependencies } = await inline(library);
-      imports[library] = dataUrl;
-      pending.push(...dependencies);
-    }
-  }
-  return { modules, importMap: { imports }, csp: buildCsp() };
+  return pageDashboard;
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
@@ -505,9 +455,17 @@ const LOCKDOWN = `(() => {
 
 const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
+function resourceTag({ type, href, src, text, defer }) {
+  const remote = (url) => (/^data:/.test(url) ? '' : ' crossorigin="anonymous"');  // never a cookie with a request of the frame
+  if (type === 'style') {
+    return href ? `<link rel="stylesheet" href="${attribute(href)}"${remote(href)}>` : `<style>${String(text).replace(/<\/style/gi, '<\\/style')}</style>`;
+  }
+  return `<script src="${attribute(src)}"${remote(src)}${defer ? ' defer' : ''}></script>`;
+}
+
 // The document of the dashboard itself. The CSP <meta> is the very first element of <head>,
 // so that it applies to everything that follows.
-export function buildDashboardDocument({ body = '', modules = [], importMap, css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en' } = {}) {
+export function buildDashboardDocument({ body = '', head = [], css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en' } = {}) {
   return [
     '<!doctype html>',
     `<html lang="${attribute(lang)}" data-theme="${attribute(theme)}">`,
@@ -515,11 +473,11 @@ export function buildDashboardDocument({ body = '', modules = [], importMap, css
     `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta charset="utf-8">',
     '<meta name="referrer" content="no-referrer">',
+    // The stylesheets of the Host come first: `css` can override them
+    ...head.filter((resource) => resource.type === 'style').map(resourceTag),
     `<style>${css}</style>`,
     `<script>${LOCKDOWN}</script>`,
-    // The import map must come before the first module script
-    ...(importMap ? [`<script type="importmap">${JSON.stringify(importMap).replace(/</g, '\\u003c')}</script>`] : []),
-    ...modules.map((specifier) => `<script type="module">import ${JSON.stringify(specifier)};</script>`),
+    ...head.filter((resource) => resource.type !== 'style').map(resourceTag),
     '</head>',
     // Shadow roots declared in HTML are the one place the lockdown script cannot watch
     `<body>${String(body).replace(/shadowroot(?=mode|clonable|delegatesfocus|serializable)/gi, 'data-blocked-shadowroot')}</body>`,
@@ -527,15 +485,41 @@ export function buildDashboardDocument({ body = '', modules = [], importMap, css
   ].join('\n');
 }
 
-// Assembles the `srcdoc` to give to <iframe sandbox="allow-scripts">.
-//   iframe.srcdoc = buildSrcdoc({ body, css, ...await bundleModules([...]) });
-//
-// The dashboard does not sit directly in that iframe but in a second sandboxed frame inside it.
-// The document in between is written here, never by the dashboard author: its CSP (`frame-src 'none'`)
-// is what stops the dashboard from navigating itself to another address with data in the URL, which
-// neither the sandbox nor a CSP inside the dashboard can prevent. It only relays messages both ways.
+// Stylesheets (.css) and classic scripts (.js) the Host gives every dashboard, by their URL (relative to
+// `base`, the address of the page by default). The iframe downloads them: its policy names each file.
+function frameResources(resources = [], base = globalThis.location?.href) {
+  if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
+    fail(`resources must be a list of addresses, got ${JSON.stringify(resources)}`);
+  }
+  const allowed = { scripts: [], styles: [] };  // what the iframe may download
+  const head = resources.map((resource) => {
+    const url = new URL(resource, base).href;
+    const extension = new URL(url).pathname.match(/\.(css|js)$/i)?.[1].toLowerCase();
+    if (!extension) {
+      fail(`resources: ${resource} is neither a stylesheet (.css) nor a classic script (.js)`);
+    }
+    const type = extension === 'css' ? 'style' : 'script';
+    allowed[`${type}s`].push(fileSource(url));
+    return type === 'style' ? { type, href: url } : { type, src: url };
+  });
+  return { allowed, head };
+}
+
+const SRCDOC_OPTIONS = ['body', 'resources', 'css', 'theme', 'lang', 'base'];
+
+// The `srcdoc` of <iframe sandbox="allow-scripts">: the dashboard (`body`, untrusted), and all it needs.
+// BI Components is always copied in it: without `resources`, the iframe has no network access at all.
 export function buildSrcdoc(options = {}) {
-  const csp = options.csp || DEFAULT_CSP;
+  for (const name of Object.keys(options)) {
+    if (!SRCDOC_OPTIONS.includes(name)) {
+      fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
+    }
+  }
+  const { allowed, head } = frameResources(options.resources, options.base);
+  // The components come last, and run when the document is parsed (`defer`), as a module would
+  head.push({ type: 'script', src: frameScriptUrl(), defer: true });
+  const csp = buildCsp(allowed);
+  const { body, css, theme, lang } = options;
   return [
     '<!doctype html>',
     '<html>',
@@ -545,7 +529,7 @@ export function buildSrcdoc(options = {}) {
     '<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } iframe { display: block; border: 0; width: 100%; height: 100%; }</style>',
     '</head>',
     '<body>',
-    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument(options))}"></iframe>`,
+    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument({ body, head, css, csp, theme, lang }))}"></iframe>`,
     `<script>(() => {
   const dashboard = document.querySelector('iframe').contentWindow;
   addEventListener('message', (event) => {
@@ -556,4 +540,92 @@ export function buildSrcdoc(options = {}) {
     '</body>',
     '</html>',
   ].join('\n');
+}
+
+
+// ---------------------------------------------------------------------------
+// embedDashboard: the one function a Host calls
+// ---------------------------------------------------------------------------
+
+const DOCUMENT_OPTIONS = ['html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
+const BRIDGE_OPTIONS = [
+  'resolveQuery', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
+  'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
+  'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
+];
+
+// Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
+// answers its queries. Returns a handle:
+//
+//   dashboard.setState({ theme: { mode: 'dark' } });   // pushed to the running dashboard, no reload
+//   dashboard.load(otherHtml);                         // another dashboard: selection reset, late answers dropped
+//   dashboard.state                                    // { filters, dateRange, options, variables, theme }
+//   dashboard.configure({ allowTableMode: true });     // change a rule of the Host for the next queries
+//   dashboard.destroy();                               // removes the iframe and the listener
+export function embedDashboard(container, options = {}) {
+  if (!container || typeof container.append !== 'function') {
+    fail('embedDashboard needs the element the dashboard goes in');
+  }
+  refuseEnforce(options, 'embedDashboard');
+  for (const name of Object.keys(options)) {
+    if (!DOCUMENT_OPTIONS.includes(name) && !BRIDGE_OPTIONS.includes(name)) {
+      fail(`embedDashboard has no "${name}" option. It takes ${[...DOCUMENT_OPTIONS, ...BRIDGE_OPTIONS].join(', ')}`);
+    }
+  }
+  if (typeof options.resolveQuery !== 'function') {
+    fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
+  }
+  const { html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
+  // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
+  // (a route of a single-page app) still gives every dashboard the same files.
+  const files = frameResources(resources, base).head.map((resource) => resource.href || resource.src);
+
+  const iframe = container.ownerDocument.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
+  iframe.setAttribute('referrerpolicy', 'no-referrer');
+  iframe.title = title;
+  iframe.style.cssText = 'display: block; width: 100%; height: 100%; border: 0;';
+  container.append(iframe);
+
+  const state = { ...bridgeOptions.state };
+  if (theme) {
+    state.theme = { ...state.theme, mode: theme };
+  }
+  const bridge = new HostBridge({ ...bridgeOptions, state, iframe, target: container.ownerDocument.defaultView });
+  // What a new dashboard starts from: the selection given at first (filters, period, options), never what
+  // the viewer chose in the previous one. Theme and variables (who is looking) are kept.
+  const { filters, dateRange, options: initialOptions } = bridge.state;
+  const selection = JSON.stringify({ filters, dateRange, options: initialOptions });
+
+  const dashboard = {
+    iframe,
+    get state() {
+      return bridge.state;
+    },
+    setState(partial) {
+      bridge.setState(partial);
+    },
+    configure(rules = {}) {
+      for (const name of Object.keys(rules)) {
+        if (!BRIDGE_OPTIONS.includes(name) || name === 'state') {
+          fail(`configure takes the rules of embedDashboard (${BRIDGE_OPTIONS.filter((option) => option !== 'state').join(', ')}), not "${name}"`);
+        }
+      }
+      Object.assign(bridge, rules);
+    },
+    load(nextHtml, nextState = {}) {
+      Object.assign(bridge.state, JSON.parse(selection), nextState);
+      bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
+      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), resources: files, css, lang, theme: bridge.state.theme?.mode });
+      bridge.onStateChange?.(bridge.state);  // the selection was reset
+    },
+    destroy() {
+      bridge.destroy();
+      iframe.remove();
+    },
+  };
+  if (html !== undefined) {
+    dashboard.load(html);
+  }
+  return dashboard;
 }

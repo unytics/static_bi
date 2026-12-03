@@ -686,6 +686,8 @@
       
         
       
+        
+      
     
     
     
@@ -759,7 +761,7 @@
 <h2 id="why-this-format-suits-a-model">Why this format suits a model<a class="headerlink" href="#why-this-format-suits-a-model" title="Permanent link">¶</a></h2>
 <p>Letting a model write what your users will run is first a security question. That is where most of the work went:</p>
 <ul>
-<li><strong>What it writes is contained.</strong> Generated HTML and JavaScript run in a sandboxed frame with no network access. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.</li>
+<li><strong>What it writes is contained.</strong> Generated HTML and JavaScript run in a sandboxed frame that can reach no server. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.</li>
 <li><strong>Every request is checked.</strong> The frame can only <em>ask</em> your application for data. Your application validates each request, and refuses anything you did not allow.</li>
 <li><strong>The viewer's rights apply, whoever wrote the page.</strong> Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.</li>
 <li><strong>Mistakes are visible, not dangerous.</strong> A refused request shows its reason in the component, which is also what you feed back to the model.</li>
@@ -811,8 +813,8 @@
 </code></pre></div>
 <ol>
 <li>Your chat sends the conversation to a model, with a <strong>system prompt</strong> that describes the components and your data dictionary.</li>
-<li>The model answers with HTML. Your application puts it in a <strong>sandboxed frame</strong> (<code>buildSrcdoc</code>), which has no network access.</li>
-<li>Components ask for data: names of your dictionary, or expressions on the tables you expose. The <strong>Host</strong> (<code>HostBridge</code>) rejects anything else.</li>
+<li>The model answers with HTML. Your application puts it in a <strong>sandboxed frame</strong> (<code>embedDashboard</code>), which can only load the files you chose, or none.</li>
+<li>Components ask for data: names of your dictionary, or expressions on the tables you expose. The <strong>Host</strong> (<code>embedDashboard</code>) rejects anything else.</li>
 <li>Your <strong>backend</strong> adds what depends on the person (row-level security) and computes the answer.</li>
 </ol>
 <p>Steps 2 to 4 are what this project provides. See <a href="../integrations/">Embed in your app</a> for the code, and <a href="../architecture/#security-model-a-dashboard-written-by-someone-else">Architecture and security</a> for what the sandbox guarantees.</p>
@@ -825,11 +827,19 @@ Answer with one or two plain sentences, then ONE block of HTML. No explanation o
 ## What you write
 
 An HTML fragment (no &lt;html&gt;, &lt;head&gt; or &lt;body&gt;). It is displayed in a sandboxed frame that already
-provides the components below and a stylesheet.
+provides the components below, Tailwind CSS 4 and daisyUI 5.
 
-- The frame has no network access: never reference external scripts, styles, images or fonts.
-- Layout classes: "toolbar" (filters), "grid" (charts), "grid cards" (key figures),
-  "card" (one block), "card wide" (full-width block). One &lt;h1&gt;, then an &lt;h2&gt; inside each card.
+- Never reference external scripts, styles, images or fonts: the frame cannot load them.
+- Never write CSS. Use the classes of Tailwind (layout, spacing, text) and of daisyUI (card, stats,
+  tabs, badge, alert, collapse, progress, table...).
+- Colors: daisyUI names only (bg-base-100, border-base-300, text-base-content/70, text-primary,
+  badge-success...). They follow the light and dark themes; a fixed color does not.
+- What you write at the top level is stacked with a gap. Start with one &lt;h1 class="text-2xl font-semibold"&gt;.
+- Filters go in &lt;div class="flex flex-wrap items-center gap-3"&gt;.
+- Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
+  &lt;div class="card card-border bg-base-100"&gt;&lt;div class="card-body"&gt;
+    &lt;h2 class="card-title text-base"&gt;Title&lt;/h2&gt; ...
+  &lt;/div&gt;&lt;/div&gt;
 - Use ONLY the measures and dimensions of the data dictionary. Any other name is refused.
 
 ## Components
@@ -870,7 +880,7 @@ Dimensions:
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>
-<li><strong>Describe your layout classes</strong>, as the prompt does with <code>toolbar</code>, <code>grid</code> and <code>card</code>. Generated pages then look like the rest of your product.</li>
+<li><strong>Give the frame a CSS framework, and forbid CSS.</strong> The playground gives every dashboard <a href="../frame_resources/#a-css-framework-for-generated-dashboards">daisyUI and Tailwind</a>, which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.</li>
 <li><strong>Feed errors back.</strong> When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.</li>
 <li><strong>Keep one measure per chart.</strong> It is a rule of the components, and it keeps generated charts readable.</li>
 </ul>

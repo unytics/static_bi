@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/customization/">
       
       
-        <link rel="prev" href="../integrations/">
+        <link rel="prev" href="../frame_resources/">
       
       
         <link rel="next" href="../architecture/">
@@ -575,6 +575,8 @@
       
         
       
+        
+      
     
     
     
@@ -640,6 +642,34 @@
     
   
     Embed in your app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frame_resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Libraries and CSS of the frame
   
 
     
@@ -884,7 +914,7 @@
 <p><code>data-theme="dark"</code> on <code>&lt;html&gt;</code> starts the page in dark mode. To switch while the page is open:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// or 'light'</span>
 </code></pre></div>
-<p>Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with <code>bridge.setState({ theme: { mode: 'dark' } })</code>.</p>
+<p>Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with <code>dashboard.setState({ theme: { mode: 'dark' } })</code>.</p>
 <h2 id="number-formats">Number formats<a class="headerlink" href="#number-formats" title="Permanent link">¶</a></h2>
 <p><code>format</code> (charts, score cards) and <code>formats</code> (tables) accept four names:</p>
 <table>
@@ -924,7 +954,7 @@
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">locale</span><span class="o">:</span><span class="w"> </span><span class="s1">'en-GB'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
-<p>In a sandboxed frame, pass <code>lang</code> to <code>buildSrcdoc</code> and <code>variables: { locale }</code> in the state of the <code>HostBridge</code>.</p>
+<p>In a sandboxed frame, give <code>embedDashboard</code> the options <code>lang</code> and <code>state: { variables: { locale } }</code>.</p>
 <h2 id="custom-charts">Custom charts<a class="headerlink" href="#custom-charts" title="Permanent link">¶</a></h2>
 <p>When no component fits, write the chart yourself with <a href="https://echarts.apache.org/">ECharts</a> and the same data access as the built-in components. The ECharts theme named <code>app</code> follows the colors above:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"my-chart"</span> <span class="na">style</span><span class="o">=</span><span class="s">"height: 300px"</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
@@ -948,15 +978,15 @@
 <span class="w">  </span><span class="nx">render</span><span class="p">();</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>The script goes after the BI Components scripts. In a sandboxed frame, <code>window.echarts</code> is already there and nothing has to be imported.</p>
+<p>The script goes after the BI Components scripts. With the single file, <code>window.echarts</code> is already there: replace the import with <code>const dashboard = await defineComponents();</code>, which also waits for <code>window.dashboard</code>. The same goes for a sandboxed frame, where the components are already defined.</p>
 <h2 id="serving-the-libraries-yourself">Serving the libraries yourself<a class="headerlink" href="#serving-the-libraries-yourself" title="Permanent link">¶</a></h2>
-<p>By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To serve them from your own domain, redirect their addresses with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the BI Components scripts:</p>
+<p>The single file <code>bi-components.js</code> contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when <code>defineComponents()</code> is called. The modules of <code>src/</code> load both from jsDelivr. To serve them from your own domain, redirect their addresses with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the BI Components scripts:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
 <span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 <span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>DuckDB-WASM also downloads its Parquet and JSON readers from <code>extensions.duckdb.org</code> the first time a page reads such a file; CSV files and records pushed by a script need no download.</p>
-<p>Sandboxed frames do not need this: their Host embeds the libraries in the frame, which has no network access. See <a href="../architecture/#where-the-iframe-gets-its-libraries">where the iframe gets its libraries</a>.</p>
+<p>Sandboxed frames do not use this: their Host decides what the frame loads, and from where. See <a href="../frame_resources/">Libraries and CSS of the frame</a>.</p>
 
 
 

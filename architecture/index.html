@@ -573,6 +573,8 @@
       
         
       
+        
+      
     
     
     
@@ -638,6 +640,34 @@
     
   
     Embed in your app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frame_resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Libraries and CSS of the frame
   
 
     
@@ -847,7 +877,29 @@ A component only knows one thing: <strong><code>window.dashboard</code></strong>
         DuckDB-WASM in the browser           postMessage  &lt;-&gt;  Host (connectors/host-bridge.js)
         (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
 </code></pre></div>
-<p>Pick a connector with one script tag; nothing else changes in the page:</p>
+<p>The connector is the only thing that changes. <code>dist/bi-components.js</code>, built from <code>src/</code> by <code>npm run build</code>, holds the components once and picks the connector for you:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Where the components run</th>
+<th>Connector</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defineComponents()</code></td>
+<td>In your page</td>
+<td><code>duckdb-wasm.js</code>, with <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code></td>
+</tr>
+<tr>
+<td><code>embedDashboard(container, options)</code></td>
+<td>In a sandboxed frame it creates</td>
+<td><code>iframe-bridge.js</code> in the frame, <code>host-bridge.js</code> in your page</td>
+</tr>
+</tbody>
+</table>
+<p>Without the built file, pick a connector with one script tag, then load the components you use:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="cm">&lt;!-- or, inside a sandboxed iframe --&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/iframe-bridge.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -991,11 +1043,11 @@ Result rows are keyed by the exact strings of the spec (<code>row["avg(stock_val
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"semantic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"like_for_like"</span><span class="p">,</span><span class="w"> </span><span class="nt">"with_tax"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). On the Host side they are <strong>dropped unless you validate them</strong>: give <code>sanitizeParams: (params) =&gt; cleanParams</code> to <code>HostBridge</code>, a function that returns what it accepts or throws.</p>
+<p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). On the Host side they are <strong>dropped unless you validate them</strong>: give <code>sanitizeParams: (params) =&gt; cleanParams</code> to <code>embedDashboard</code>, a function that returns what it accepts or throws.</p>
 <div class="admonition warning">
 <p class="admonition-title">Decided by the Host only</p>
 <p>An iframe cannot add arguments to a query: unknown keys are dropped, and <code>params</code> only pass your validator.
-Whatever depends on the user (rights, row-level security, cache keys) is added by <code>enforce</code>, which is Host code.</p>
+Whatever depends on the user (rights, row-level security, cache keys) is added by <code>resolveQuery</code>, which is Host code.</p>
 </div>
 <h3 id="one-measure-per-chart-several-per-table">One measure per chart, several per table<a class="headerlink" href="#one-measure-per-chart-several-per-table" title="Permanent link">¶</a></h3>
 <p>Charts and score cards take a single <code>measure</code> (one coherent Y axis); several series come from <code>breakdown-by</code>.
@@ -1068,30 +1120,103 @@ A global filter only applies to the tables that have the filtered column.
 <li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
 <li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the <code>srcdoc</code> is never reloaded.</li>
 </ul>
-<p>On the Host side, <code>HostBridge</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">HostBridge</span><span class="p">,</span><span class="w"> </span><span class="nx">bundleModules</span><span class="p">,</span><span class="w"> </span><span class="nx">buildSrcdoc</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./src/connectors/host-bridge.js'</span><span class="p">;</span>
+<p>On the Host side, <code>embedDashboard(container, options)</code> creates the sandboxed iframe in <code>container</code>, writes the dashboard in it and answers its queries:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components.js'</span><span class="p">;</span><span class="w">   </span><span class="c1">// built from src/ by `npm run build`</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">bridge</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">HostBridge</span><span class="p">({</span>
-<span class="w">  </span><span class="nx">iframe</span><span class="p">,</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">dictionary</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// white lists</span>
 <span class="w">  </span><span class="nx">allowTableMode</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">                                                   </span><span class="c1">// reject mode "table" and raw SQL</span>
-<span class="w">  </span><span class="nx">enforce</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w">                                                    </span><span class="c1">// Host rules, applied last</span>
+<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w">                                 </span><span class="c1">// every validated query -&gt; { rows, meta }</span>
 <span class="w">    </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">regions</span><span class="w"> </span><span class="p">}),</span><span class="w">      </span><span class="c1">// row-level security</span>
+<span class="w">    </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">regions</span><span class="w"> </span><span class="p">}),</span><span class="w">      </span><span class="c1">// your rules: row-level security</span>
 <span class="w">  </span><span class="p">}),</span>
-<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w">                            </span><span class="c1">// -&gt; { rows, meta }</span>
 <span class="p">});</span>
 
-<span class="nx">iframe</span><span class="p">.</span><span class="nx">srcdoc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">buildSrcdoc</span><span class="p">({</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="k">await</span><span class="w"> </span><span class="nx">bundleModules</span><span class="p">([...])</span><span class="w"> </span><span class="p">});</span>
-<span class="nx">bridge</span><span class="p">.</span><span class="nx">setState</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">                              </span><span class="c1">// STATE_SYNC, no reload</span>
+<span class="nx">dashboard</span><span class="p">.</span><span class="nx">setState</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">                           </span><span class="c1">// STATE_SYNC, no reload</span>
+<span class="nx">dashboard</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">otherHtml</span><span class="p">);</span><span class="w">                                                 </span><span class="c1">// another dashboard</span>
 </code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>html</code></td>
+<td>The dashboard. Without it, nothing is shown until <code>load(html)</code>.</td>
+</tr>
+<tr>
+<td><code>resources</code>, <code>css</code>, <code>theme</code>, <code>lang</code>, <code>title</code></td>
+<td>What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See <a href="../frame_resources/">Libraries and CSS of the frame</a>.</td>
+</tr>
+<tr>
+<td><code>resolveQuery(spec)</code></td>
+<td>Required. Gets every query once validated, and answers it: <code>{ rows, meta }</code>. Your rules go here: row-level security, cache keys. <code>spec</code> is a <code>QuerySpec</code>, or the id of a named query when <code>namedQueries</code> is a list of ids.</td>
+</tr>
+<tr>
+<td><code>dictionary</code>, <code>allowTableMode</code>, <code>tables</code>, <code>namedQueries</code>, <code>valuesMetric</code>, <code>timeColumn</code>, <code>comparisons</code>, <code>maxLimit</code>, <code>sanitizeParams</code></td>
+<td>What a query may contain.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td><code>{ filters, dateRange, options, variables, theme }</code> at start.</td>
+</tr>
+<tr>
+<td><code>onReady()</code>, <code>onStateChange(state)</code>, <code>onRuntimeError(error)</code>, <code>onLog({ direction, message })</code></td>
+<td>What happens in the frame.</td>
+</tr>
+<tr>
+<td><code>maxPendingQueries</code></td>
+<td>Queries running at the same time (200); the others are refused.</td>
+</tr>
+</tbody>
+</table>
+<p>An unknown option is refused. The handle it returns:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setState(partial)</code></td>
+<td>Pushes theme, filters, period or variables to the running dashboard.</td>
+</tr>
+<tr>
+<td><code>load(html, state)</code></td>
+<td>Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by <code>state</code>. Answers to the previous dashboard never reach the new one.</td>
+</tr>
+<tr>
+<td><code>configure(rules)</code></td>
+<td>Changes a rule for the next queries, for instance <code>{ allowTableMode: true }</code>.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>The current state, including what the viewer selected.</td>
+</tr>
+<tr>
+<td><code>iframe</code></td>
+<td>The element it created.</td>
+</tr>
+<tr>
+<td><code>destroy()</code></td>
+<td>Removes the iframe and stops listening.</td>
+</tr>
+</tbody>
+</table>
+<p>Every query of the dashboard is checked before <code>resolveQuery</code> sees it:</p>
 <ul>
-<li>accepts a message only if <code>event.source === iframe.contentWindow</code> (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
-<li>rebuilds every spec from a strict schema: names from the dictionary, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
-<li>accepts a query with a dimension and no metric as "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
-<li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;</li>
-<li><code>bundleModules</code> inlines the BI Components modules as <code>data:</code> URLs (a sandboxed iframe cannot fetch them); <code>buildSrcdoc</code> puts the CSP first.</li>
+<li>a message is accepted only if <code>event.source</code> is the iframe it created (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
+<li>every spec is rebuilt from a strict schema: names from the dictionary, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
+<li>a query with a dimension and no metric is "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
+<li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).</li>
 </ul>
+<p>The document of the frame starts with its CSP, then the components and ECharts as one script (carried by <code>bi-components.js</code> and copied in the <code>srcdoc</code>, since a sandboxed iframe can fetch nothing), then <a href="../frame_resources/">what else you give every dashboard</a>.</p>
 <h3 id="calling-a-server-from-resolvequery">Calling a server from <code>resolveQuery</code><a class="headerlink" href="#calling-a-server-from-resolvequery" title="Permanent link">¶</a></h3>
 <p><code>resolveQuery</code> usually forwards the validated spec to your backend with an HTTP call (<code>fetch</code>), one call per <code>QUERY_REQ</code>.</p>
 <div class="admonition warning">
@@ -1100,10 +1225,10 @@ A global filter only applies to the tables that have the filtered column.
 <p>The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit">Streamlit server of the playground</a> shows the pattern that works, with <code>st.components.v2</code>: <code>resolveQuery</code> gathers the queries during a fixed 10 ms window, then sends every query still waiting for an answer as one value; Python answers the missing ones and reruns once. See <a href="../integrations/#streamlit">Embed in your app</a>.</p>
 </div>
 <h3 id="row-level-security">Row-level security<a class="headerlink" href="#row-level-security" title="Permanent link">¶</a></h3>
-<p>Apply the user's restrictions in <code>enforce</code> with <code>restrictFilters</code>, which <strong>intersects</strong> them with what the iframe asked instead of overwriting it:</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./src/connectors/host-bridge.js'</span><span class="p">;</span>
+<p>Apply the user's restrictions in <code>resolveQuery</code> with <code>restrictFilters</code>, which <strong>intersects</strong> them with what the iframe asked instead of overwriting it:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components.js'</span><span class="p">;</span>
 
-<span class="nx">enforce</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store_code</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'M001'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M002'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M003'</span><span class="p">]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span>
+<span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store_code</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'M001'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M002'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M003'</span><span class="p">]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span>
 </code></pre></div>
 <ul>
 <li>no filter asked on the dimension: the user's three stores;</li>
@@ -1111,6 +1236,7 @@ A global filter only applies to the tables that have the filtered column.
 <li>only values outside the user's scope (<code>M999</code>): the query is refused with an access error;</li>
 <li>a user whose allowed list is empty: refused as well. An empty list never means "no restriction".</li>
 </ul>
+<p>Every query of the frame goes through <code>resolveQuery</code>, and nothing else reaches your engine: there is no second path to protect. The Host runs in the viewer's browser, so these rules stop a dashboard, not the viewer, who can change them with the developer tools of the browser. Your server applies the rights of the session again, as the <a href="../integrations/#streamlit">Python examples</a> do.</p>
 <h3 id="security-model-a-dashboard-written-by-someone-else">Security model: a dashboard written by someone else<a class="headerlink" href="#security-model-a-dashboard-written-by-someone-else" title="Permanent link">¶</a></h3>
 <p>The case to design for: a malicious author writes a dashboard (HTML <strong>and JavaScript</strong>, both allowed), and another person opens it. The dashboard then runs with the rights of the person looking at it.</p>
 <p><strong>What the author's code can do, by design</strong></p>
@@ -1129,15 +1255,15 @@ A global filter only applies to the tables that have the filtered column.
 <tbody>
 <tr>
 <td>Read the Host page, its cookies, storage or tokens</td>
-<td><code>sandbox="allow-scripts"</code> without <code>allow-same-origin</code>: the dashboard has its own empty origin. <code>HostBridge</code> refuses to start on an iframe with any other sandbox flag.</td>
+<td><code>sandbox="allow-scripts"</code> without <code>allow-same-origin</code>: the dashboard has its own empty origin. <code>embedDashboard</code> creates the iframe itself, with this attribute and no other.</td>
 </tr>
 <tr>
 <td>Send data out with <code>fetch</code>, images, CSS, fonts, forms, beacons</td>
-<td>The CSP of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>).</td>
+<td>The CSP of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>). When the Host gives the frame <a href="../frame_resources/#what-the-frame-can-reach">files to download</a>, the policy names each file: no other address can be requested.</td>
 </tr>
 <tr>
 <td>Navigate itself to <code>https://evil.example/?data=...</code></td>
-<td><code>buildSrcdoc</code> puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is <code>frame-src 'none'</code>. The Host needs no configuration for this.</td>
+<td><code>embedDashboard</code> puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is <code>frame-src 'none'</code>. The Host needs no configuration for this.</td>
 </tr>
 <tr>
 <td>Navigate the Host page, open popups or dialogs, start downloads</td>
@@ -1145,11 +1271,11 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
-<td><code>HostBridge</code> validation; table mode is off by default.</td>
+<td>The validation of every query; table mode is off by default.</td>
 </tr>
 <tr>
 <td>See more than the viewer</td>
-<td><code>enforce</code> and <code>restrictFilters</code>, which run on the Host.</td>
+<td><code>restrictFilters</code> in <code>resolveQuery</code>, on the Host, and the rights checked again by your server.</td>
 </tr>
 <tr>
 <td>Flood the engine in the viewer's name</td>
@@ -1162,54 +1288,20 @@ A global filter only applies to the tables that have the filtered column.
 <ol>
 <li><strong>Anything the Host stores or shows to other people is a way out.</strong> The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.<ul>
 <li>Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.</li>
-<li>Never give <code>onRuntimeError</code> messages to the author or to a shared log without review. <code>HostBridge</code> clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.</li>
+<li>Never give <code>onRuntimeError</code> messages to the author or to a shared log without review. <code>embedDashboard</code> clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.</li>
 </ul>
 </li>
 <li><strong><code>variables</code> are readable by the dashboard.</strong> Never put tokens, e-mail addresses or anything secret in them.</li>
-<li><strong>Other message listeners of your page.</strong> The dashboard can call <code>postMessage</code> on any window above it. <code>HostBridge</code> only accepts messages from its own iframe; your other <code>message</code> listeners must check <code>event.source</code> or <code>event.origin</code> (which is <code>"null"</code> for the dashboard) too.</li>
+<li><strong>Other message listeners of your page.</strong> The dashboard can call <code>postMessage</code> on any window above it. <code>embedDashboard</code> only accepts messages from its own iframe; your other <code>message</code> listeners must check <code>event.source</code> or <code>event.origin</code> (which is <code>"null"</code> for the dashboard) too.</li>
 <li><strong>The viewer can be fooled.</strong> The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.</li>
 <li><strong>Low-volume technical channels.</strong> WebRTC and DNS hints are not covered by <code>connect-src</code>. The first script of the dashboard removes the WebRTC constructors and any nested frame (which would get them back), but this is JavaScript defense in depth, not a browser guarantee. A determined author may still leak a few bytes per second.</li>
 <li><strong>Availability.</strong> A dashboard can freeze the tab with an endless loop. Nothing here prevents it; reloading without the dashboard does.</li>
 </ol>
 <p>In short: with these protections a malicious dashboard cannot take over the viewer's session or the Host, and has no direct way to send data out. Treat what it shows as untrusted, and treat what it sends you as untrusted text you keep private.</p>
 <p>Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.</p>
-<h3 id="where-the-iframe-gets-its-libraries">Where the iframe gets its libraries<a class="headerlink" href="#where-the-iframe-gets-its-libraries" title="Permanent link">¶</a></h3>
-<p>The components import ECharts by its jsDelivr URL. <code>bundleModules(urls, { libraries })</code> decides what that URL resolves to inside the iframe, with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a>, and returns the matching CSP:</p>
-<table>
-<thead>
-<tr>
-<th><code>libraries</code></th>
-<th>The iframe loads the libraries from</th>
-<th>Origins allowed by the CSP</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>'inline'</code> (default)</td>
-<td>copies embedded in the <code>srcdoc</code> by the Host</td>
-<td>none: no network access at all</td>
-</tr>
-<tr>
-<td><code>{ origin: 'https://cdn.acme.com' }</code></td>
-<td>your own CDN</td>
-<td>that origin only</td>
-</tr>
-<tr>
-<td><code>'jsdelivr'</code></td>
-<td>the public jsDelivr CDN</td>
-<td><code>https://cdn.jsdelivr.net</code> only</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong>Inline</strong> adds about 1.45 MB to the <code>srcdoc</code> (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. <code>source: (libraryUrl) =&gt; url</code> makes the Host fetch them from its own domain instead of jsDelivr.</li>
-<li><strong>Your own CDN</strong> must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (<code>/npm/echarts@6.1.0/dist/echarts.esm.min.js</code>); pass <code>url: (libraryUrl) =&gt; yourUrl</code> for another layout.</li>
-</ul>
-<p>A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
-<span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
-<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</code></pre></div>
+<h3 id="what-the-frame-loads">What the frame loads<a class="headerlink" href="#what-the-frame-loads" title="Permanent link">¶</a></h3>
+<p>The frame downloads nothing by default: <code>embedDashboard</code> copies the components and ECharts into the <code>srcdoc</code>, from the file the Host imported. The Host can add files of its own to every dashboard (a CSS framework) with <code>resources</code>: the frame downloads those, and its policy names each file, never a domain.</p>
+<p>The options, how the document of the frame is written, and what the frame can reach are in <a href="../frame_resources/">Libraries and CSS of the frame</a>.</p>
 <h2 id="theme">Theme<a class="headerlink" href="#theme" title="Permanent link">¶</a></h2>
 <p><code>window.dashboard.theme.mode</code> drives <code>data-theme</code> on <code>&lt;html&gt;</code>. Components read CSS variables: <code>--bic-bg</code>, <code>--bic-fg</code>, <code>--bic-border</code>, <code>--bic-primary</code>, <code>--bic-success</code>, <code>--bic-error</code>, which default to the DaisyUI variables (<code>--color-base-100</code>, <code>--color-base-content</code>, <code>--color-base-300</code>, <code>--color-primary</code>...) when the page defines them.
 The same values feed an ECharts theme named <code>"app"</code>, so custom charts match the built-in ones:</p>
