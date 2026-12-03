@@ -111,4 +111,4 @@ By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To
 
 DuckDB-WASM also downloads its Parquet and JSON readers from `extensions.duckdb.org` the first time a page reads such a file; CSV files and records pushed by a script need no download.
 
-Sandboxed frames do not need this: their Host embeds the libraries in the frame, which has no network access. See [where the iframe gets its libraries](architecture.md#where-the-iframe-gets-its-libraries).
+Sandboxed frames do not use this: their Host decides what the frame loads, and from where. See [Libraries and CSS of the frame](frame_resources.md).

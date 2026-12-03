@@ -64,6 +64,7 @@ Your backend should still check what it receives, as any API does: the Host runs
 Go further:
 
 - [Semantic playground](examples/sandbox-semantic-layer/host.html): a Host in a static page, with a hostile dashboard to try and a live view of the messages.
+- [Libraries and CSS of the frame](frame_resources.md): embed the libraries or let the frame load them, and give every dashboard a CSS framework.
 - [Architecture and security](architecture.md#connector-2-iframe-bridgejs-host-bridgejs): the protocol, the options of `HostBridge`, the security model.
 - [Generative AI](generative_ai.md): the system prompt that makes a model write these dashboards.
 
@@ -82,7 +83,7 @@ The two playground servers are interchangeable: one interface, one core, and a t
 What they share:
 
 - **The dashboard never goes into the page itself.** The page mounts `<iframe sandbox="allow-scripts">`, driven by `HostBridge` and `buildSrcdoc`.
-- **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/` and inlines them, with ECharts cached on first run.
+- **No build step, no copy of `src/`**: a small Python bundler reads the ES modules from `src/` and inlines them. ECharts is embedded too (the Streamlit app) or loaded by the frame from its URL (the playground, which also gives its dashboards daisyUI and Tailwind): see [Libraries and CSS of the frame](frame_resources.md#preparing-the-bundle-on-a-server).
 - **Queries travel in batches.** The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.
 - **Checked again on the server**: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
 

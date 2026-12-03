@@ -3,10 +3,11 @@
 No npm, no build step, no copy of `src/`: the ES modules are read from disk and turned into
 `data:` URLs, the same way `bundleModules` of `src/connectors/host-bridge.js` does in a browser.
 
-- `bundle_dashboard()`: what the sandboxed iframe needs (modules + import map, libraries inlined);
+- `bundle_dashboard()`: what the sandboxed iframe needs (modules, import map, resources, what it may download);
 - `build_host_component_js()`: the JavaScript of the interface (`frontend/playground_ui.js`), which runs in the page.
 
-ECharts, ssf and two fonts are downloaded once from jsDelivr into `.vendor_cache/` (git-ignored).
+ECharts, ssf and two fonts are downloaded once from jsDelivr into `.vendor_cache/` (git-ignored): to be
+embedded in the frame, or only read to find the files they import when the frame loads them itself.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import re
 import urllib.request
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 HERE = Path(__file__).resolve().parent
 PLAYGROUND = HERE.parent
@@ -51,37 +52,105 @@ def vendor(url: str, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str]
     return path.read_text(encoding="utf-8")
 
 
-def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> dict:
-    """Returns `{"modules": [...], "importMap": {"imports": {...}}}` for `buildSrcdoc`."""
+def file_source(url: str) -> str:
+    """One file the iframe may download, as a CSP source: this address and no other."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or parts.path.endswith("/") or re.search(r"[;,'\s\"]", parts.path):
+        raise ValueError(f"The iframe cannot be allowed to load {url}: give the address of one file")
+    return f"{parts.scheme}://{parts.netloc}{parts.path}"
+
+
+def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, libraries: str = "inline", resources=()) -> dict:
+    """Returns `{"modules", "importMap", "head", "allow"}`, to spread into `buildSrcdoc`.
+
+    - `libraries`: what happens to the libraries the components import by their jsDelivr URL (ECharts...).
+      "inline" embeds them in the frame, which then has no network access; "url" lets the frame load them
+      itself, from these files and no other.
+    - `resources`: files added to every dashboard, `{"style": url}`, `{"script": url}` or
+      `{"module": url, "as": "d3"}` (importable by that name). Each one follows `libraries`, unless it
+      says `"inline": True / False`. A file the frame loads may carry `"integrity": "sha384-..."`.
+
+    `allow` lists what the frame may download (`{"scripts": [...], "styles": [...]}`): `buildSrcdoc` writes
+    the Content Security Policy from it, so the policy itself is written in one place, host-bridge.js.
+    """
+    if libraries not in ("inline", "url"):
+        raise ValueError(f'libraries must be "inline" or "url", got {libraries!r}')
     imports: dict[str, str] = {}
-    libraries: list[str] = []
+    externals: list[str] = []
 
     def load(path: Path) -> str:  # a BI Components module: embedded once, under a name
         name = "@bi-components/" + path.relative_to(REPO_ROOT).as_posix()
         if name not in imports:
             imports[name] = ""
             code = path.read_text(encoding="utf-8")
-            libraries.extend(match[2] for match in re.findall(IMPORT % "https?://", code))
+            externals.extend(match[2] for match in re.findall(IMPORT % "https?://", code))
             imports[name] = data_url(re.sub(IMPORT % r"\.{1,2}/", lambda m: m[1] + m[2] + load((path.parent / m[3]).resolve()) + m[2], code))
         return name
 
     modules = [load(SRC / entry) for entry in entries]
-    while libraries:  # third-party files, and the files they import themselves
-        url = libraries.pop()
-        if url in imports:
-            continue
 
-        def absolute(match: re.Match) -> str:
-            dependency = urljoin(url, match[3])
-            try:  # the scan is textual: only what can really be fetched is a dependency
-                vendor(dependency, cache_dir, fetch)
-            except Exception:  # noqa: BLE001
-                return match[0]
-            libraries.append(dependency)
-            return match[1] + match[2] + dependency + match[2]
+    def walk(url: str) -> dict[str, str]:
+        """A third-party module and every file it imports: `{address: code}`, imports made absolute."""
+        files: dict[str, str] = {}
+        pending = [url]
+        while pending:
+            current = pending.pop()
+            if current in files:
+                continue
 
-        imports[url] = data_url(re.sub(IMPORT % r"(?:\.{1,2})?/", absolute, vendor(url, cache_dir, fetch)))
-    return {"modules": modules, "importMap": {"imports": imports}}
+            def absolute(match: re.Match) -> str:
+                dependency = urljoin(current, match[3])
+                try:  # the scan is textual: only what can really be fetched is a dependency
+                    vendor(dependency, cache_dir, fetch)
+                except Exception:  # noqa: BLE001
+                    return match[0]
+                pending.append(dependency)
+                return match[1] + match[2] + dependency + match[2]
+
+            files[current] = re.sub(IMPORT % r"(?:\.{1,2})?/", absolute, vendor(current, cache_dir, fetch))
+        return files
+
+    allow: dict[str, list[str]] = {"scripts": [], "styles": []}
+
+    def allowed(kind: str, url: str) -> None:
+        source = file_source(url)
+        if source not in allow[kind]:
+            allow[kind].append(source)
+
+    def module(url: str, inline: bool) -> None:
+        for address, code in walk(url).items():
+            if inline:
+                imports[address] = data_url(code)
+            else:  # the frame downloads the module itself: the policy names it, and the files it imports
+                allowed("scripts", address)
+
+    for library in dict.fromkeys(externals):
+        module(library, libraries == "inline")
+
+    head: list[dict] = []
+    integrity: dict[str, str] = {}
+    for resource in resources:
+        kinds = [kind for kind in ("style", "script", "module") if isinstance(resource.get(kind), str)]
+        if len(kinds) != 1:
+            raise ValueError(f'A resource is {{"style": url}}, {{"script": url}} or {{"module": url, "as": name}}, got {resource!r}')
+        kind, url = kinds[0], resource[kinds[0]]
+        inline = resource.get("inline", libraries == "inline")
+        checked = {"integrity": resource["integrity"]} if not inline and resource.get("integrity") else {}
+        if kind == "module":
+            if not re.fullmatch(r"[\w@][\w@./-]*", str(resource.get("as", ""))):
+                raise ValueError(f'A module resource needs the name scripts import it by, such as {{"module": url, "as": "d3"}}, got {resource!r}')
+            module(url, inline)
+            imports[resource["as"]] = imports[url] if inline else url
+            if checked:
+                integrity[url] = checked["integrity"]
+        elif kind == "style":
+            head.append({"type": "style", "text": vendor(url, cache_dir, fetch)} if inline else {"type": "style", "href": url, **checked})
+        else:
+            head.append({"type": "script", "src": data_url(vendor(url, cache_dir, fetch)) if inline else url, **checked})
+        if kind != "module" and not inline:
+            allowed(f"{kind}s", url)
+
+    return {"modules": modules, "importMap": {"imports": imports, **({"integrity": integrity} if integrity else {})}, "head": head, "allow": allow}
 
 
 def host_bridge_url(path: Path = SRC / "connectors" / "host-bridge.js") -> str:

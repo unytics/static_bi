@@ -2,6 +2,26 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
+## 2.0.0
+
+What a sandboxed frame loads is now chosen file by file. One option was removed, which is why the first number changes; dashboards and pages of your own are not affected.
+
+### Added
+
+- `bundleModules(urls, { resources })`: files added to every dashboard of a sandboxed frame. `{ style: url }` (a CSS framework, your design system), `{ script: url }`, or `{ module: url, as: 'd3' }` (importable by that name in custom scripts). Each one is embedded in the frame or loaded by it, and may carry an `integrity` hash.
+- `libraries: 'url'`: the frame loads the libraries of the components (ECharts) from their jsDelivr URLs. Its policy names these files one by one: nothing else can be requested.
+- `buildCsp({ scripts, styles })`, and `buildSrcdoc({ allow })` for a bundle prepared on a server.
+- A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
+- The playground gives its dashboards daisyUI and Tailwind, loaded this way. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
+
+### Removed
+
+- `libraries: 'jsdelivr'`, which allowed the frame to request any file of `cdn.jsdelivr.net`. Anyone can publish there, so a hostile dashboard could use it to send data out. Replace it with `libraries: 'url'`. A dashboard that loaded other jsDelivr files by itself must now get them through `resources`.
+
+### Changed
+
+- With `libraries: { origin }`, the frame may also load stylesheets from that origin, not only scripts.
+
 ## 1.1.0
 
 Library upgrades. Dashboards keep the same look and the same figures: every example was compared before and after, component by component and pixel by pixel.

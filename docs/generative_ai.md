@@ -10,7 +10,7 @@ The playground is a chat with recorded conversations. For each answer you can se
 
 Letting a model write what your users will run is first a security question. That is where most of the work went:
 
-- **What it writes is contained.** Generated HTML and JavaScript run in a sandboxed frame with no network access. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.
+- **What it writes is contained.** Generated HTML and JavaScript run in a sandboxed frame that can reach no server. They cannot read your page, its cookies or its tokens, and cannot send data anywhere.
 - **Every request is checked.** The frame can only *ask* your application for data. Your application validates each request, and refuses anything you did not allow.
 - **The viewer's rights apply, whoever wrote the page.** Row-level security is added by your application for the person looking at the dashboard. A dashboard shared by someone else never shows more than its viewer may see.
 - **Mistakes are visible, not dangerous.** A refused request shows its reason in the component, which is also what you feed back to the model.
@@ -48,7 +48,7 @@ In both cases the model never sends a full SQL statement: it sends a description
 ```
 
 1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
-2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`buildSrcdoc`), which has no network access.
+2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`buildSrcdoc`), which can only load the files you chose, or none.
 3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`HostBridge`) rejects anything else.
 4. Your **backend** adds what depends on the person (row-level security) and computes the answer.
 
@@ -65,7 +65,7 @@ This is the prompt used by the playground. The two placeholders at the end are f
 Things that work well in practice:
 
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
-- **Describe your layout classes**, as the prompt does with `toolbar`, `grid` and `card`. Generated pages then look like the rest of your product.
+- **Give the frame a CSS framework, and forbid CSS.** The playground gives every dashboard [daisyUI and Tailwind](frame_resources.md#a-css-framework-for-generated-dashboards), which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.
 - **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
 - **Keep one measure per chart.** It is a rule of the components, and it keeps generated charts readable.
 

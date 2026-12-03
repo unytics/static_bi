@@ -27,6 +27,7 @@ nav:
   - Components: bi_components.md
   - Guides:
     - Embed in your app: integrations.md
+    - Libraries and CSS of the frame: frame_resources.md
     - Customization: customization.md
     - Architecture and security: architecture.md
 theme:

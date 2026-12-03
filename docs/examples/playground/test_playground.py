@@ -30,6 +30,17 @@ FAKE_CDN = {
     SSF: 'import frac from "/npm/frac@1.1.2/+esm";export default frac;',
     "https://cdn.jsdelivr.net/npm/frac@1.1.2/+esm": 'export default "frac";',
 }
+FRAC = "https://cdn.jsdelivr.net/npm/frac@1.1.2/+esm"
+DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
+TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
+D3 = "https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm"
+D3_ARRAY = "https://cdn.jsdelivr.net/npm/d3-array@3.2.4/+esm"
+FAKE_RESOURCES = {
+    DAISY: ".btn{color:red}",
+    TAILWIND: 'window.tailwind = "</script>";',
+    D3: 'export * from "/npm/d3-array@3.2.4/+esm";',
+    D3_ARRAY: "export const sum = () => 0;",
+}
 
 
 def decode(url: str) -> str:
@@ -48,10 +59,10 @@ class BundlerTest(unittest.TestCase):
 
     def fetch(self, url: str) -> str:
         self.fetched.append(url)
-        return FAKE_CDN[url]  # KeyError for anything that is not a real file
+        return {**FAKE_CDN, **FAKE_RESOURCES}[url]  # KeyError for anything that is not a real file
 
-    def bundle(self) -> dict:
-        return bundler.bundle_dashboard(cache_dir=self.cache, fetch=self.fetch)
+    def bundle(self, **options) -> dict:
+        return bundler.bundle_dashboard(cache_dir=self.cache, fetch=self.fetch, **options)
 
     def test_modules_are_read_from_src_and_embedded_once(self):
         bundle = self.bundle()
@@ -79,6 +90,69 @@ class BundlerTest(unittest.TestCase):
         self.bundle()
         self.assertEqual(len([url for url in self.fetched[downloads:] if url in FAKE_CDN]), 0, "second build reads the cache")
         self.assertEqual(len(list(self.cache.iterdir())), 3)
+
+    def test_inline_is_the_default_and_allows_no_download(self):
+        bundle = self.bundle()
+        self.assertEqual(bundle["head"], [])
+        self.assertEqual(bundle["allow"], {"scripts": [], "styles": []})
+        self.assertNotIn("integrity", bundle["importMap"])
+
+    def test_libraries_by_url_are_named_one_by_one(self):
+        bundle = self.bundle(libraries="url")
+        # Nothing of the libraries is embedded or redirected: the frame loads the URLs written in the components
+        self.assertEqual([name for name in bundle["importMap"]["imports"] if name.startswith("https://")], [])
+        # ... and may load these files only, including the one a library imports itself
+        self.assertEqual(sorted(bundle["allow"]["scripts"]), sorted([ECHARTS, SSF, FRAC]))
+        self.assertEqual(bundle["allow"]["styles"], [])
+        with self.assertRaisesRegex(ValueError, "libraries must be"):
+            self.bundle(libraries="jsdelivr")
+
+    def test_resources_follow_the_libraries(self):
+        resources = [{"style": DAISY, "integrity": "sha384-style"}, {"script": TAILWIND}, {"module": D3, "as": "d3", "integrity": "sha384-d3"}]
+        embedded = self.bundle(resources=resources)
+        self.assertEqual(embedded["allow"], {"scripts": [], "styles": []})
+        self.assertEqual(embedded["head"][0], {"type": "style", "text": FAKE_RESOURCES[DAISY]})
+        self.assertEqual(decode(embedded["head"][1]["src"]), FAKE_RESOURCES[TAILWIND])
+        self.assertIn(f'from "{D3_ARRAY}"', decode(embedded["importMap"]["imports"]["d3"]))
+        self.assertEqual(decode(embedded["importMap"]["imports"][D3_ARRAY]), FAKE_RESOURCES[D3_ARRAY])
+
+        downloads = len(self.fetched)
+        loaded = self.bundle(libraries="url", resources=resources)
+        self.assertEqual(loaded["head"], [{"type": "style", "href": DAISY, "integrity": "sha384-style"}, {"type": "script", "src": TAILWIND}])
+        self.assertEqual(loaded["importMap"]["imports"]["d3"], D3)
+        self.assertEqual(loaded["importMap"]["integrity"], {D3: "sha384-d3"})
+        self.assertEqual(loaded["allow"]["styles"], [DAISY])
+        self.assertEqual(sorted(loaded["allow"]["scripts"]), sorted([ECHARTS, SSF, FRAC, TAILWIND, D3, D3_ARRAY]))
+        self.assertEqual(self.fetched[downloads:], [], "the server reads its cache, and never needs the stylesheet or the script")
+
+        mixed = self.bundle(resources=[{"style": DAISY, "inline": False}, {"script": TAILWIND}])
+        self.assertEqual(mixed["allow"], {"scripts": [], "styles": [DAISY]})
+        self.assertTrue(mixed["head"][1]["src"].startswith("data:text/javascript;base64,"))
+
+    def test_resources_are_one_file_of_a_known_kind(self):
+        for resource, message in (
+            ({"font": DAISY}, "A resource is"),
+            ({"style": DAISY, "script": TAILWIND}, "A resource is"),
+            ({"module": D3}, "needs the name"),
+            ({"module": D3, "as": "./d3"}, "needs the name"),
+            ({"style": "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/", "inline": False}, "address of one file"),
+            ({"script": "https://cdn.jsdelivr.net/a;b.js", "inline": False}, "address of one file"),
+        ):
+            with self.subTest(resource=resource), self.assertRaisesRegex(ValueError, message):
+                self.bundle(resources=[resource])
+
+    def test_the_playground_lets_the_frame_load_exact_versions(self):
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", libraries="url", resources=playground.DASHBOARD_RESOURCES)
+        embedded = json.loads(js.split("const BUNDLE = ", 1)[1].split(";\nconst COALESCING_WINDOW_MS", 1)[0])
+        self.assertEqual([resource.get("href") or resource.get("src") for resource in embedded["head"]], [DAISY, TAILWIND])
+        for url in embedded["allow"]["scripts"] + embedded["allow"]["styles"]:
+            self.assertRegex(url, r"^https://cdn\.jsdelivr\.net/npm/(@[\w-]+/)?[\w-]+@\d+\.\d+\.\d+/", "one file of one exact version")
+        self.assertNotIn(ECHARTS, embedded["importMap"]["imports"])  # loaded by the frame, not carried in the page
+        with mock.patch.object(playground, "build_host_component_js", return_value="js") as build:
+            playground.interface_js.cache_clear()
+            self.assertEqual(playground.interface_js(), "js")
+            playground.interface_js.cache_clear()
+        build.assert_called_once_with(libraries="url", resources=playground.DASHBOARD_RESOURCES)
 
     def test_host_component_is_one_inline_module(self):
         js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font")
@@ -324,9 +398,17 @@ class ConversationsTest(unittest.TestCase):
                 with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
                     self.assertNotRegex(dashboard["html"], r"https?://|\bfetch\(|\bimport\b")
 
+    def test_dashboards_contain_no_css_only_classes(self):
+        for conversation_id, dashboard in self.dashboards():
+            with self.subTest(conversation=conversation_id, dashboard=dashboard["title"]):
+                self.assertNotRegex(dashboard["html"], r"<style|\bstyle=|\.style\b|cssText")
+                self.assertRegex(dashboard["html"], r'class="[^"]*\b(card|stats|tabs|grid)\b')
+        css = (HERE / "core" / "dashboard.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"url\(|@import|https?://")
+
     def test_system_prompt_has_the_dictionary_placeholders(self):
         prompt = (HERE / "core" / "system_prompt.md").read_text(encoding="utf-8")
-        for expected in ("{{metrics}}", "{{dimensions}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query"):
+        for expected in ("{{metrics}}", "{{dimensions}}", "<score-card", "<bar-chart", "<data-table", "window.dashboard.query", "Tailwind CSS 4", "daisyUI 5", "Never write CSS"):
             self.assertIn(expected, prompt)
 
 

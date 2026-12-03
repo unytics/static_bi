@@ -177,7 +177,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `bundleModules` inlines the BI Components modules as `data:` URLs (a sandboxed iframe cannot fetch them); `buildSrcdoc` puts the CSP first.
+- `bundleModules` inlines the BI Components modules as `data:` URLs (a sandboxed iframe cannot fetch them) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
 
 ### Calling a server from `resolveQuery`
 
@@ -217,7 +217,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `HostBridge` refuses to start on an iframe with any other sandbox flag. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). When the Host lets the frame [load files itself](frame_resources.md#what-each-choice-lets-out-of-the-frame), the policy names each file: no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `buildSrcdoc` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Run SQL or ask for anything outside the dictionary | `HostBridge` validation; table mode is off by default. |
@@ -241,26 +241,19 @@ In short: with these protections a malicious dashboard cannot take over the view
 
 Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, network requests). Other browsers have not been tested.
 
-### Where the iframe gets its libraries
+### What the frame loads
 
-The components import ECharts by its jsDelivr URL. `bundleModules(urls, { libraries })` decides what that URL resolves to inside the iframe, with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap), and returns the matching CSP:
+By default the frame downloads nothing: `bundleModules` embeds the BI Components modules and their libraries (ECharts) in the `srcdoc`. The Host can instead let the frame load chosen files itself, and add its own to every dashboard (a CSS framework, a library for custom charts):
 
-| `libraries` | The iframe loads the libraries from | Origins allowed by the CSP |
+| `libraries` | The frame gets the libraries from | Its policy allows |
 |---|---|---|
-| `'inline'` (default) | copies embedded in the `srcdoc` by the Host | none: no network access at all |
+| `'inline'` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
+| `'url'` | the URLs written in the components (jsDelivr, exact versions) | these files, and no other |
 | `{ origin: 'https://cdn.acme.com' }` | your own CDN | that origin only |
-| `'jsdelivr'` | the public jsDelivr CDN | `https://cdn.jsdelivr.net` only |
 
-- **Inline** adds about 1.45 MB to the `srcdoc` (ECharts). The Host fetches the libraries once per page and reuses them for every iframe. `source: (libraryUrl) => url` makes the Host fetch them from its own domain instead of jsDelivr.
-- **Your own CDN** must send CORS headers (the iframe has an opaque origin). Files are expected at the same paths as on jsDelivr (`/npm/echarts@6.1.0/dist/echarts.esm.min.js`); pass `url: (libraryUrl) => yourUrl` for another layout.
+`resources: [{ style: url }, { script: url }, { module: url, as: 'name' }]` adds files the same way, each one embedded or loaded.
 
-A standalone page (no iframe) can redirect the libraries the same way, with its own import map placed before the BI Components scripts:
-
-``` html
-<script type="importmap">
-{ "imports": { "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js": "/vendor/echarts.esm.min.js" } }
-</script>
-```
+The options, how the import map and the policy work together, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
 
 ## Theme
 
