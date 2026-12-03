@@ -4,12 +4,13 @@ Versions follow [semantic versioning](https://semver.org/): a change that can br
 
 ## 2.0.0
 
-What a sandboxed frame loads is now chosen file by file. One option was removed, which is why the first number changes; dashboards and pages of your own are not affected.
+What a sandboxed frame loads is now chosen file by file. Two options were removed, which is why the first number changes; dashboards and pages of your own are not affected.
 
 ### Added
 
 - `bundleModules(urls, { components: 'url' })`: the frame loads the BI Components modules from their addresses instead of carrying them in its `srcdoc`. Its policy names each file. With `libraries: 'url'`, the `srcdoc` holds no code besides the dashboard.
 - `bundleModules(urls, { resources })`: files added to every dashboard of a sandboxed frame. `{ style: url }` (a CSS framework, your design system), `{ script: url }`, or `{ module: url, as: 'd3' }` (importable by that name in custom scripts). Each one is embedded in the frame or loaded by it, and may carry an `integrity` hash.
+- `libraries: (libraryUrl) => yourUrl`: the frame loads the libraries from your own domain, file by file.
 - `libraries: 'url'`: the frame loads the libraries of the components (ECharts) from their jsDelivr URLs. Its policy names these files one by one: nothing else can be requested.
 - `buildCsp({ scripts, styles })`, and `buildSrcdoc({ allow })` for a bundle prepared on a server.
 - A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
@@ -17,11 +18,8 @@ What a sandboxed frame loads is now chosen file by file. One option was removed,
 
 ### Removed
 
+- `libraries: { origin, url }`, which allowed the frame to request everything a domain serves. Replace it with a function, `libraries: (libraryUrl) => yourUrl`: the frame loads the libraries from your addresses, and its policy names these files only. For the former default layout: `(url) => url.replace('https://cdn.jsdelivr.net', 'https://cdn.acme.com')`.
 - `libraries: 'jsdelivr'`, which allowed the frame to request any file of `cdn.jsdelivr.net`. Anyone can publish there, so a hostile dashboard could use it to send data out. Replace it with `libraries: 'url'`. A dashboard that loaded other jsDelivr files by itself must now get them through `resources`.
-
-### Changed
-
-- With `libraries: { origin }`, the frame may also load stylesheets from that origin, not only scripts.
 
 ## 1.1.0
 

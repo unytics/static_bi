@@ -314,20 +314,36 @@ test('libraries inline: the Host can fetch the copies from its own domain', asyn
   });
 });
 
-test('libraries from your own CDN: the import map points to it and the CSP allows only that origin', async () => {
-  await withFetch(async (fetched) => {
-    const { importMap, csp } = await bundleModules(ENTRY, { libraries: { origin: 'https://cdn.acme.com/any/path' } });
-    const libraries = Object.fromEntries(Object.entries(importMap.imports).filter(([key]) => key.startsWith('https:')));
-    assert.deepEqual(libraries, {
-      [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/npm/echarts@6.1.0/dist/echarts.esm.min.js',
-      [`${CDN}/ssf@0.11.2/+esm`]: 'https://cdn.acme.com/npm/ssf@0.11.2/+esm',
+test('libraries from your own CDN: a function gives the addresses, the import map points to them and the CSP names each file', async () => {
+  const OWN = {
+    'https://cdn.acme.com/libs/echarts.js': 'export const init = () => "own";',
+    'https://cdn.acme.com/libs/ssf.js': 'import frac from "./frac.js";export default frac;',
+    'https://cdn.acme.com/libs/frac.js': 'export default "frac";',
+  };
+  Object.assign(FILES, OWN);
+  try {
+    await withFetch(async (fetched) => {
+      const libraries = (url) => `https://cdn.acme.com/libs/${url.includes('echarts') ? 'echarts' : 'ssf'}.js`;
+      const { importMap, csp } = await bundleModules(ENTRY, { libraries });
+      assert.deepEqual(Object.fromEntries(Object.entries(importMap.imports).filter(([key]) => key.startsWith('https:'))), {
+        [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/libs/echarts.js',
+        [`${CDN}/ssf@0.11.2/+esm`]: 'https://cdn.acme.com/libs/ssf.js',
+      });
+      // Files, including the one a library imports itself: never the origin, nothing of jsDelivr
+      assert.deepEqual(csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort(), Object.keys(OWN).sort());
+      assert.ok(!fetched.some((url) => url.includes('jsdelivr')));
+      // A library left where it is needs no redirection
+      const partial = await bundleModules(ENTRY, { libraries: (url) => (url.includes('echarts') ? 'https://cdn.acme.com/libs/echarts.js' : url) });
+      assert.deepEqual(Object.keys(partial.importMap.imports).filter((key) => key.startsWith('https:')), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]);
+      assert.match(partial.csp, /cdn\.jsdelivr\.net\/npm\/ssf@0\.11\.2\/\+esm/);
+      // Resources are loaded by the frame, like the libraries
+      const withStyle = await bundleModules(ENTRY, { libraries, resources: [{ style: DAISY }] });
+      assert.deepEqual(withStyle.head, [{ type: 'style', href: DAISY }]);
     });
-    assert.match(csp, /script-src 'unsafe-inline' data: https:\/\/cdn\.acme\.com;/);
-    assert.doesNotMatch(csp, /jsdelivr/);
-    assert.ok(!fetched.some((url) => url.includes('jsdelivr')));  // the Host does not download the libraries
-    const custom = await bundleModules(ENTRY, { libraries: { origin: 'https://cdn.acme.com', url: (library) => `https://cdn.acme.com/libs/${library.includes('echarts') ? 'echarts' : 'ssf'}.js` } });
-    assert.equal(custom.importMap.imports[`${CDN}/ssf@0.11.2/+esm`], 'https://cdn.acme.com/libs/ssf.js');
-  });
+  }
+  finally {
+    Object.keys(OWN).forEach((url) => delete FILES[url]);
+  }
 });
 
 test('libraries inline: text that only looks like an import in a library does not break the bundle', async () => {
@@ -382,18 +398,14 @@ test('components by URL: nothing is embedded, the iframe imports the modules and
     assert.deepEqual(Object.keys(mixed.importMap.imports).sort(), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`]);
     assert.deepEqual(mixed.csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort(), ['https://host.test/src/components/chart.js', 'https://host.test/src/components/helper.js']);
 
-    // On your own CDN, the origin already covers them
-    const own = await bundleModules(ENTRY, { components: 'url', libraries: { origin: 'https://host.test' } });
-    assert.deepEqual(own.csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2), ['https://host.test']);
-
     await assert.rejects(bundleModules(ENTRY, { components: 'https://host.test/src/' }), /components must be 'inline' or 'url'/);
   });
 });
 
-test('libraries: the public CDN as a whole can no longer be allowed', async () => {
+test('libraries: a whole origin can no longer be allowed', async () => {
   await withFetch(async () => {
-    for (const libraries of ['jsdelivr', 'https://cdn.jsdelivr.net', {}, null]) {
-      await assert.rejects(bundleModules(ENTRY, { libraries }), /libraries must be 'inline', 'url' or \{ origin/);
+    for (const libraries of ['jsdelivr', 'https://cdn.jsdelivr.net', {}, { origin: 'https://cdn.acme.com' }, null]) {
+      await assert.rejects(bundleModules(ENTRY, { libraries }), /libraries must be 'inline', 'url' or a function/);
     }
   });
 });
@@ -447,18 +459,6 @@ test('resources: one of them can be embedded or loaded whatever the libraries do
     const reverse = await bundleModules(ENTRY, { libraries: 'url', resources: [{ style: DAISY, inline: true, integrity: 'sha384-unused' }] });
     assert.deepEqual(reverse.head, [{ type: 'style', text: '.btn{color:red}' }]);
     assert.match(reverse.csp, /style-src 'unsafe-inline';/);
-  });
-});
-
-test('resources with your own CDN: its files need no entry of their own, others are named', async () => {
-  await withFetch(async (fetched) => {
-    const resources = [{ style: 'https://cdn.acme.com/theme.css' }, { script: 'https://cdn.acme.com/tailwind.js' }, { module: 'https://cdn.acme.com/d3.js', as: 'd3' }, { style: DAISY }];
-    const { importMap, head, csp } = await bundleModules(ENTRY, { libraries: { origin: 'https://cdn.acme.com' }, resources });
-    assert.equal(csp.match(/script-src ([^;]*);/)[1], "'unsafe-inline' data: https://cdn.acme.com");
-    assert.equal(csp.match(/style-src ([^;]*);/)[1], `'unsafe-inline' https://cdn.acme.com ${DAISY}`);
-    assert.deepEqual(head.map(({ href, src }) => href || src), ['https://cdn.acme.com/theme.css', 'https://cdn.acme.com/tailwind.js', DAISY]);
-    assert.equal(importMap.imports.d3, 'https://cdn.acme.com/d3.js');
-    assert.ok(!fetched.some((url) => url.includes('cdn.acme.com')));  // the Host downloads nothing from it
   });
 });
 

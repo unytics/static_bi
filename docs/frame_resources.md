@@ -10,13 +10,14 @@ This page is the reference for that: the ways of giving a file to the frame, the
 
 The rule behind every option: **the Host decides, the dashboard never does.** The list of files is written in your code, the tags are written by the library, and the policy of the frame is fixed before the first line of the dashboard is read. A generated dashboard never writes a URL.
 
-## Three ways of giving a file to the frame
+## Two ways of giving a file to the frame
 
 | | The file is | The frame may download | Choose it when |
 |---|---|---|---|
 | **Embedded** (default) | copied into the `srcdoc` by the Host | nothing | you want no third party at all, or an intranet without internet access |
-| **Loaded from its URL** | downloaded by the frame, and kept in the browser cache | that file, and no other | the file is large and public (ECharts, a CSS framework) |
-| **Loaded from your CDN** | downloaded by the frame from your own domain | everything that domain serves | you already serve your libraries yourself |
+| **Loaded from a URL** | downloaded by the frame, and kept in the browser cache | that file, and no other | the file is large (ECharts, a CSS framework) |
+
+The URL is the public one (jsDelivr) or one of your own domain. In both cases the policy of the frame names files, one by one: it never allows a whole domain.
 
 The choice is made once for the BI Components modules, once for their libraries, and can be changed for each file you add.
 
@@ -52,7 +53,7 @@ iframe.srcdoc = buildSrcdoc({ body: dashboardHtml, ...bundle });
 | | `'url'` | The frame loads them from these addresses. Its policy names each file. They must be public and send CORS headers: `unytics.io/bi-components/src/` and jsDelivr do. |
 | `libraries` | `'inline'` (default) | The libraries of the components are embedded. The frame has no network access. |
 | | `'url'` | The frame loads them from the URLs written in the components (jsDelivr, exact versions). Its policy allows these files, and the files they import themselves. |
-| | `{ origin: 'https://cdn.acme.com' }` | The frame loads them from your CDN, the only origin its policy allows. Files are expected at the same paths as on jsDelivr (`/npm/echarts@6.1.0/dist/echarts.esm.min.js`). For another layout, add `url: (libraryUrl) => yourUrl`. |
+| | `(libraryUrl) => yourUrl` | The frame loads them from the addresses you return: your own CDN. See [below](#libraries-from-your-own-domain). |
 | `resources` | a list, see below | Files of your choice, added to every dashboard. |
 | `source` | `(url) => url` | Where the Host itself fetches what it embeds or inspects: copies on your own domain instead of the original address. |
 | `base` | a URL | What relative `urls` are resolved against. The address of the page by default. |
@@ -74,6 +75,27 @@ Two things to know before loading the components from their addresses:
 
 Embedded, the nine modules of a typical dashboard weigh about 85 KB.
 
+### Libraries from your own domain
+
+Give `libraries` a function. It receives the URL written in the components, and returns where the frame finds that file:
+
+``` js
+const bundle = await bundleModules(urls, {
+  // https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js
+  //   -> https://cdn.acme.com/npm/echarts@6.1.0/dist/echarts.esm.min.js
+  libraries: (url) => url.replace('https://cdn.jsdelivr.net', 'https://cdn.acme.com'),
+});
+```
+
+- The import map of the frame redirects each library to your address. Return the URL unchanged to leave one library where it is.
+- The Host reads your copies once, to find the files they import themselves: the policy names every one of them, and nothing else on your domain. A library that imports another file is followed from where your copy is: with the jsDelivr layout kept as above, `ssf@0.11.2/+esm` finds `/npm/frac@1.1.2/+esm` on your domain.
+- The files must be readable without a cookie and sent with `Access-Control-Allow-Origin: *`, for the Host and for the frame.
+
+Because the policy names files, the domain can be the one of your application: the frame reaches these files only.
+
+!!! note "`libraries: { origin }` no longer exists"
+    It allowed everything a domain serves, so the domain had to be one that only publishes static public files. Give the function instead: same files, and nothing else allowed.
+
 It returns `{ modules, importMap, head, csp }`, to spread into `buildSrcdoc`. The result is plain JSON, and only depends on the options: compute it once per page, or once on your server.
 
 !!! note "`libraries: 'jsdelivr'` no longer exists"
@@ -91,10 +113,10 @@ Each resource is one file, of one of three kinds:
 
 Two more keys, on any of them:
 
-- **`inline: true` or `false`** embeds this file, or makes the frame load it, whatever `libraries` says. Without it, a resource does what the libraries do: embedded with `'inline'`, loaded with `'url'` or a CDN.
+- **`inline: true` or `false`** embeds this file, or makes the frame load it, whatever `libraries` says. Without it, a resource does what the libraries do: embedded with `'inline'`, loaded with `'url'` or a function.
 - **`integrity: 'sha384-...'`** on a file the frame loads: the browser refuses it if its content is not the one you hashed. This protects against a CDN that would serve something else.
 
-A loaded resource is taken from the URL you wrote. If that URL is on the CDN given in `libraries`, the origin already covers it; otherwise the policy names that one file.
+A loaded resource is taken from the URL you wrote, on jsDelivr or on your own domain, and the policy names that one file.
 
 ``` js
 resources: [
@@ -134,8 +156,8 @@ That URL never changes. In a page of your own, the browser simply loads it. In a
 | Choice | Entry of the import map for that URL | What the browser does at the import |
 |---|---|---|
 | Embedded | a copy, as a `data:` URL | reads the copy; no request |
-| Loaded from its URL | none | loads the URL as written |
-| Loaded from your CDN | the same file on your CDN | loads it from your CDN |
+| Loaded from its public URL | none | loads the URL as written |
+| Loaded from your own domain | the address you returned | loads it from there |
 
 The substitution is done by the browser. An import map matches a whole address, or everything under a prefix ending with `/`; it has no wildcard.
 
@@ -163,8 +185,7 @@ With a server (the [Python examples](integrations.md#streamlit)), the work is sp
 | | Server | Host page | Frame |
 |---|---|---|---|
 | **Embedded** | downloads the file once, keeps it, sends it with the code of the page | copies it into the `srcdoc`; the policy allows no download | downloads nothing |
-| **Loaded from its URL** | sends the URL, and the list of files the libraries import | writes the tag and a policy naming these files | downloads the file, once |
-| **Loaded from your CDN** | sends the origin and the URLs | writes the tags and a policy naming the origin | downloads from your CDN |
+| **Loaded from a URL** | sends the URL, and the list of files the libraries import | writes the tag and a policy naming these files | downloads the file, once |
 
 Without a server, the Host page does the first column too: `bundleModules` fetches what it embeds. To name the files a library imports, it also has to read the libraries the frame will load (ECharts is a single file, but a jsDelivr `+esm` address imports others).
 
@@ -175,8 +196,7 @@ The data never takes this road. The frame asks the Host for it through `HostBrid
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
 - **Embedded.** No request at all. Nobody outside your application knows a dashboard was opened.
-- **Loaded from its URL.** The frame can request the files you listed, nothing else: not another file of the same CDN, not another version. Two things remain. The CDN sees the address of the viewer, as for any page that uses a CDN. And a dashboard can add a query string to an allowed address (`...echarts.esm.min.js?anything`): a policy does not compare query strings. Those bytes reach the logs of the CDN, which the author of the dashboard cannot read.
-- **Loaded from your CDN.** The frame can request anything on that origin. Give it an origin that only you publish to and that only serves static public files: not the domain of your application, not a shared storage domain. It must send CORS headers, because the frame has an origin of its own.
+- **Loaded from a URL.** The frame can request the files you listed, nothing else: not another file of the same domain, not another version. Two things remain. The server sees the address of the viewer, as for any page that uses a CDN. And a dashboard can add a query string to an allowed address (`...echarts.esm.min.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read. On your own domain, only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
 
 `integrity` is worth adding to what the frame loads from a public CDN: the browser then checks the content, not only the address.
 

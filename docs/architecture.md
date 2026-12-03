@@ -249,7 +249,7 @@ By default the frame downloads nothing: `bundleModules` embeds the BI Components
 |---|---|---|
 | `'inline'` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
 | `'url'` | the URLs written in the components (jsDelivr, exact versions) | these files, and no other |
-| `{ origin: 'https://cdn.acme.com' }` | your own CDN | that origin only |
+| `(libraryUrl) => yourUrl` | the addresses you return: your own CDN | these files, and no other |
 
 `resources: [{ style: url }, { script: url }, { module: url, as: 'name' }]` adds files the same way, each one embedded or loaded.
 

@@ -13,9 +13,8 @@
 import { validateTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
-// `scripts` and `styles` list what the iframe may download: the address of one file
-// ('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js': that file only),
-// or an origin ('https://cdn.acme.com': everything it serves).
+// `scripts` and `styles` list what the iframe may download, as addresses of files
+// ('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js': that file only).
 export function buildCsp(allow = {}) {
   const { scripts = [], styles = [] } = Array.isArray(allow) ? { scripts: allow } : allow;
   return [
@@ -414,9 +413,10 @@ function fileSource(url) {
 //     'inline' (default)                 copies embedded in the srcdoc: the iframe has no network access at all
 //     'url'                              loaded by the iframe from the URLs written in the components; its CSP
 //                                        allows these files (and the files they import), nothing else
-//     { origin: 'https://cdn.acme.com' } loaded by the iframe from your own CDN, the only origin its CSP allows.
-//                                        Files are expected at the same paths as on jsDelivr; give
-//                                        `url: (libraryUrl) => yourUrl` for another layout. The CDN must send CORS headers.
+//     (libraryUrl) => yourUrl            loaded by the iframe from the address you return for each of them (your
+//                                        own CDN, which must send CORS headers). The import map redirects the
+//                                        URL written in the components to yours; the CSP names these files
+//                                        (and the files they import), never the whole origin.
 // - `resources` are files of your choice, added to every dashboard:
 //     { style: url }                     a stylesheet (a CSS framework, your design system)
 //     { script: url }                    a classic script, run before the components
@@ -431,15 +431,13 @@ function fileSource(url) {
 // the names to import in the iframe; `head` are the tags of the resources; the CSP lists what the iframe
 // may download. The result is plain JSON: it can be computed once (on a server, at build time) and reused.
 export async function bundleModules(urls, { base = globalThis.location?.href, components = 'inline', libraries = 'inline', resources = [], source } = {}) {
-  const cdn = libraries?.origin ? new URL(libraries.origin).origin : null;
-  if (libraries !== 'inline' && libraries !== 'url' && !cdn) {
-    fail(`libraries must be 'inline', 'url' or { origin: 'https://your-cdn' }, got ${JSON.stringify(libraries)}`);
+  if (libraries !== 'inline' && libraries !== 'url' && typeof libraries !== 'function') {
+    fail(`libraries must be 'inline', 'url' or a function (libraryUrl) => yourUrl, got ${JSON.stringify(libraries)}`);
   }
   if (components !== 'inline' && components !== 'url') {
     fail(`components must be 'inline' or 'url', got ${JSON.stringify(components)}`);
   }
-  const allowed = { scripts: new Set(cdn ? [cdn] : []), styles: new Set(cdn ? [cdn] : []) };  // what the iframe may download
-  const coveredByCdn = (url) => new URL(url).origin === cdn;
+  const allowed = { scripts: new Set(), styles: new Set() };  // what the iframe may download
   // Each BI Components module is read once, with the modules it imports.
   // - 'inline': it is embedded under a name of the import map. Its relative imports are rewritten to those
   //   names, so a module shared by several others is not duplicated.
@@ -461,7 +459,7 @@ export async function bundleModules(urls, { base = globalThis.location?.href, co
         if (components === 'inline') {
           imports[name(url)] = toDataUrl(code);
         }
-        else if (!coveredByCdn(url)) {
+        else {
           allowed.scripts.add(fileSource(url));
         }
       })());
@@ -516,21 +514,19 @@ export async function bundleModules(urls, { base = globalThis.location?.href, co
 
   const embedModule = (url) => walk(url, (file, dataUrl) => { imports[file] = dataUrl; });
   // The iframe downloads the module itself: the CSP names it, and the files it imports
-  const allowModule = async (url) => {
-    if (!coveredByCdn(url)) {
-      await walk(url, (file) => allowed.scripts.add(fileSource(file)));
-    }
-  };
+  const allowModule = (url) => walk(url, (file) => allowed.scripts.add(fileSource(file)));
 
   for (const library of externals) {
     if (libraries === 'inline') {
       await embedModule(library);
     }
-    else if (cdn) {
-      imports[library] = (libraries.url || ((url) => cdn + new URL(url).pathname))(library);
-    }
     else {
-      await allowModule(library);
+      // The URL written in the components, or the one the Host gives instead: the import map redirects to it
+      const url = typeof libraries === 'function' ? new URL(libraries(library), base).href : library;
+      if (url !== library) {
+        imports[library] = url;
+      }
+      await allowModule(url);
     }
   }
 
@@ -562,13 +558,13 @@ export async function bundleModules(urls, { base = globalThis.location?.href, co
     }
     else if (kind === 'style') {
       head.push(inline ? { type: 'style', text: await text() } : { type: 'style', href: url, ...checked });
-      if (!inline && !coveredByCdn(url)) {
+      if (!inline) {
         allowed.styles.add(fileSource(url));
       }
     }
     else {
       head.push({ type: 'script', src: inline ? toDataUrl(await text()) : url, ...checked });
-      if (!inline && !coveredByCdn(url)) {
+      if (!inline) {
         allowed.scripts.add(fileSource(url));
       }
     }
