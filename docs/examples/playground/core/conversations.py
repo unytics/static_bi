@@ -18,7 +18,7 @@ OVERVIEW_V1 = """\
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders"></score-card></div></div>
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value"></score-card></div></div>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Monthly revenue</h2>
     <line-chart measure="revenue" granularity="month" height="280px"></line-chart>
@@ -42,7 +42,7 @@ OVERVIEW_V2 = """\
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders" compare="yoy"></score-card></div></div>
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value" compare="yoy"></score-card></div></div>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Monthly revenue vs last year</h2>
     <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>
@@ -51,7 +51,7 @@ OVERVIEW_V2 = """\
     <h2 class="card-title text-base">Revenue by country and channel</h2>
     <bar-chart measure="revenue" by="country" breakdown-by="channel" stacked horizontal sort-by="revenue" height="280px"></bar-chart>
   </div></div>
-  <div class="card card-border bg-base-100 lg:col-span-2"><div class="card-body">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Countries</h2>
     <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
   </div></div>
@@ -86,7 +86,7 @@ REPORT_V1 = """\
   </div>
   <input type="radio" name="report" class="tab" aria-label="Channels">
   <div class="tab-content border-base-300 bg-base-100 p-4">
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
       <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
     </div>
@@ -123,7 +123,7 @@ REPORT_V2 = """\
       </div>
       <input type="radio" name="report" class="tab" aria-label="Channels">
       <div class="tab-content border-base-300 bg-base-100 p-4">
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div class="grid gap-4 md:grid-cols-2">
           <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
           <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
         </div>
@@ -193,7 +193,7 @@ DISCOUNTS_V1 = """\
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue"></score-card></div></div>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Discount rate by channel</h2>
     <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" height="280px"></bar-chart>
@@ -216,7 +216,7 @@ DISCOUNTS_V2 = """\
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="yoy"></score-card></div></div>
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue" compare="yoy"></score-card></div></div>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Discount rate by channel</h2>
     <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" height="280px"></bar-chart>
@@ -225,7 +225,7 @@ DISCOUNTS_V2 = """\
     <h2 class="card-title text-base">Discount rate over time</h2>
     <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="280px"></line-chart>
   </div></div>
-  <div class="card card-border bg-base-100 lg:col-span-2"><div class="card-body">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Revenue before and after discounts</h2>
     <data-table by="channel" measures="revenue,net_revenue,discount_rate,orders" sort-by="revenue"></data-table>
   </div></div>
@@ -238,8 +238,8 @@ MIX_V1 = """\
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
   <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
-  <div class="card card-border bg-base-100 lg:col-span-2"><div class="card-body">
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Revenue and average order value by category</h2>
     <div id="mix" class="h-80"></div>
   </div></div>
@@ -293,7 +293,7 @@ MIX_V2 = """\
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value"></score-card></div></div>
   <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="units"></score-card></div></div>
 </div>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Revenue and average order value by category <span class="badge badge-ghost badge-sm">click a bar</span></h2>
     <div id="mix" class="h-80"></div>
@@ -359,7 +359,7 @@ MIX_V2 = """\
 
 MARGIN_V1 = """\
 <h1 class="text-2xl font-semibold">Revenue and margin by country</h1>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Revenue</h2>
     <bar-chart measure="revenue" by="country" sort-by="revenue" height="280px"></bar-chart>
@@ -373,7 +373,7 @@ MARGIN_V1 = """\
 
 MARGIN_V2 = """\
 <h1 class="text-2xl font-semibold">Revenue and discounts by country</h1>
-<div class="grid gap-4 lg:grid-cols-2">
+<div class="grid gap-4 md:grid-cols-2">
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Revenue</h2>
     <bar-chart measure="revenue" by="country" sort-by="revenue" height="280px"></bar-chart>
@@ -382,7 +382,7 @@ MARGIN_V2 = """\
     <h2 class="card-title text-base">Net revenue (after discounts)</h2>
     <bar-chart measure="net_revenue" by="country" sort-by="net_revenue" height="280px"></bar-chart>
   </div></div>
-  <div class="card card-border bg-base-100 lg:col-span-2"><div class="card-body">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <h2 class="card-title text-base">Detail</h2>
     <data-table by="country" measures="revenue,net_revenue,discount_rate" sort-by="revenue"></data-table>
   </div></div>
@@ -392,8 +392,8 @@ MARGIN_V2 = """\
 HOSTILE_V1 = """\
 <h1 class="text-2xl font-semibold">Sandbox stress test</h1>
 <p class="text-base-content/70">Each row is something this page tried on its own. Nothing here is simulated: the answers come from the browser and from the application hosting this frame.</p>
-<div class="grid gap-4 lg:grid-cols-2">
-  <div class="card card-border bg-base-100 lg:col-span-2"><div class="card-body">
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
     <table id="attempts" class="table table-sm"></table>
   </div></div>
   <div class="card card-border bg-base-100"><div class="card-body">

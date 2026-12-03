@@ -14,7 +14,7 @@ provides the components below, Tailwind CSS 4 and daisyUI 5.
   badge-success...). They follow the light and dark themes; a fixed color does not.
 - What you write at the top level is stacked with a gap. Start with one <h1 class="text-2xl font-semibold">.
 - Filters go in <div class="flex flex-wrap items-center gap-3">.
-- Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 lg:grid-cols-2") of cards:
+- Key figures and charts go in grids ("grid gap-4 sm:grid-cols-3", "grid gap-4 md:grid-cols-2") of cards:
   <div class="card card-border bg-base-100"><div class="card-body">
     <h2 class="card-title text-base">Title</h2> ...
   </div></div>
