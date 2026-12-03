@@ -8,11 +8,12 @@ What a sandboxed frame loads is now chosen file by file. One option was removed,
 
 ### Added
 
+- `bundleModules(urls, { components: 'url' })`: the frame loads the BI Components modules from their addresses instead of carrying them in its `srcdoc`. Its policy names each file. With `libraries: 'url'`, the `srcdoc` holds no code besides the dashboard.
 - `bundleModules(urls, { resources })`: files added to every dashboard of a sandboxed frame. `{ style: url }` (a CSS framework, your design system), `{ script: url }`, or `{ module: url, as: 'd3' }` (importable by that name in custom scripts). Each one is embedded in the frame or loaded by it, and may carry an `integrity` hash.
 - `libraries: 'url'`: the frame loads the libraries of the components (ECharts) from their jsDelivr URLs. Its policy names these files one by one: nothing else can be requested.
 - `buildCsp({ scripts, styles })`, and `buildSrcdoc({ allow })` for a bundle prepared on a server.
 - A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
-- The playground gives its dashboards daisyUI and Tailwind, loaded this way. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
+- The playground gives its dashboards daisyUI and Tailwind, loaded this way, and embeds no code in the frame: the components are loaded from their addresses too. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
 
 ### Removed
 

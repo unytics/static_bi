@@ -18,9 +18,9 @@ The rule behind every option: **the Host decides, the dashboard never does.** Th
 | **Loaded from its URL** | downloaded by the frame, and kept in the browser cache | that file, and no other | the file is large and public (ECharts, a CSS framework) |
 | **Loaded from your CDN** | downloaded by the frame from your own domain | everything that domain serves | you already serve your libraries yourself |
 
-The choice is made once for the libraries of the components, and can be changed for each file you add.
+The choice is made once for the BI Components modules, once for their libraries, and can be changed for each file you add.
 
-Embedding costs size: ECharts adds about 1.45 MB to every `srcdoc`, daisyUI 1.2 MB. A file loaded from its URL is downloaded once: in Chromium, a dashboard displayed again downloads nothing.
+Embedding costs size: the BI Components modules add about 85 KB to every `srcdoc`, ECharts about 1.45 MB, daisyUI 1.2 MB. A file loaded from its URL is downloaded once: in Chromium, a dashboard displayed again downloads nothing.
 
 ## `bundleModules(urls, options)`
 
@@ -48,6 +48,8 @@ iframe.srcdoc = buildSrcdoc({ body: dashboardHtml, ...bundle });
 
 | Option | Value | Meaning |
 |---|---|---|
+| `components` | `'inline'` (default) | The BI Components modules (`urls`, and the modules they import) are embedded. |
+| | `'url'` | The frame loads them from these addresses. Its policy names each file. They must be public and send CORS headers: `unytics.io/bi-components/src/` and jsDelivr do. |
 | `libraries` | `'inline'` (default) | The libraries of the components are embedded. The frame has no network access. |
 | | `'url'` | The frame loads them from the URLs written in the components (jsDelivr, exact versions). Its policy allows these files, and the files they import themselves. |
 | | `{ origin: 'https://cdn.acme.com' }` | The frame loads them from your CDN, the only origin its policy allows. Files are expected at the same paths as on jsDelivr (`/npm/echarts@6.1.0/dist/echarts.esm.min.js`). For another layout, add `url: (libraryUrl) => yourUrl`. |
@@ -55,7 +57,22 @@ iframe.srcdoc = buildSrcdoc({ body: dashboardHtml, ...bundle });
 | `source` | `(url) => url` | Where the Host itself fetches what it embeds or inspects: copies on your own domain instead of the original address. |
 | `base` | a URL | What relative `urls` are resolved against. The address of the page by default. |
 
-The BI Components modules themselves are always embedded: they are small, and it is your page that chose their version.
+`components` and `libraries` are independent. With both on `'url'`, the `srcdoc` holds no code besides the dashboard: a few tags and the policy.
+
+``` js
+const SRC = 'https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src';   // a version that never changes
+const bundle = await bundleModules([`${SRC}/connectors/iframe-bridge.js`, `${SRC}/components/echarts.js`], {
+  components: 'url',
+  libraries: 'url',
+});
+```
+
+Two things to know before loading the components from their addresses:
+
+- **The version.** `https://unytics.io/bi-components/src/` serves the latest version: the frame gets a new one without you changing anything. Pin a version with jsDelivr, as above, when the frame must run the code you tested.
+- **Your own domain.** If you serve the modules yourself, the policy names the files and never the domain, so the frame still cannot reach the rest of your application. The files must be readable without a cookie, and sent with `Access-Control-Allow-Origin: *`: the frame has an origin of its own.
+
+Embedded, the nine modules of a typical dashboard weigh about 85 KB.
 
 It returns `{ modules, importMap, head, csp }`, to spread into `buildSrcdoc`. The result is plain JSON, and only depends on the options: compute it once per page, or once on your server.
 
@@ -189,6 +206,7 @@ The Python examples do this with [`bundler.py`](https://github.com/unytics/bi-co
 
 ``` python
 bundle = bundle_dashboard(
+    components="https://unytics.io/bi-components/src/",
     libraries="url",
     resources=[
         {"style": "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"},
@@ -197,9 +215,9 @@ bundle = bundle_dashboard(
 )
 ```
 
-It takes the same `libraries` (`"inline"` or `"url"`) and `resources`, and returns `{ modules, importMap, head, allow }`. The page spreads it into `buildSrcdoc` as it would the result of `bundleModules`. `allow` lists what the frame may download; `buildSrcdoc` writes the policy from it, so the policy itself is written in one place.
+It takes the same `libraries` (`"inline"` or `"url"`) and `resources`. `components` is `"inline"` or the address `src/` is published at, such as `"https://unytics.io/bi-components/src/"`: the modules are then read on disk only to list the files the frame will load. It returns `{ modules, importMap, head, allow }`. The page spreads it into `buildSrcdoc` as it would the result of `bundleModules`. `allow` lists what the frame may download; `buildSrcdoc` writes the policy from it, so the policy itself is written in one place.
 
-The playground loads its libraries from their URLs; the [smaller Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) embeds everything.
+The playground embeds nothing: the frame loads the components, their libraries and the CSS from their URLs. The [smaller Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) embeds everything.
 
 ## In a page of your own
 

@@ -78,13 +78,17 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 
 | File | Role | How it reaches the frame |
 |---|---|---|
-| BI Components (`src/`) | the components | embedded in the page by `bundler.py` |
+| BI Components (`src/`) | the components | loaded by the frame from `https://unytics.io/bi-components/src/` (the main branch) |
 | ECharts, ssf | libraries of the components | loaded by the frame from jsDelivr |
 | daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | loaded by the frame from jsDelivr |
 | Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | loaded by the frame from jsDelivr |
 | `core/dashboard.css` | the colors of the playground, the spacing of the page | embedded |
 
-The policy of the frame names each of these jsDelivr files with its exact version; the frame can request nothing else. To embed everything instead and leave the frame without any network access, call `build_host_component_js(libraries="inline", resources=...)`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
+The `srcdoc` of the frame holds no code besides the dashboard. Its policy names each module of BI Components, and each jsDelivr file with its exact version; the frame can request nothing else.
+
+Because the components come from the published site, a change you make to `src/` here is not seen by the frame. Start the server with `BI_COMPONENTS_URL=inline` to embed your local `src/` instead (or give the address of another published `src/`, ending with `/`).
+
+To embed everything and leave the frame without any network access, call `build_host_component_js(components="inline", libraries="inline", resources=...)`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
 
 ## Security
 

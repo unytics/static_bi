@@ -363,6 +363,33 @@ test('libraries by URL: the iframe loads them itself, and its CSP names these fi
   });
 });
 
+test('components by URL: nothing is embedded, the iframe imports the modules and its CSP names each file', async () => {
+  await withFetch(async () => {
+    const { modules, importMap, csp } = await bundleModules(ENTRY, { components: 'url', libraries: 'url' });
+    assert.deepEqual(modules, ENTRY);
+    assert.deepEqual(importMap, { imports: {} });
+    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ');
+    assert.deepEqual(scripts.slice(2).sort(), [
+      `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
+      'https://host.test/src/components/chart.js', 'https://host.test/src/components/helper.js',  // the module it imports too
+    ]);
+    const html = buildDashboardDocument({ modules, importMap, csp });
+    assert.match(html, /<script type="module">import "https:\/\/host\.test\/src\/components\/chart\.js";<\/script>/);
+    assert.ok(!html.includes('data:text/javascript'));
+
+    // The libraries can still be embedded: the import map redirects what the loaded modules import
+    const mixed = await bundleModules(ENTRY, { components: 'url' });
+    assert.deepEqual(Object.keys(mixed.importMap.imports).sort(), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`]);
+    assert.deepEqual(mixed.csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort(), ['https://host.test/src/components/chart.js', 'https://host.test/src/components/helper.js']);
+
+    // On your own CDN, the origin already covers them
+    const own = await bundleModules(ENTRY, { components: 'url', libraries: { origin: 'https://host.test' } });
+    assert.deepEqual(own.csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2), ['https://host.test']);
+
+    await assert.rejects(bundleModules(ENTRY, { components: 'https://host.test/src/' }), /components must be 'inline' or 'url'/);
+  });
+});
+
 test('libraries: the public CDN as a whole can no longer be allowed', async () => {
   await withFetch(async () => {
     for (const libraries of ['jsdelivr', 'https://cdn.jsdelivr.net', {}, null]) {

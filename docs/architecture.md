@@ -177,7 +177,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `bundleModules` inlines the BI Components modules as `data:` URLs (a sandboxed iframe cannot fetch them) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
+- `bundleModules` inlines the BI Components modules as `data:` URLs (by default, a sandboxed iframe can fetch nothing) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
 
 ### Calling a server from `resolveQuery`
 

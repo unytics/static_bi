@@ -371,9 +371,9 @@ await check('02 · libraries=url: the iframe loads ECharts itself, from the only
   await page.close();
 });
 
-for (const libraries of ['inline', 'url']) {
-  await check(`resources (${libraries}): daisyUI, the Tailwind runtime and a named module work in the sandboxed frame`, async () => {
-    const page = await open(context, `${url}/tests/e2e/pages/resources.html?libraries=${libraries}`);
+for (const [libraries, components] of [['inline', 'inline'], ['url', 'inline'], ['url', 'url']]) {
+  await check(`resources (libraries ${libraries}, components ${components}): daisyUI, the Tailwind runtime and a named module work in the sandboxed frame`, async () => {
+    const page = await open(context, `${url}/tests/e2e/pages/resources.html?libraries=${libraries}&components=${components}`);
     const iframeRequests = [];
     page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
     const frame = await dashboardFrame(page);
@@ -400,7 +400,12 @@ for (const libraries of ['inline', 'url']) {
     }
     else {
       assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
-      assert.deepEqual([...new Set(iframeRequests)].sort(), [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${CDN}/ssf@0.11.2/+esm`]);
+      // With components by URL, the frame also loads the BI Components modules, and nothing of them is in its document
+      const SRC = ['components/base_chart.js', 'components/score_cards.js', 'connectors/iframe-bridge.js', 'dashboard.js', 'format.js', 'query_spec.js'].map((file) => `${url}/src/${file}`);
+      const ours = components === 'url' ? SRC : [];
+      assert.deepEqual([...new Set(iframeRequests)].sort(), [...ours, `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${CDN}/ssf@0.11.2/+esm`].sort());
+      assert.equal(ours.every((file) => csp.includes(` ${file}`)), true);
+      assert.equal(await frame.evaluate(() => document.head.innerHTML.includes('@bi-components/')), components === 'inline');
     }
     assert.deepEqual(page.problems, []);
     await page.close();

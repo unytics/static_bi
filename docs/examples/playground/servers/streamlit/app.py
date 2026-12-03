@@ -30,7 +30,7 @@ st.html("""<style>
 
 @st.cache_resource
 def interface():
-    """Registered once per server process: the component code holds the whole BI Components bundle."""
+    """Registered once per server process: the component code holds the interface and what the frame is told to load."""
     return st.components.v2.component(
         "bi_components_playground",
         html='<div class="pg"></div>\n',

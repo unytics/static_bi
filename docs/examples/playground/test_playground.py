@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import sys
 import tempfile
@@ -107,6 +108,26 @@ class BundlerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "libraries must be"):
             self.bundle(libraries="jsdelivr")
 
+    def test_components_by_url_leave_nothing_in_the_frame(self):
+        bundle = self.bundle(components=bundler.COMPONENTS_URL, libraries="url")
+        base = bundler.COMPONENTS_URL
+        self.assertEqual(bundle["modules"], [base + entry for entry in bundler.DASHBOARD_MODULES])
+        self.assertEqual(bundle["importMap"], {"imports": {}})
+        # The policy names every module, including those only imported by another one, and the libraries
+        ours = [url for url in bundle["allow"]["scripts"] if url.startswith(base)]
+        for module in (*bundler.DASHBOARD_MODULES, "dashboard.js", "format.js", "query_spec.js", "components/base_chart.js"):
+            self.assertIn(base + module, ours)
+        for url in ours:
+            self.assertTrue((bundler.SRC / url[len(base):]).is_file(), url)
+        self.assertEqual(sorted(set(bundle["allow"]["scripts"]) - set(ours)), sorted([ECHARTS, SSF, FRAC]))
+        # Embedded libraries are still redirected by the import map
+        mixed = self.bundle(components=base)
+        self.assertEqual(set(mixed["importMap"]["imports"]), set(FAKE_CDN))
+        self.assertEqual(mixed["allow"]["scripts"], ours)
+        for wrong in ("url", "https://unytics.io/bi-components/src", "//unytics.io/src/", "https://unytics.io/src/?v=1"):
+            with self.subTest(components=wrong), self.assertRaisesRegex(ValueError, "components must be"):
+                self.bundle(components=wrong)
+
     def test_resources_follow_the_libraries(self):
         resources = [{"style": DAISY, "integrity": "sha384-style"}, {"script": TAILWIND}, {"module": D3, "as": "d3", "integrity": "sha384-d3"}]
         embedded = self.bundle(resources=resources)
@@ -141,18 +162,22 @@ class BundlerTest(unittest.TestCase):
             with self.subTest(resource=resource), self.assertRaisesRegex(ValueError, message):
                 self.bundle(resources=[resource])
 
-    def test_the_playground_lets_the_frame_load_exact_versions(self):
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", libraries="url", resources=playground.DASHBOARD_RESOURCES)
+    def test_the_playground_embeds_nothing_and_names_exact_files(self):
+        options = {"components": bundler.COMPONENTS_URL, "libraries": "url", "resources": playground.DASHBOARD_RESOURCES}
+        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", **options)
         embedded = json.loads(js.split("const BUNDLE = ", 1)[1].split(";\nconst COALESCING_WINDOW_MS", 1)[0])
         self.assertEqual([resource.get("href") or resource.get("src") for resource in embedded["head"]], [DAISY, TAILWIND])
+        self.assertEqual(embedded["importMap"], {"imports": {}})  # no code of the frame is carried in the page
+        self.assertNotIn("data:", json.dumps(embedded))
         for url in embedded["allow"]["scripts"] + embedded["allow"]["styles"]:
-            self.assertRegex(url, r"^https://cdn\.jsdelivr\.net/npm/(@[\w-]+/)?[\w-]+@\d+\.\d+\.\d+/", "one file of one exact version")
-        self.assertNotIn(ECHARTS, embedded["importMap"]["imports"])  # loaded by the frame, not carried in the page
-        with mock.patch.object(playground, "build_host_component_js", return_value="js") as build:
-            playground.interface_js.cache_clear()
-            self.assertEqual(playground.interface_js(), "js")
-            playground.interface_js.cache_clear()
-        build.assert_called_once_with(libraries="url", resources=playground.DASHBOARD_RESOURCES)
+            self.assertRegex(url, r"^https://(unytics\.io/bi-components/src/[\w/-]+\.js$|cdn\.jsdelivr\.net/npm/(@[\w-]+/)?[\w-]+@\d+\.\d+\.\d+/)", "one file")
+        for env, components in (({}, bundler.COMPONENTS_URL), ({"BI_COMPONENTS_URL": "inline"}, "inline"), ({"BI_COMPONENTS_URL": "http://localhost:9000/src/"}, "http://localhost:9000/src/")):
+            with mock.patch.object(playground, "build_host_component_js", return_value="js") as build, mock.patch.dict(os.environ, env):
+                os.environ.pop("BI_COMPONENTS_URL", None) if not env else None
+                playground.interface_js.cache_clear()
+                self.assertEqual(playground.interface_js(), "js")
+                playground.interface_js.cache_clear()
+            build.assert_called_once_with(components=components, libraries="url", resources=playground.DASHBOARD_RESOURCES)
 
     def test_host_component_is_one_inline_module(self):
         js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font")

@@ -11,7 +11,7 @@ import os
 import time
 from functools import lru_cache
 
-from .bundler import FRONTEND, REPO_ROOT, build_host_component_js
+from .bundler import COMPONENTS_URL, FRONTEND, REPO_ROOT, build_host_component_js
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
 
@@ -44,9 +44,16 @@ def engine() -> SemanticEngine:
 
 @lru_cache(maxsize=1)
 def interface_js() -> str:
-    """The interface as one ES module. BI Components is embedded in it; the libraries (ECharts) and the
-    resources are not: the sandboxed frame loads them itself, its policy allowing these files only."""
-    return build_host_component_js(libraries="url", resources=DASHBOARD_RESOURCES)
+    """The interface as one ES module. Nothing the frame runs is embedded in it: the sandboxed frame loads
+    the BI Components modules, their libraries (ECharts) and the resources itself, its policy naming each file.
+
+    The modules come from the published `src/` (the main branch). To try a change made to `src/` here,
+    start the server with `BI_COMPONENTS_URL=inline`: the local files are then embedded in the frame."""
+    return build_host_component_js(
+        components=os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL,
+        libraries="url",
+        resources=DASHBOARD_RESOURCES,
+    )
 
 
 def interface_css() -> str:

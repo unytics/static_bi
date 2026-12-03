@@ -1,7 +1,8 @@
 """Packs BI Components for the playground, straight from `src/` at the root of the repository.
 
-No npm, no build step, no copy of `src/`: the ES modules are read from disk and turned into
-`data:` URLs, the same way `bundleModules` of `src/connectors/host-bridge.js` does in a browser.
+No npm, no build step, no copy of `src/`: the ES modules are read from disk, the same way `bundleModules`
+of `src/connectors/host-bridge.js` reads them in a browser. They are either turned into `data:` URLs
+embedded in the frame, or left to the frame to load from the address `src/` is published at.
 
 - `bundle_dashboard()`: what the sandboxed iframe needs (modules, import map, resources, what it may download);
 - `build_host_component_js()`: the JavaScript of the interface (`frontend/playground_ui.js`), which runs in the page.
@@ -26,6 +27,7 @@ FRONTEND = PLAYGROUND / "frontend"
 REPO_ROOT = PLAYGROUND.parents[2]
 SRC = REPO_ROOT / "src"
 VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
+COMPONENTS_URL = "https://unytics.io/bi-components/src/"  # `src/` of the main branch, published with the documentation
 DASHBOARD_MODULES = (
     "connectors/iframe-bridge.js", "components/echarts.js", "components/score_cards.js",
     "components/datatable.js", "components/filters.js",
@@ -60,9 +62,13 @@ def file_source(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}{parts.path}"
 
 
-def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, libraries: str = "inline", resources=()) -> dict:
+def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, components: str = "inline", libraries: str = "inline", resources=()) -> dict:
     """Returns `{"modules", "importMap", "head", "allow"}`, to spread into `buildSrcdoc`.
 
+    - `components`: what happens to the BI Components modules. "inline" embeds them in the frame, read from
+      `src/` of this repository. The address of a published `src/` (COMPONENTS_URL, or a pinned
+      `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.1.0/src/`) lets the frame load them from there:
+      the local `src/` is then only read to list the files, and must be the version published there.
     - `libraries`: what happens to the libraries the components import by their jsDelivr URL (ECharts...).
       "inline" embeds them in the frame, which then has no network access; "url" lets the frame load them
       itself, from these files and no other.
@@ -75,19 +81,35 @@ def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, 
     """
     if libraries not in ("inline", "url"):
         raise ValueError(f'libraries must be "inline" or "url", got {libraries!r}')
+    published = components != "inline"
+    if published and not re.fullmatch(r"https?://[^\s?#]+/", components):
+        raise ValueError(f'components must be "inline" or the address of a published src/ ending with "/", got {components!r}')
     imports: dict[str, str] = {}
     externals: list[str] = []
+    allow: dict[str, list[str]] = {"scripts": [], "styles": []}
 
-    def load(path: Path) -> str:  # a BI Components module: embedded once, under a name
-        name = "@bi-components/" + path.relative_to(REPO_ROOT).as_posix()
+    def allowed(kind: str, url: str) -> None:
+        source = file_source(url)
+        if source not in allow[kind]:
+            allow[kind].append(source)
+
+    def load(path: Path) -> str:  # a BI Components module: embedded once under a name, or loaded from its address
+        if published:
+            name = components + path.relative_to(SRC).as_posix()
+        else:
+            name = "@bi-components/" + path.relative_to(REPO_ROOT).as_posix()
         if name not in imports:
             imports[name] = ""
             code = path.read_text(encoding="utf-8")
             externals.extend(match[2] for match in re.findall(IMPORT % "https?://", code))
             imports[name] = data_url(re.sub(IMPORT % r"\.{1,2}/", lambda m: m[1] + m[2] + load((path.parent / m[3]).resolve()) + m[2], code))
+            if published:
+                allowed("scripts", name)
         return name
 
     modules = [load(SRC / entry) for entry in entries]
+    if published:  # the frame downloads the modules: nothing of them goes in the import map
+        imports.clear()
 
     def walk(url: str) -> dict[str, str]:
         """A third-party module and every file it imports: `{address: code}`, imports made absolute."""
@@ -109,13 +131,6 @@ def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, 
 
             files[current] = re.sub(IMPORT % r"(?:\.{1,2})?/", absolute, vendor(current, cache_dir, fetch))
         return files
-
-    allow: dict[str, list[str]] = {"scripts": [], "styles": []}
-
-    def allowed(kind: str, url: str) -> None:
-        source = file_source(url)
-        if source not in allow[kind]:
-            allow[kind].append(source)
 
     def module(url: str, inline: bool) -> None:
         for address, code in walk(url).items():

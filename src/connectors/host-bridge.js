@@ -405,7 +405,11 @@ function fileSource(url) {
 // A sandboxed iframe (opaque origin + connect-src 'none') cannot load ES modules from the Host
 // server. This prepares everything the iframe needs, on the Host side:
 //
-// - the BI Components modules (`urls`) and their relative imports are fetched and inlined as `data:` URLs;
+// - the BI Components modules (`urls`) and their relative imports are handled according to `components`:
+//     'inline' (default)                 fetched and embedded in the srcdoc as `data:` URLs
+//     'url'                              loaded by the iframe from these addresses, which must be public and
+//                                        send CORS headers; its CSP names each file. The Host still reads
+//                                        them, to list the files they import.
 // - the third-party libraries they import by their jsDelivr URL (ECharts...) are handled according to `libraries`:
 //     'inline' (default)                 copies embedded in the srcdoc: the iframe has no network access at all
 //     'url'                              loaded by the iframe from the URLs written in the components; its CSP
@@ -426,15 +430,22 @@ function fileSource(url) {
 // modules and redirects the library URLs written in the components to the chosen location; `modules` are
 // the names to import in the iframe; `head` are the tags of the resources; the CSP lists what the iframe
 // may download. The result is plain JSON: it can be computed once (on a server, at build time) and reused.
-export async function bundleModules(urls, { base = globalThis.location?.href, libraries = 'inline', resources = [], source } = {}) {
+export async function bundleModules(urls, { base = globalThis.location?.href, components = 'inline', libraries = 'inline', resources = [], source } = {}) {
   const cdn = libraries?.origin ? new URL(libraries.origin).origin : null;
   if (libraries !== 'inline' && libraries !== 'url' && !cdn) {
     fail(`libraries must be 'inline', 'url' or { origin: 'https://your-cdn' }, got ${JSON.stringify(libraries)}`);
   }
-  // Each BI Components module is embedded once, under a name of the import map. Its relative imports are
-  // rewritten to those names, so a module shared by several others is not duplicated.
+  if (components !== 'inline' && components !== 'url') {
+    fail(`components must be 'inline' or 'url', got ${JSON.stringify(components)}`);
+  }
+  const allowed = { scripts: new Set(cdn ? [cdn] : []), styles: new Set(cdn ? [cdn] : []) };  // what the iframe may download
+  const coveredByCdn = (url) => new URL(url).origin === cdn;
+  // Each BI Components module is read once, with the modules it imports.
+  // - 'inline': it is embedded under a name of the import map. Its relative imports are rewritten to those
+  //   names, so a module shared by several others is not duplicated.
+  // - 'url': the iframe downloads it from its address. Nothing is rewritten: the CSP names each file.
   const imports = {};
-  const name = (url) => `@bi-components${new URL(url).pathname}`;
+  const name = (url) => (components === 'url' ? url : `@bi-components${new URL(url).pathname}`);
   const cache = new Map();
   const externals = new Set();
   const load = (url) => {
@@ -447,7 +458,12 @@ export async function bundleModules(urls, { base = globalThis.location?.href, li
           code = replaceSpecifier(code, specifier, name(dependency));
           await load(dependency);
         }
-        imports[name(url)] = toDataUrl(code);
+        if (components === 'inline') {
+          imports[name(url)] = toDataUrl(code);
+        }
+        else if (!coveredByCdn(url)) {
+          allowed.scripts.add(fileSource(url));
+        }
       })());
     }
     return cache.get(url);
@@ -498,8 +514,6 @@ export async function bundleModules(urls, { base = globalThis.location?.href, li
     }
   };
 
-  const allowed = { scripts: new Set(cdn ? [cdn] : []), styles: new Set(cdn ? [cdn] : []) };  // what the iframe may download
-  const coveredByCdn = (url) => new URL(url).origin === cdn;
   const embedModule = (url) => walk(url, (file, dataUrl) => { imports[file] = dataUrl; });
   // The iframe downloads the module itself: the CSP names it, and the files it imports
   const allowModule = async (url) => {

@@ -40,7 +40,8 @@ export function startServer() {
         throw new Error('outside root');
       }
       const body = await readFile(file);
-      response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      // CORS: a sandboxed frame (opaque origin) may be given modules to load from here
+      response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
       response.end(body);
     }
     catch {
