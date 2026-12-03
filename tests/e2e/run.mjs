@@ -296,8 +296,11 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   };
   await page.selectOption('#preset', 'security');
   await iframeLoads(3);
+  step('security preset: finding its frame');
   frame = await dashboardFrame(page);
+  step('security preset: settling');
   await settle(frame);
+  step('security preset: waiting for the attempts');
   let attempts = await outcomes();
   assert.match(attempts[0], /^blocked: .*Table mode .* is disabled/);
   assert.match(attempts[1], /^blocked/);
