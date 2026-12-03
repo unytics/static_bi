@@ -40,7 +40,8 @@ export function startServer() {
         throw new Error('outside root');
       }
       const body = await readFile(file);
-      response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      // CORS: a sandboxed frame (opaque origin) may be given modules to load from here
+      response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
       response.end(body);
     }
     catch {
@@ -153,12 +154,21 @@ export async function settle(frame, timeout = 60000) {
   await frame.waitForTimeout(350);  // chart animations
 }
 
-// The frame holding the dashboard: it is nested in the frame given by the Host (see buildSrcdoc).
+// The frame holding the dashboard: it is nested in the frame given by the Host (see embedDashboard).
+// Each look is bounded: a frame can go away while it is asked (the hostile preset adds a nested frame that
+// the frame's lockdown removes at once), and Firefox may then never answer, where Chromium throws.
 export async function dashboardFrame(page, timeout = 30000) {
   const started = Date.now();
+  const unanswered = (ms) => new Promise((resolve) => setTimeout(() => resolve(false), ms));
   for (;;) {
     for (const frame of page.frames().slice(1)) {
-      const found = await frame.evaluate(() => typeof window.dashboard?.query === 'function').catch(() => false);
+      if (frame.isDetached()) {
+        continue;
+      }
+      const found = await Promise.race([
+        frame.evaluate(() => typeof window.dashboard?.query === 'function').catch(() => false),
+        unanswered(2000),
+      ]);
       if (found) {
         return frame;
       }

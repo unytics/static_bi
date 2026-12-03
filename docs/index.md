@@ -64,10 +64,10 @@ This is the whole source of the dashboard below. It is live: click a bar to filt
     <bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur"></bar-chart>
     <line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)" breakdown-by="channel" format="eur"></line-chart>
 
-    <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
-    <script type="module" src="https://unytics.io/bi-components/src/components/source_tables.js"></script>
-    <script type="module" src="https://unytics.io/bi-components/src/components/echarts.js"></script>
-    <script type="module" src="https://unytics.io/bi-components/src/components/score_cards.js"></script>
+    <script type="module">
+      import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+      defineComponents();
+    </script>
     ```
 
 No build step, no framework: the page above queries a CSV file with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) inside your browser.

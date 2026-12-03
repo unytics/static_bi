@@ -1,12 +1,16 @@
-"""Packs BI Components for the playground, straight from `src/` at the root of the repository.
+"""The JavaScript of the playground's interface (`frontend/playground_ui.js`), made ready to run in the page.
 
-No npm, no build step, no copy of `src/`: the ES modules are read from disk and turned into
-`data:` URLs, the same way `bundleModules` of `src/connectors/host-bridge.js` does in a browser.
+`build_host_component_js()` fills in what the template leaves open:
 
-- `bundle_dashboard()`: what the sandboxed iframe needs (modules + import map, libraries inlined);
-- `build_host_component_js()`: the JavaScript of the interface (`frontend/playground_ui.js`), which runs in the page.
+- where the page imports BI Components from: `bi-components.js`, one file holding `embedDashboard`
+  and what a sandboxed frame runs (the components, ECharts included). By its address, or embedded in the
+  code of the page;
+- the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
+- two fonts.
 
-ECharts, ssf and two fonts are downloaded once from jsDelivr into `.vendor_cache/` (git-ignored).
+`bi-components.js` is built from `src/` by `npm run build` at the root of the repository (into `dist/`), and
+published with each version. To be embedded, it is read from `dist/` when it was built here, otherwise
+downloaded once into `.vendor_cache/` (git-ignored), like the fonts.
 """
 
 from __future__ import annotations
@@ -17,20 +21,17 @@ import re
 import urllib.request
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urljoin
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 PLAYGROUND = HERE.parent
 FRONTEND = PLAYGROUND / "frontend"
 REPO_ROOT = PLAYGROUND.parents[2]
-SRC = REPO_ROOT / "src"
 VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
-DASHBOARD_MODULES = (
-    "connectors/iframe-bridge.js", "components/echarts.js", "components/score_cards.js",
-    "components/datatable.js", "components/filters.js",
-)
-# import ... from '<specifier>' / import '<specifier>' / import('<specifier>')
-IMPORT = r"""((?:from|import)\s*\(?\s*)(['"])(%s[^'"]+)\2"""
+COMPONENTS_FILE = REPO_ROOT / "dist" / "bi-components.js"  # what `npm run build` writes
+# The build of the main branch, published with the documentation. A released version is on npm, so also at
+# https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js
+COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 
 
 def data_url(code: str) -> str:
@@ -38,12 +39,12 @@ def data_url(code: str) -> str:
 
 
 def download(url: str) -> str:
-    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - fixed https URLs written in src/
+    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - fixed https URLs
         return response.read().decode()
 
 
 def vendor(url: str, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> str:
-    """A library file, downloaded once then read from the cache."""
+    """A file, downloaded once then read from the cache."""
     path = cache_dir / re.sub(r"[^\w.@+-]", "_", url.split("://", 1)[1])
     if not path.exists():
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -51,43 +52,26 @@ def vendor(url: str, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str]
     return path.read_text(encoding="utf-8")
 
 
-def bundle_dashboard(entries=DASHBOARD_MODULES, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> dict:
-    """Returns `{"modules": [...], "importMap": {"imports": {...}}}` for `buildSrcdoc`."""
-    imports: dict[str, str] = {}
-    libraries: list[str] = []
+def components_address(url: str = COMPONENTS_URL, embed: bool = False, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> str:
+    """What the page imports BI Components from: its address, or the file itself as a `data:` URL.
 
-    def load(path: Path) -> str:  # a BI Components module: embedded once, under a name
-        name = "@bi-components/" + path.relative_to(REPO_ROOT).as_posix()
-        if name not in imports:
-            imports[name] = ""
-            code = path.read_text(encoding="utf-8")
-            libraries.extend(match[2] for match in re.findall(IMPORT % "https?://", code))
-            imports[name] = data_url(re.sub(IMPORT % r"\.{1,2}/", lambda m: m[1] + m[2] + load((path.parent / m[3]).resolve()) + m[2], code))
-        return name
-
-    modules = [load(SRC / entry) for entry in entries]
-    while libraries:  # third-party files, and the files they import themselves
-        url = libraries.pop()
-        if url in imports:
-            continue
-
-        def absolute(match: re.Match) -> str:
-            dependency = urljoin(url, match[3])
-            try:  # the scan is textual: only what can really be fetched is a dependency
-                vendor(dependency, cache_dir, fetch)
-            except Exception:  # noqa: BLE001
-                return match[0]
-            libraries.append(dependency)
-            return match[1] + match[2] + dependency + match[2]
-
-        imports[url] = data_url(re.sub(IMPORT % r"(?:\.{1,2})?/", absolute, vendor(url, cache_dir, fetch)))
-    return {"modules": modules, "importMap": {"imports": imports}}
+    Embedded, the page needs nothing from the network to show a dashboard: the build of this repository
+    (`dist/`) is used when there is one, otherwise the published file is downloaded once.
+    """
+    if not re.match(r"https?://[^/]", url) or not urlsplit(url).path.endswith(".js"):
+        raise ValueError(f"BI Components is imported from the full address of bi-components.js, got {url!r}")
+    if not embed:
+        return url
+    return data_url(COMPONENTS_FILE.read_text(encoding="utf-8") if COMPONENTS_FILE.is_file() else vendor(url, cache_dir, fetch))
 
 
-def host_bridge_url(path: Path = SRC / "connectors" / "host-bridge.js") -> str:
-    """host-bridge.js and its relative imports as one importable `data:` URL."""
-    code = path.read_text(encoding="utf-8")
-    return data_url(re.sub(IMPORT % r"\.{1,2}/", lambda m: m[1] + m[2] + host_bridge_url((path.parent / m[3]).resolve()) + m[2], code))
+def frame_resources(resources) -> list[str]:
+    """Stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, by their URL: `resources` of `embedDashboard`."""
+    resources = list(resources)
+    for file in resources:
+        if not isinstance(file, str) or not re.match(r"https?://[^/]", file) or not urlsplit(file).path.lower().endswith((".css", ".js")):
+            raise ValueError(f"The iframe gets stylesheets (.css) and scripts (.js) by their full address, got {file!r}")
+    return resources
 
 
 # Open-source fonts (OFL) embedded in the page, so the playground looks the same everywhere.
@@ -118,12 +102,14 @@ def font_faces(cache_dir: Path = VENDOR_CACHE, fetch_bytes: Callable[[str], byte
     return "\n".join(rules)
 
 
-def build_host_component_js(fetch_bytes: Callable[[str], bytes] = download_bytes, template: Path = FRONTEND / "playground_ui.js", **bundle_options) -> str:
-    """The inline ES module given to `st.components.v2.component(js=...)`: the template, made self-contained."""
-    cache_dir = bundle_options.get("cache_dir", VENDOR_CACHE)
+def build_host_component_js(
+    template: Path = FRONTEND / "playground_ui.js", resources=(), url: str = COMPONENTS_URL, embed: bool = False,
+    cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, fetch_bytes: Callable[[str], bytes] = download_bytes,
+) -> str:
+    """The inline ES module given to `st.components.v2.component(js=...)`, or served as a file: the template, filled in."""
     return (
         template.read_text(encoding="utf-8")
-        .replace("__HOST_BRIDGE_URL__", host_bridge_url())
-        .replace("__BUNDLE__", json.dumps(bundle_dashboard(**bundle_options)))
+        .replace("__BI_COMPONENTS__", components_address(url, embed, cache_dir, fetch))
+        .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
         .replace("__FONT_FACES__", json.dumps(font_faces(cache_dir, fetch_bytes)))
     )

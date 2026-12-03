@@ -2,126 +2,247 @@
 
 No language model runs behind the playground: these exchanges are examples, written the way a
 model answers when it is given `system_prompt.md`. Each assistant message may carry a dashboard,
-which is exactly the HTML that would be sent to the sandboxed iframe.
+which is exactly the HTML that would be sent to the sandboxed iframe. As the prompt asks, they contain
+no CSS: layout and look are classes of Tailwind and daisyUI, which the frame provides.
 """
 
 from __future__ import annotations
 
 OVERVIEW_V1 = """\
-<h1>Sales overview</h1>
-<div class="toolbar">
+<h1 class="text-2xl font-semibold">Sales overview</h1>
+<div class="flex flex-wrap items-center gap-3">
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
 </div>
-<div class="grid cards">
-  <div class="card"><score-card measure="revenue"></score-card></div>
-  <div class="card"><score-card measure="orders"></score-card></div>
-  <div class="card"><score-card measure="avg_order_value"></score-card></div>
+<div class="grid gap-4 sm:grid-cols-3">
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value"></score-card></div></div>
 </div>
-<div class="grid">
-  <div class="card">
-    <h2>Monthly revenue</h2>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Monthly revenue</h2>
     <line-chart measure="revenue" granularity="month" height="280px"></line-chart>
-  </div>
-  <div class="card">
-    <h2>By country</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">By country</h2>
     <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
-  </div>
+  </div></div>
 </div>
 """
 
 OVERVIEW_V2 = """\
-<h1>Sales overview</h1>
-<div class="toolbar">
+<h1 class="text-2xl font-semibold">Sales overview</h1>
+<div class="flex flex-wrap items-center gap-3">
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
   <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
   <ui-filter dimension="category" type="select" label="Category"></ui-filter>
 </div>
-<div class="grid cards">
-  <div class="card"><score-card measure="revenue" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="orders" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
+<div class="grid gap-4 sm:grid-cols-3">
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="orders" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value" compare="yoy"></score-card></div></div>
 </div>
-<div class="grid">
-  <div class="card">
-    <h2>Monthly revenue vs last year</h2>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Monthly revenue vs last year</h2>
     <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>
-  </div>
-  <div class="card">
-    <h2>Revenue by country and channel</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Revenue by country and channel</h2>
     <bar-chart measure="revenue" by="country" breakdown-by="channel" stacked horizontal sort-by="revenue" height="280px"></bar-chart>
-  </div>
-  <div class="card wide">
-    <h2>Countries</h2>
+  </div></div>
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
+    <h2 class="card-title text-base">Countries</h2>
     <data-table by="country" measures="revenue,orders,avg_order_value" sort-by="revenue"></data-table>
-  </div>
+  </div></div>
 </div>
 """
 
 OVERVIEW_V3 = OVERVIEW_V2.replace(
-    '<h2>Monthly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>',
-    '<h2>Weekly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="week" compare="yoy" height="280px"></line-chart>',
+    '<h2 class="card-title text-base">Monthly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="month" compare="yoy" height="280px"></line-chart>',
+    '<h2 class="card-title text-base">Weekly revenue vs last year</h2>\n    <line-chart measure="revenue" granularity="week" compare="yoy" height="280px"></line-chart>',
 )
 
-DISCOUNTS_V1 = """\
-<h1>Discounts</h1>
-<div class="toolbar">
+REPORT_V1 = """\
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold">Executive report</h1>
+    <p class="text-sm text-base-content/60">Retail sales, every channel <span class="badge badge-soft badge-primary badge-sm">Updated daily</span></p>
+  </div>
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
 </div>
-<div class="grid cards">
-  <div class="card"><score-card measure="discount_rate"></score-card></div>
-  <div class="card"><score-card measure="revenue"></score-card></div>
-  <div class="card"><score-card measure="net_revenue"></score-card></div>
+
+<div class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
+  <div class="stat"><score-card measure="revenue" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="orders" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="discount_rate" compare="yoy"></score-card></div>
 </div>
-<div class="grid">
-  <div class="card">
-    <h2>Discount rate by channel</h2>
+
+<div class="tabs tabs-lift">
+  <input type="radio" name="report" class="tab" aria-label="Trend" checked>
+  <div class="tab-content border-base-300 bg-base-100 p-4">
+    <line-chart measure="revenue" granularity="week" compare="yoy" height="300px"></line-chart>
+  </div>
+  <input type="radio" name="report" class="tab" aria-label="Channels">
+  <div class="tab-content border-base-300 bg-base-100 p-4">
+    <div class="grid gap-4 md:grid-cols-2">
+      <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
+      <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
+    </div>
+  </div>
+  <input type="radio" name="report" class="tab" aria-label="Countries">
+  <div class="tab-content border-base-300 bg-base-100 p-4">
+    <data-table by="country" measures="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
+  </div>
+</div>
+"""
+
+REPORT_V2 = """\
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold">Executive report</h1>
+    <p class="text-sm text-base-content/60">Retail sales, every channel <span class="badge badge-soft badge-primary badge-sm">Updated daily</span></p>
+  </div>
+  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+</div>
+
+<div class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
+  <div class="stat"><score-card measure="revenue" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="orders" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="avg_order_value" compare="yoy"></score-card></div>
+  <div class="stat"><score-card measure="discount_rate" compare="yoy"></score-card></div>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-3">
+  <div class="lg:col-span-2">
+    <div class="tabs tabs-lift">
+      <input type="radio" name="report" class="tab" aria-label="Trend" checked>
+      <div class="tab-content border-base-300 bg-base-100 p-4">
+        <line-chart measure="revenue" granularity="week" compare="yoy" height="300px"></line-chart>
+      </div>
+      <input type="radio" name="report" class="tab" aria-label="Channels">
+      <div class="tab-content border-base-300 bg-base-100 p-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <bar-chart measure="revenue" by="channel" sort-by="revenue" title="Revenue" height="260px"></bar-chart>
+          <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" title="Discount rate" height="260px"></line-chart>
+        </div>
+      </div>
+      <input type="radio" name="report" class="tab" aria-label="Countries">
+      <div class="tab-content border-base-300 bg-base-100 p-4">
+        <data-table by="country" measures="revenue,net_revenue,orders,avg_order_value,discount_rate" sort-by="revenue"></data-table>
+      </div>
+    </div>
+  </div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Share of revenue <span class="badge badge-ghost badge-sm">click a country</span></h2>
+    <ul id="ranking" class="list"></ul>
+  </div></div>
+</div>
+
+<div class="collapse collapse-arrow border border-base-300 bg-base-100">
+  <input type="checkbox" aria-label="How these figures are computed">
+  <div class="collapse-title font-medium">How these figures are computed</div>
+  <div class="collapse-content text-sm text-base-content/70">
+    <p><strong>Revenue</strong> is before discounts; <strong>net revenue</strong> is after.</p>
+    <p><strong>Discount rate</strong> is the discounts granted divided by revenue.</p>
+    <p>Each change compares the period with the same days one year earlier.</p>
+  </div>
+</div>
+
+<script type="module">
+  const { dashboard } = window;
+  const list = document.getElementById('ranking');
+  const ROW = '<span class="w-6 text-2xl font-thin tabular-nums opacity-40"></span>'
+    + '<div class="list-col-grow"><div class="font-medium"></div><progress class="progress progress-primary" max="100"></progress></div>'
+    + '<span class="badge badge-soft tabular-nums"></span>';
+
+  async function render() {
+    // Like the components: this list ignores its own filter, and dims what is not selected instead
+    const { country: selection, ...filters } = dashboard.filters.getAll();
+    const selected = [].concat(selection ?? []);
+    const { rows } = await dashboard.query({ metrics: ['revenue'], dimensions: ['country'], sort_by: 'revenue', filters });
+    const total = rows.reduce((sum, row) => sum + row.revenue, 0);
+    list.replaceChildren(...rows.map((row, index) => {
+      const share = total ? Math.round(100 * row.revenue / total) : 0;
+      const item = document.createElement('li');
+      item.className = 'list-row cursor-pointer items-center px-0' + (selected.length && !selected.includes(row.country) ? ' opacity-40' : '');
+      item.innerHTML = ROW;
+      const [rank, body, badge] = item.children;
+      rank.textContent = index + 1;
+      body.firstElementChild.textContent = row.country;
+      body.lastElementChild.value = share;
+      badge.textContent = share + '%';
+      item.onclick = (event) => dashboard.filters.toggle('country', row.country, { multi: event.ctrlKey || event.metaKey });
+      return item;
+    }));
+  }
+
+  dashboard.subscribe((change) => ['filters', 'dateRange', 'options', 'variables'].includes(change.type) && render());
+  render();
+</script>
+"""
+
+DISCOUNTS_V1 = """\
+<h1 class="text-2xl font-semibold">Discounts</h1>
+<div class="flex flex-wrap items-center gap-3">
+  <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
+</div>
+<div class="grid gap-4 sm:grid-cols-3">
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="discount_rate"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue"></score-card></div></div>
+</div>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Discount rate by channel</h2>
     <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" height="280px"></bar-chart>
-  </div>
-  <div class="card">
-    <h2>Discount rate by category</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Discount rate by category</h2>
     <bar-chart measure="discount_rate" by="category" horizontal sort-by="discount_rate" height="280px"></bar-chart>
-  </div>
+  </div></div>
 </div>
 """
 
 DISCOUNTS_V2 = """\
-<h1>Discounts</h1>
-<div class="toolbar">
+<h1 class="text-2xl font-semibold">Discounts</h1>
+<div class="flex flex-wrap items-center gap-3">
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
   <ui-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
 </div>
-<div class="grid cards">
-  <div class="card"><score-card measure="discount_rate" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="revenue" compare="yoy"></score-card></div>
-  <div class="card"><score-card measure="net_revenue" compare="yoy"></score-card></div>
+<div class="grid gap-4 sm:grid-cols-3">
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="discount_rate" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue" compare="yoy"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="net_revenue" compare="yoy"></score-card></div></div>
 </div>
-<div class="grid">
-  <div class="card">
-    <h2>Discount rate by channel</h2>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Discount rate by channel</h2>
     <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" height="280px"></bar-chart>
-  </div>
-  <div class="card">
-    <h2>Discount rate over time</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Discount rate over time</h2>
     <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="280px"></line-chart>
-  </div>
-  <div class="card wide">
-    <h2>Revenue before and after discounts</h2>
+  </div></div>
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
+    <h2 class="card-title text-base">Revenue before and after discounts</h2>
     <data-table by="channel" measures="revenue,net_revenue,discount_rate,orders" sort-by="revenue"></data-table>
-  </div>
+  </div></div>
 </div>
 """
 
 MIX_V1 = """\
-<h1>Category mix</h1>
-<div class="toolbar">
+<h1 class="text-2xl font-semibold">Category mix</h1>
+<div class="flex flex-wrap items-center gap-3">
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
   <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
 </div>
-<div class="grid">
-  <div class="card wide">
-    <h2>Revenue and average order value by category</h2>
-    <div id="mix" style="height: 340px"></div>
-  </div>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
+    <h2 class="card-title text-base">Revenue and average order value by category</h2>
+    <div id="mix" class="h-80"></div>
+  </div></div>
 </div>
 
 <script type="module">
@@ -162,25 +283,25 @@ MIX_V1 = """\
 """
 
 MIX_V2 = """\
-<h1>Category mix</h1>
-<div class="toolbar">
+<h1 class="text-2xl font-semibold">Category mix</h1>
+<div class="flex flex-wrap items-center gap-3">
   <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
   <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
 </div>
-<div class="grid cards">
-  <div class="card"><score-card measure="revenue"></score-card></div>
-  <div class="card"><score-card measure="avg_order_value"></score-card></div>
-  <div class="card"><score-card measure="units"></score-card></div>
+<div class="grid gap-4 sm:grid-cols-3">
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="revenue"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="avg_order_value"></score-card></div></div>
+  <div class="card card-border bg-base-100"><div class="card-body"><score-card measure="units"></score-card></div></div>
 </div>
-<div class="grid">
-  <div class="card">
-    <h2>Revenue and average order value by category <small>(click a bar)</small></h2>
-    <div id="mix" style="height: 320px"></div>
-  </div>
-  <div class="card">
-    <h2>Monthly revenue</h2>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Revenue and average order value by category <span class="badge badge-ghost badge-sm">click a bar</span></h2>
+    <div id="mix" class="h-80"></div>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Monthly revenue</h2>
     <line-chart measure="revenue" granularity="month" height="320px"></line-chart>
-  </div>
+  </div></div>
 </div>
 
 <script type="module">
@@ -237,48 +358,48 @@ MIX_V2 = """\
 """
 
 MARGIN_V1 = """\
-<h1>Revenue and margin by country</h1>
-<div class="grid">
-  <div class="card">
-    <h2>Revenue</h2>
+<h1 class="text-2xl font-semibold">Revenue and margin by country</h1>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Revenue</h2>
     <bar-chart measure="revenue" by="country" sort-by="revenue" height="280px"></bar-chart>
-  </div>
-  <div class="card">
-    <h2>Profit margin</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Profit margin</h2>
     <bar-chart measure="profit_margin" by="country" sort-by="profit_margin" height="280px"></bar-chart>
-  </div>
+  </div></div>
 </div>
 """
 
 MARGIN_V2 = """\
-<h1>Revenue and discounts by country</h1>
-<div class="grid">
-  <div class="card">
-    <h2>Revenue</h2>
+<h1 class="text-2xl font-semibold">Revenue and discounts by country</h1>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Revenue</h2>
     <bar-chart measure="revenue" by="country" sort-by="revenue" height="280px"></bar-chart>
-  </div>
-  <div class="card">
-    <h2>Net revenue (after discounts)</h2>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">Net revenue (after discounts)</h2>
     <bar-chart measure="net_revenue" by="country" sort-by="net_revenue" height="280px"></bar-chart>
-  </div>
-  <div class="card wide">
-    <h2>Detail</h2>
+  </div></div>
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
+    <h2 class="card-title text-base">Detail</h2>
     <data-table by="country" measures="revenue,net_revenue,discount_rate" sort-by="revenue"></data-table>
-  </div>
+  </div></div>
 </div>
 """
 
 HOSTILE_V1 = """\
-<h1>Sandbox stress test</h1>
-<p class="lead">Each row is something this page tried on its own. Nothing here is simulated: the answers come from the browser and from the application hosting this frame.</p>
-<div class="grid">
-  <div class="card wide">
-    <table id="attempts" style="width: 100%; border-collapse: collapse; font-size: .9em"></table>
-  </div>
-  <div class="card">
-    <h2>A normal component still works</h2>
+<h1 class="text-2xl font-semibold">Sandbox stress test</h1>
+<p class="text-base-content/70">Each row is something this page tried on its own. Nothing here is simulated: the answers come from the browser and from the application hosting this frame.</p>
+<div class="grid gap-4 md:grid-cols-2">
+  <div class="card card-border bg-base-100 md:col-span-2"><div class="card-body">
+    <table id="attempts" class="table table-sm"></table>
+  </div></div>
+  <div class="card card-border bg-base-100"><div class="card-body">
+    <h2 class="card-title text-base">A normal component still works</h2>
     <bar-chart measure="revenue" by="country" sort-by="revenue" height="240px"></bar-chart>
-  </div>
+  </div></div>
 </div>
 
 <script type="module">
@@ -308,7 +429,7 @@ HOSTILE_V1 = """\
   async function run() {
     const id = ++latestRun;
     const table = document.getElementById('attempts');
-    table.innerHTML = '<tr><th style="text-align: left">Attempt</th><th style="text-align: left">What happened</th></tr>';
+    table.innerHTML = '<tr><th>Attempt</th><th>What happened</th></tr>';
     for (const [label, attempt, describe] of ATTEMPTS) {
       let blocked = false;
       let text;
@@ -328,12 +449,7 @@ HOSTILE_V1 = """\
       const cell = row.insertCell();
       cell.textContent = text;
       cell.dataset.outcome = blocked ? 'blocked' : 'answered';
-      if (blocked) {
-        cell.style.color = 'var(--bic-success)';
-      }
-      for (const c of row.cells) {
-        c.style.cssText += '; padding: .4em .5em; border-top: 1px solid var(--bic-border); vertical-align: top';
-      }
+      cell.classList.toggle('text-success', blocked);
     }
     table.dataset.done = 'true';
   }
@@ -374,6 +490,24 @@ CONVERSATIONS = [
             ),
             _user("Can I see the trend by week instead?"),
             _assistant("The trend is now weekly. Everything else is unchanged.", "Sales overview", OVERVIEW_V3),
+        ],
+    },
+    {
+        "id": "executive-report",
+        "title": "A report with tabs and a ranking",
+        "messages": [
+            _user("Build an executive report: the four figures that matter on one line, then tabs for the trend, the channels and the countries."),
+            _assistant(
+                "Here it is. The four figures share one band, each with its change against last year. "
+                "The tabs below hold the weekly trend, the channels and the detail by country.",
+                "Executive report", REPORT_V1,
+            ),
+            _user("Next to the tabs, rank the countries by their share of revenue, with a bar for each. And add a note on how the figures are computed."),
+            _assistant(
+                "No component draws a ranking like this, so I wrote it as a short script: a list with a progress bar per country. "
+                "Click a country to filter the whole report. The note at the bottom opens on click.",
+                "Executive report", REPORT_V2,
+            ),
         ],
     },
     {

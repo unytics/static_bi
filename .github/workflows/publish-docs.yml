@@ -12,6 +12,9 @@ on:
       - 'mkdocs.yml'
       - 'docs/**'
       - 'src/**'
+      - 'scripts/build.mjs'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/publish-docs.yml'
   workflow_dispatch:
 
@@ -31,6 +34,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
+      # playground load the build of the main branch from there
+      - name: Build dist/
+        run: npm ci && npm run build
 
       - name: Install mkdocs
         run: pip install 'mkdocs>=1.6,<2' mkdocs-material

@@ -137,7 +137,6 @@
 .pg-panel-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .pg-view { position: absolute; inset: 0; overflow: auto; }
 .bic-host-root { overflow: hidden; background: var(--bg); }
-.bic-host-root iframe { width: 100%; height: 100%; border: 0; display: block; }
 .pg-code { margin: 0; padding: 18px 22px 28px; min-width: max-content; font: 400 12.5px/1.7 var(--mono); color: var(--ink-2); tab-size: 2; white-space: pre; }
 .pg-code .t { font-weight: 400; color: #a0452b; }
 .pg-code .a { font-style: normal; color: #6b5b1e; }

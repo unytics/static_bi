@@ -14,7 +14,7 @@ Useful in a report: the browser and its version, the HTML of the dashboard, and 
 
 - A dashboard in the sandboxed frame that reads or changes anything in the hosting page (DOM, cookies, storage, tokens).
 - A dashboard that sends data to another server.
-- A query that gets past `HostBridge` validation: a name outside the dictionary, SQL outside the allowed expressions, rows outside what `restrictFilters` allows.
+- A query that gets past the validation of `embedDashboard`: a name outside the dictionary, SQL outside the allowed expressions, rows outside what `restrictFilters` allows.
 
 ## Try it
 

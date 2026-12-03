@@ -1,7 +1,7 @@
 // The interface of the playground: a chat assistant with a side panel.
 //
 // It runs in the page, with the privileges of the page, so it never puts dashboard HTML in the page
-// itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, behind HostBridge.
+// itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
 // Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
 //
 // The same file is served by two interchangeable servers. It talks to them through two functions:
@@ -9,10 +9,11 @@
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
-import { HostBridge, buildSrcdoc } from "__HOST_BRIDGE_URL__";
+import { embedDashboard } from "__BI_COMPONENTS__";
 
-// BI Components modules and libraries for the iframe. Part of the component code: sent once, not on every rerun.
-const BUNDLE = __BUNDLE__;
+// What every dashboard gets besides BI Components (`resources` of embedDashboard): a CSS framework, which
+// the frame downloads. Part of the component code: sent once, not on every rerun.
+const RESOURCES = __RESOURCES__;
 const COALESCING_WINDOW_MS = 10;
 const FONT_FACES = __FONT_FACES__;
 const instances = new WeakMap();  // parentElement -> state of one mounted playground
@@ -146,14 +147,8 @@ function create(root, data, send) {
   const conversations = data.conversations;
   const requested = new URLSearchParams(window.location.search).get("c");
 
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("sandbox", "allow-scripts");  // scripts only, never allow-same-origin
-  iframe.setAttribute("referrerpolicy", "no-referrer");
-  iframe.title = "Dashboard";
-  root.querySelector(".bic-host-root").append(iframe);
-
   const inst = {
-    root, iframe, data, send, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
+    root, data, send, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
     batchSeq: 0, rpcSeq: 0, loaded: null,
     ui: {
       conversation: conversations.find((conversation) => conversation.id === requested) || conversations[0],
@@ -167,8 +162,11 @@ function create(root, data, send) {
   root.dataset.panel = narrow() ? "closed" : "open";
   root.dataset.wide = "false";  // "true": the dashboard alone, without the conversation
 
-  inst.bridge = new HostBridge({
-    iframe,
+  // The sandboxed frame, and the rules every query of a dashboard goes through
+  inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
+    resources: RESOURCES,
+    css: data.dashboard_css,
+    lang: "en",
     allowTableMode: false,
     dictionary: data.dictionary,
     valuesMetric: "orders",
@@ -177,10 +175,10 @@ function create(root, data, send) {
     state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, locale: "en-GB" } },
     // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
-      const excludeDiscounts = spec.params?.exclude_discounts === true || inst.bridge.state.options.exclude_discounts === true;
+      const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
       const params = excludeDiscounts ? { exclude_discounts: true } : {};
       const payload = typeof spec === "string"
-        ? { named: spec, filters: inst.bridge.state.filters, date_range: inst.bridge.state.dateRange, params }
+        ? { named: spec, filters: inst.dashboard.state.filters, date_range: inst.dashboard.state.dateRange, params }
         : { ...spec, params };
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
@@ -277,8 +275,7 @@ function create(root, data, send) {
       inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
       inst.inFlight.clear();
       inst.unsettledSpecs.clear();
-      Object.assign(inst.bridge.state, { filters: {}, theme: { ...inst.bridge.state.theme, mode: inst.ui.theme }, variables: { ...inst.bridge.state.variables, profile: inst.ui.profile } });
-      iframe.srcdoc = buildSrcdoc({ body: dashboard.html, css: inst.data.dashboard_css, theme: inst.ui.theme, lang: "en", ...BUNDLE });
+      inst.dashboard.load(dashboard.html);  // the selection is reset; theme and viewer are kept
     }
   }
 
@@ -347,14 +344,14 @@ function create(root, data, send) {
     theme(target) {
       // Pushed to the running dashboard: no reload, no flicker, no query
       inst.ui.theme = target.dataset.mode;
-      inst.bridge.setState({ theme: { ...inst.bridge.state.theme, mode: inst.ui.theme } });
+      inst.dashboard.setState({ theme: { ...inst.dashboard.state.theme, mode: inst.ui.theme } });
       renderMenu();
     },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
         // Another viewer: the dashboard asks again, and the server answers with the rights of that viewer
         inst.ui.profile = target.dataset.id;
-        inst.bridge.setState({ variables: { ...inst.bridge.state.variables, profile: inst.ui.profile }, filters: {} });
+        inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile }, filters: {} });
       }
       setMenu(false);
       renderNav();
@@ -406,7 +403,7 @@ function settle(inst, answers) {
 }
 
 function destroy(inst) {
-  inst.bridge.destroy();
+  inst.dashboard.destroy();
   clearTimeout(inst.timer);
   inst.root.removeEventListener("click", inst.onClick);
   document.removeEventListener("keydown", inst.onKey);

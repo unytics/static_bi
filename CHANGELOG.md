@@ -2,6 +2,32 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
+## 1.2.0
+
+One built file for every page: a Host calls one function to embed a dashboard, a page of your own one function to get the components. Hosts written for 1.1.0 have a few lines to change (see Changed and Removed); dashboards and pages of your own are not affected.
+
+### Added
+
+- `embedDashboard(container, options)`: creates the sandboxed iframe in `container`, writes the dashboard in it with the components, and answers its queries. It takes the options `HostBridge` took except `enforce`, plus `html`, `resources`, `css`, `theme`, `lang` and `title`, and refuses an option it does not know. It returns a handle: `setState`, `load(html)` for another dashboard (selection reset, late answers of the previous one dropped), `configure(rules)`, `state`, `destroy`.
+- `dist/bi-components.js`: the one file to import, with `embedDashboard`, `defineComponents`, `restrictFilters` and, as text, what a sandboxed frame runs: the components of a dashboard, with ECharts and ssf. Built from `src/` by `npm run build`, published on this site (`https://unytics.io/bi-components/dist/bi-components.js`) and on npm (`bi-components`).
+- `defineComponents()`: the same file in a page of your own. `import { defineComponents } from '.../bi-components.js'; defineComponents();` defines every component and installs the DuckDB-WASM connector, which is downloaded from jsDelivr when it is called. It returns a promise of `window.dashboard`; ECharts is on `window.echarts`. Importing the file defines nothing: a Host page keeps its own tags. The modules of `src/` still work as they are, without any build.
+- `resources`: stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, such as a CSS framework or your design system. The frame downloads them, and its policy names each file: not its domain, not another version.
+- A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
+- The playground gives its dashboards daisyUI and Tailwind. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
+
+### Changed
+
+- `new HostBridge({ iframe, ... })` + `iframe.srcdoc = buildSrcdoc({ body, ... })` become `embedDashboard(container, { html, ... })`. Give it the element the iframe goes in, not an iframe. `bridge.setState` becomes `dashboard.setState`.
+- Import from `dist/bi-components.js`, no longer from `src/connectors/host-bridge.js`.
+- Your rules (row-level security with `restrictFilters`, cache keys) go in `resolveQuery`, which gets every validated query: `enforce: (spec) => rules(spec)` becomes `resolveQuery: (spec) => engine(rules(spec))`.
+
+### Removed
+
+- `HostBridge`, `buildSrcdoc`, `buildCsp`, `buildDashboardDocument` and the sanitizers are no longer exported: `embedDashboard` and `restrictFilters` are the public API.
+- `enforce`. It did nothing `resolveQuery` cannot do, and it was skipped for named queries given as a list of ids, which reach `resolveQuery` as they are: a Host relying on it could leave those queries without its rules. Passing it is now an error, so no Host keeps it by mistake.
+- `bundleModules`, and the `modules` and `importMap` options. The frame no longer receives a list of modules.
+- `libraries: 'jsdelivr'` and `libraries: { origin }`, which allowed the frame to request any file of a domain. Anyone can publish on jsDelivr, so a hostile dashboard could use it to send data out. A dashboard that imported another library from jsDelivr gets ECharts on `window.echarts`; anything else goes in `resources`.
+
 ## 1.1.0
 
 Library upgrades. Dashboards keep the same look and the same figures: every example was compared before and after, component by component and pixel by pixel.

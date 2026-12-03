@@ -140,7 +140,7 @@ function accumulate(sums, fact) {
   sums.sales_count += fact.sales_count;
 }
 
-// The arguments are the fields of a semantic QuerySpec (after validation and `enforce` by the Host).
+// The arguments are the fields of a semantic QuerySpec (validated by the Host, with the viewer's rights applied in `resolveQuery`).
 export function query({
   metrics,
   date_range = null,

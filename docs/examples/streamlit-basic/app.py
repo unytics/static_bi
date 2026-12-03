@@ -6,7 +6,7 @@ The dashboard is HTML (what an application would store, or a model would generat
 sandboxed iframe mounted by one component; every query is answered here, by a DuckDB semantic engine.
 
 Streamlit page (trusted)                         Sandboxed iframe (untrusted dashboard HTML + JS)
-  st.components.v2 component  -- HostBridge -->    BI Components / custom scripts
+  st.components.v2 component  -- embedDashboard --> BI Components / custom scripts
         |  pending_queries (one batch)                      ^
         v                                                   |  settled_queries
   Python: validate, row-level security, DuckDB  ------------+
@@ -66,12 +66,12 @@ PROFILES = {
 
 @st.cache_resource
 def dashboard_component():
-    """Registered once per server process: the component code holds the whole BI Components bundle."""
+    """Registered once per server process: the component code holds bi-components.js, which it copies in every frame."""
     return st.components.v2.component(
         "bi_components_dashboard",
         html='<div class="bic-host-root"></div>\n',
-        css=".bic-host-root iframe { width: 100%; height: 75vh; border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; display: block; }\n",
-        js=build_host_component_js(template=HERE / "dashboard_component.js"),
+        css=".bic-host-root { height: 75vh; border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; overflow: hidden; }\n",
+        js=build_host_component_js(template=HERE / "dashboard_component.js", embed=True),
     )
 
 

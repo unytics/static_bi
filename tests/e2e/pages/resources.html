@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Resources of a sandboxed dashboard</title>
+</head>
+<body>
+  <!-- A Host that gives every dashboard daisyUI and the Tailwind runtime: the iframe downloads these two files. -->
+  <div id="dashboard" style="height: 400px"></div>
+
+  <template id="dashboard-template">
+    <div id="layout" class="grid grid-cols-3 gap-4 p-4">
+      <button id="button" class="btn btn-primary">daisyUI button</button>
+      <div class="card bg-base-100"><score-card measure="revenue"></score-card></div>
+    </div>
+    <script type="module">
+      // Custom scripts find ECharts on the window: nothing to import
+      document.body.dataset.echarts = typeof window.echarts.init;
+    </script>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components.js';
+
+    embedDashboard(document.getElementById('dashboard'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      resources: [
+        'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
+        'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
+      ],
+      dictionary: { metrics: ['revenue'], dimensions: [] },
+      resolveQuery: async () => ({ rows: [{ revenue: 42 }], meta: { labels: { revenue: 'Revenue' }, formats: { revenue: 'int' } } }),
+    });
+  </script>
+</body>
+</html>

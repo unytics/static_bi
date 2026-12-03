@@ -11,13 +11,21 @@ import os
 import time
 from functools import lru_cache
 
-from .bundler import FRONTEND, REPO_ROOT, build_host_component_js
+from .bundler import COMPONENTS_URL, FRONTEND, REPO_ROOT, build_host_component_js
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
 
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
 MAX_QUERIES_PER_BATCH = 100
+
+# What every dashboard gets besides the components: daisyUI (the look) and the Tailwind runtime (layout
+# classes), so that a model writes class names and no CSS. Versions are exact: the frame may load these
+# files and no other. See docs/frame_resources.md.
+DASHBOARD_RESOURCES = [
+    "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css",
+    "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
+]
 
 # Who is looking, and what they may see. In a real application this comes from the signed-in user;
 # here the visitor picks a profile in the account menu, and the rules are applied on the server.
@@ -36,8 +44,19 @@ def engine() -> SemanticEngine:
 
 @lru_cache(maxsize=1)
 def interface_js() -> str:
-    """The interface as one self-contained ES module (BI Components and the libraries are inlined)."""
-    return build_host_component_js()
+    """The interface as one ES module. It imports BI Components (`bi-components.js`: `embedDashboard`
+    and what a sandboxed frame runs) by its address, and gives every dashboard `DASHBOARD_RESOURCES`.
+
+    `bi-components.js` comes from the documentation site, which publishes the build of the main branch.
+    `BI_COMPONENTS_URL` gives another address, for instance a released version:
+    https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js
+
+    To try a change made to `src/` here, run `npm run build` then start the server with
+    `BI_COMPONENTS_URL=inline`: the interface then carries `dist/bi-components.js` of this repository."""
+    published = os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
+    if published == "inline":
+        return build_host_component_js(resources=DASHBOARD_RESOURCES, embed=True)
+    return build_host_component_js(resources=DASHBOARD_RESOURCES, url=published)
 
 
 def interface_css() -> str:
@@ -62,10 +81,7 @@ def static_data(server: str) -> dict:
     """What the interface shows and never changes during a visit. `server` is named in the page."""
     # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
     contact_url = os.environ.get("CONTACT_URL")
-    # The dashboards sit on the warm paper of the page (light mode only; the dark theme keeps its own colors)
-    dashboard_css = (REPO_ROOT / "docs" / "examples" / "examples.css").read_text(encoding="utf-8") + """
-:root:not([data-theme="dark"]) { --color-base-200: #faf9f5; --color-base-300: #e8e6dc; }
-"""
+    dashboard_css = (FRONTEND.parent / "core" / "dashboard.css").read_text(encoding="utf-8")
     return {
         "server": server,
         "conversations": CONVERSATIONS,

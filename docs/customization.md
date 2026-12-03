@@ -39,7 +39,7 @@ Charts already on screen are redrawn. Run this once the connector is loaded, for
 window.dashboard.sync({ theme: { mode: 'dark' } });   // or 'light'
 ```
 
-Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with `bridge.setState({ theme: { mode: 'dark' } })`.
+Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with `dashboard.setState({ theme: { mode: 'dark' } })`.
 
 ## Number formats
 
@@ -68,7 +68,7 @@ In semantic mode the Host returns the format of each measure, so dashboards do n
 window.dashboard.sync({ variables: { locale: 'en-GB' } });
 ```
 
-In a sandboxed frame, pass `lang` to `buildSrcdoc` and `variables: { locale }` in the state of the `HostBridge`.
+In a sandboxed frame, give `embedDashboard` the options `lang` and `state: { variables: { locale } }`.
 
 ## Custom charts
 
@@ -97,11 +97,11 @@ When no component fits, write the chart yourself with [ECharts](https://echarts.
 </script>
 ```
 
-The script goes after the BI Components scripts. In a sandboxed frame, `window.echarts` is already there and nothing has to be imported.
+The script goes after the BI Components scripts. With the single file, `window.echarts` is already there: replace the import with `const dashboard = await defineComponents();`, which also waits for `window.dashboard`. The same goes for a sandboxed frame, where the components are already defined.
 
 ## Serving the libraries yourself
 
-By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
+The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when `defineComponents()` is called. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">
@@ -111,4 +111,4 @@ By default the components load ECharts and DuckDB-WASM from the jsDelivr CDN. To
 
 DuckDB-WASM also downloads its Parquet and JSON readers from `extensions.duckdb.org` the first time a page reads such a file; CSV files and records pushed by a script need no download.
 
-Sandboxed frames do not need this: their Host embeds the libraries in the frame, which has no network access. See [where the iframe gets its libraries](architecture.md#where-the-iframe-gets-its-libraries).
+Sandboxed frames do not use this: their Host decides what the frame loads, and from where. See [Libraries and CSS of the frame](frame_resources.md).
