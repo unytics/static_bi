@@ -86,9 +86,13 @@ test('table mode enabled: strict validation of every expression', async () => {
   assert.equal(resolved.length, 1);
 });
 
-test('fields added by the iframe are dropped; what depends on the user is added by enforce', async () => {
-  const { resolved, receive } = setup({
-    enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { region: ['Île-de-France'] }), user_scope: 'region:idf' }),
+test('fields added by the iframe are dropped; what depends on the user is added by resolveQuery', async () => {
+  const resolved = [];
+  const { receive } = setup({
+    resolveQuery: async (spec) => {
+      resolved.push({ ...spec, filters: restrictFilters(spec.filters, { region: ['Île-de-France'] }), user_scope: 'region:idf' });
+      return { rows: [] };
+    },
   });
   await receive({
     type: 'QUERY_REQ', reqId: 'q1',
@@ -190,14 +194,13 @@ test('a time series can be sorted on its time column', () => {
   assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' }), config), /Invalid sort_by/);  // no time column without granularity
 });
 
-test('named queries are defined by the Host and go through enforce', async () => {
+test('named queries are defined by the Host and reach resolveQuery as specs', async () => {
   const { sent, resolved, receive, bridge } = setup({
     namedQueries: { top: (state) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: state.filters }) },
-    enforce: (spec) => ({ ...spec, enforced: true }),
   });
   bridge.state.filters = { channel: 'Web' };
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'top' });
-  assert.deepEqual(resolved[0], { mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' }, enforced: true });
+  assert.deepEqual(resolved[0], { mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } });
   await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: 'constructor' });
   assert.match(sent.at(-1).error, /Unknown named query/);
 });
@@ -439,6 +442,7 @@ test('embedDashboard refuses what it does not know, before showing anything', ()
     [{ resolveQuery, body: 'x' }, /has no "body" option\. It takes html, resources/],
     [{ resolveQuery, iframe: {} }, /has no "iframe" option/],
     [{ resolveQuery, csp: '*' }, /has no "csp" option/],
+    [{ resolveQuery, enforce: (spec) => spec }, /has no "enforce" option: apply your rules in resolveQuery/],
     [{ html: 'x' }, /needs resolveQuery/],
     [{ resolveQuery, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
   ];

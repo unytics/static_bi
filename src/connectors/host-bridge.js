@@ -5,9 +5,9 @@
 //
 //   const dashboard = embedDashboard(container, {
 //     html: dashboardHtml,                      // untrusted
-//     resolveQuery: (spec) => backend(spec),    // returns { rows, meta }
 //     dictionary: { metrics: [...], dimensions: [...], attributes: [...] },
-//     enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
+//     // a validated query -> { rows, meta }; your rules go here, and your server checks them again
+//     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
 //
 // `embedDashboard` is the public API (see src/host.js). `HostBridge` and `buildSrcdoc` are its parts,
@@ -153,8 +153,8 @@ function sanitizeParams(params, config) {
 }
 
 // Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: an iframe cannot
-// add arguments to the query. What depends on the user (rights, cache keys...) is added by `enforce`,
-// which is Host code.
+// add arguments to the query. What depends on the user (rights, cache keys...) is added by
+// `resolveQuery`, which is Host code.
 //
 // config: { dictionary: { metrics, dimensions, attributes }, valuesMetric, timeColumn, allowTableMode, tables: { name: [columns] },
 //           namedQueries: [ids] or { id: spec }, comparisons, sanitizeParams, maxLimit }
@@ -239,8 +239,8 @@ export class HostBridge {
 
   // options:
   // - iframe: the sandboxed <iframe> element
-  // - resolveQuery(spec): async, returns { rows, meta } (spec is sanitized then enforced)
-  // - enforce(spec): Host-only rules applied after validation (row-level security, cache keys...)
+  // - resolveQuery(spec): async, returns { rows, meta }. Gets every query once validated: a QuerySpec, or the id
+  //   of a named query the Host resolves itself. Where the Host's rules go (row-level security, cache keys...)
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
@@ -329,8 +329,7 @@ export class HostBridge {
         const named = this.namedQueries[clean];
         clean = typeof named === 'function' ? named(this.state) : { ...named };
       }
-      const enforced = this.enforce && typeof clean === 'object' ? this.enforce(clean) : clean;
-      const { rows, meta } = await this.resolveQuery(enforced);
+      const { rows, meta } = await this.resolveQuery(clean);
       post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
     }
     catch (error) {
@@ -542,7 +541,7 @@ export function buildSrcdoc(options = {}) {
 
 const DOCUMENT_OPTIONS = ['html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
 const BRIDGE_OPTIONS = [
-  'resolveQuery', 'enforce', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
+  'resolveQuery', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
 ];
@@ -558,6 +557,10 @@ const BRIDGE_OPTIONS = [
 export function embedDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {
     fail('embedDashboard needs the element the dashboard goes in');
+  }
+  if ('enforce' in options) {
+    // Removed in 1.2.0: a Host that kept it would believe its rules apply. They go in resolveQuery.
+    fail('embedDashboard has no "enforce" option: apply your rules in resolveQuery, which gets every validated query');
   }
   for (const name of Object.keys(options)) {
     if (!DOCUMENT_OPTIONS.includes(name) && !BRIDGE_OPTIONS.includes(name)) {

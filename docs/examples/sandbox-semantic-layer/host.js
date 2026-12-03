@@ -81,17 +81,13 @@ const dashboard = embedDashboard($('sandbox'), {
     }),
   },
 
-  // --- security: applied AFTER validation, whatever the iframe sent ---
-  enforce(spec) {
+  // --- every validated query, whatever the iframe sent: the viewer's rights, then the engine ---
+  // In production, an HTTP call to the server that runs the measures engine, which checks the rights again.
+  async resolveQuery(query) {
     const profile = PROFILES[dashboard.state.variables.profile];
     // Intersection, not overwrite: a click on one allowed value keeps narrowing the result,
     // and asking only for values outside the user's scope is an access error.
-    const filters = restrictFilters(spec.filters, profile.rowLevelSecurity);
-    return { ...spec, filters };
-  },
-
-  // --- execution: in production, an HTTP call to the server that runs the measures engine ---
-  async resolveQuery(spec) {
+    const spec = { ...query, filters: restrictFilters(query.filters, profile.rowLevelSecurity) };
     const { mode, ...args } = spec;
     log({ direction: 'engine', message: { type: mode === 'table' ? 'table engine' : 'engine.query(...)', spec } });
     await new Promise((resolve) => setTimeout(resolve, 150));  // simulated network latency

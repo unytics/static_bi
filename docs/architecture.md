@@ -115,7 +115,7 @@ The library carries `params` without interpreting them (they also keep two score
 
 !!! warning "Decided by the Host only"
     An iframe cannot add arguments to a query: unknown keys are dropped, and `params` only pass your validator.
-    Whatever depends on the user (rights, row-level security, cache keys) is added by `enforce`, which is Host code.
+    Whatever depends on the user (rights, row-level security, cache keys) is added by `resolveQuery`, which is Host code.
 
 ### One measure per chart, several per table
 
@@ -169,11 +169,10 @@ const dashboard = embedDashboard(container, {
   html: dashboardHtml,
   dictionary: { metrics: [...], dimensions: [...], attributes: [...] },   // white lists
   allowTableMode: false,                                                   // reject mode "table" and raw SQL
-  enforce: (spec) => ({                                                    // Host rules, applied last
+  resolveQuery: (spec) => callYourEngine({                                 // every validated query -> { rows, meta }
     ...spec,
-    filters: restrictFilters(spec.filters, { region: user.regions }),      // row-level security
+    filters: restrictFilters(spec.filters, { region: user.regions }),      // your rules: row-level security
   }),
-  resolveQuery: (spec) => callYourEngine(spec),                            // -> { rows, meta }
 });
 
 dashboard.setState({ theme: { mode: 'dark' } });                           // STATE_SYNC, no reload
@@ -184,8 +183,7 @@ dashboard.load(otherHtml);                                                 // an
 |---|---|
 | `html` | The dashboard. Without it, nothing is shown until `load(html)`. |
 | `resources`, `css`, `theme`, `lang`, `title` | What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See [Libraries and CSS of the frame](frame_resources.md). |
-| `resolveQuery(spec)` | Required. Answers a validated and enforced query: `{ rows, meta }`. |
-| `enforce(spec)` | Your rules, applied after validation: row-level security, cache keys. |
+| `resolveQuery(spec)` | Required. Gets every query once validated, and answers it: `{ rows, meta }`. Your rules go here: row-level security, cache keys. `spec` is a `QuerySpec`, or the id of a named query when `namedQueries` is a list of ids. |
 | `dictionary`, `allowTableMode`, `tables`, `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `onReady()`, `onStateChange(state)`, `onRuntimeError(error)`, `onLog({ direction, message })` | What happens in the frame. |
@@ -222,18 +220,20 @@ The document of the frame starts with its CSP, then the components and ECharts a
 
 ### Row-level security
 
-Apply the user's restrictions in `enforce` with `restrictFilters`, which **intersects** them with what the iframe asked instead of overwriting it:
+Apply the user's restrictions in `resolveQuery` with `restrictFilters`, which **intersects** them with what the iframe asked instead of overwriting it:
 
 ``` js
 import { restrictFilters } from './dist/bi-components.js';
 
-enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { store_code: ['M001', 'M002', 'M003'] }) })
+resolveQuery: (spec) => callYourEngine({ ...spec, filters: restrictFilters(spec.filters, { store_code: ['M001', 'M002', 'M003'] }) })
 ```
 
 - no filter asked on the dimension: the user's three stores;
 - a click on `M001`: `M001` only, so cross-filtering keeps working on restricted dimensions;
 - only values outside the user's scope (`M999`): the query is refused with an access error;
 - a user whose allowed list is empty: refused as well. An empty list never means "no restriction".
+
+Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect. The Host runs in the viewer's browser, so these rules stop a dashboard, not the viewer, who can change them with the developer tools of the browser. Your server applies the rights of the session again, as the [Python examples](integrations.md#streamlit) do.
 
 ### Security model: a dashboard written by someone else
 
@@ -253,7 +253,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Run SQL or ask for anything outside the dictionary | The validation of every query; table mode is off by default. |
-| See more than the viewer | `enforce` and `restrictFilters`, which run on the Host. |
+| See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 
 **What remains, and what the Host must do about it**

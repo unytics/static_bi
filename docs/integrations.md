@@ -29,12 +29,11 @@ const dashboard = embedDashboard(document.getElementById('dashboard'), {
   lang: 'en',
   // What the dashboard may ask for, and who answers
   dictionary: { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'] },
-  enforce: (spec) => ({
-    ...spec,
-    filters: restrictFilters(spec.filters, { country: user.countries }),   // the viewer's rights
-  }),
-  resolveQuery: (spec) =>                                                    // -> { rows, meta }
-    fetch('/api/query', { method: 'POST', body: JSON.stringify(spec) }).then((response) => response.json()),
+  // Every validated query -> { rows, meta }, with the viewer's rights applied
+  resolveQuery: (spec) => fetch('/api/query', {
+    method: 'POST',
+    body: JSON.stringify({ ...spec, filters: restrictFilters(spec.filters, { country: user.countries }) }),
+  }).then((response) => response.json()),
 });
 
 dashboard.setState({ theme: { mode: 'dark' } });   // later: theme, filters or period, without reloading the frame
@@ -46,7 +45,7 @@ dashboard.load(anotherHtml);                       // another dashboard in the s
 What the Host does for you:
 
 - **Validates every query**: only names of your dictionary, bounded limits, plain values in filters. Anything else is refused and shown in the component that asked.
-- **Applies your rules last**, in `enforce`: row-level security with `restrictFilters`, which narrows what was asked and refuses when nothing is allowed.
+- **Sends every query through `resolveQuery`, and only once validated**: your rules go there, such as row-level security with `restrictFilters`, which narrows what was asked and refuses when nothing is allowed.
 - **Keeps the frame closed**: content security policy, no network, no access to the parent page.
 
 Your backend should still check what it receives, as any API does: the Host runs in the viewer's browser.
