@@ -385,7 +385,7 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   }, url);
   assert.deepEqual(others, ['blocked', 'blocked', 'blocked', 'blocked']);
   // The four refusals are logged by the browser, and nothing else
-  assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content Security Policy/.test(problem)), []);
+  assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content[- ]Security[- ]Policy/.test(problem)), []);
   await page.close();
 });
 
