@@ -11,6 +11,8 @@
   },
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.32.0",
+    "@tailwindcss/browser": "4.3.5",
+    "daisyui": "5.8.3",
     "echarts": "6.1.0",
     "esbuild": "^0.25.0",
     "ssf": "0.11.2"

@@ -335,19 +335,77 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await page.close();
 });
 
-await check('02 · libraries=jsdelivr: the iframe loads ECharts from the CDN, the only origin its CSP allows', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?libraries=jsdelivr`);
-  const iframeRequests = [];
-  page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
+await check('02 · libraries=url: the iframe loads ECharts itself, from the only files its CSP allows', async () => {
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?libraries=url`);
+  const iframeRequests = [];  // what the iframe received (a request refused by its CSP gets no response)
+  page.on('response', (response) => response.frame() !== page.mainFrame() && /^https?:/.test(response.url()) && iframeRequests.push(response.url()));
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
   let frame = await dashboardFrame(page);
   await settle(frame);
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
-  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), /script-src 'unsafe-inline' data: https:\/\/cdn\.jsdelivr\.net;/);
-  assert.ok(iframeRequests.length > 0 && iframeRequests.every((request) => request.startsWith('https://cdn.jsdelivr.net/')), iframeRequests.join(' '));
+  const ALLOWED = ['https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js', 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm'];
+  const scripts = (await frame.evaluate(() => document.querySelector('meta[http-equiv]').content)).match(/script-src 'unsafe-inline' data: ([^;]*);/)[1].split(' ');
+  assert.deepEqual(scripts.sort(), ALLOWED);
+  assert.ok(iframeRequests.length > 0 && iframeRequests.every((request) => ALLOWED.includes(request)), iframeRequests.join(' '));
   assert.deepEqual(page.problems, []);
+  // A custom format makes a score card import ssf: an allowed file with "@" and "+" in its address
+  await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<score-card id="custom-format" measure="revenue" format="#,##0.0"></score-card>'));
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.bic.find('#custom-format').dataset.state), 'ready');
+  assert.ok(iframeRequests.includes(ALLOWED[1]));
+  // Any other file of the same CDN is refused, as a script, a module or a stylesheet
+  const others = await frame.evaluate(async () => {
+    const outcome = (element) => new Promise((resolve) => {
+      element.onload = () => resolve('loaded');
+      element.onerror = () => resolve('blocked');
+      document.head.append(element);
+    });
+    return [
+      await import('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.js').then(() => 'loaded', () => 'blocked'),
+      await outcome(Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js' })),
+      await outcome(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' })),
+    ];
+  });
+  assert.deepEqual(others, ['blocked', 'blocked', 'blocked']);
+  assert.ok(iframeRequests.every((request) => ALLOWED.includes(request)), iframeRequests.join(' '));
   await page.close();
 });
+
+for (const libraries of ['inline', 'url']) {
+  await check(`resources (${libraries}): daisyUI, the Tailwind runtime and a named module work in the sandboxed frame`, async () => {
+    const page = await open(context, `${url}/tests/e2e/pages/resources.html?libraries=${libraries}`);
+    const iframeRequests = [];
+    page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
+    const frame = await dashboardFrame(page);
+    await settle(frame);
+    await frame.waitForFunction(() => document.body.dataset.formatted && getComputedStyle(document.getElementById('layout')).display === 'grid');
+    const seen = await frame.evaluate(() => {
+      const layout = getComputedStyle(document.getElementById('layout'));
+      const button = getComputedStyle(document.getElementById('button'));
+      return {
+        origin: window.origin,
+        columns: layout.gridTemplateColumns.split(' ').length,   // Tailwind: grid-cols-3
+        padding: layout.paddingTop,                              // Tailwind: p-4
+        button: button.cursor,                                   // daisyUI: .btn
+        formatted: document.body.dataset.formatted,              // import ssf from 'ssf'
+        card: window.bic.find('score-card').dataset.state,
+      };
+    });
+    assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', formatted: '1,234,567', card: 'ready' });
+    const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
+    const CDN = 'https://cdn.jsdelivr.net/npm';
+    if (libraries === 'inline') {
+      assert.doesNotMatch(csp, /https?:/);
+      assert.deepEqual(iframeRequests, []);   // nothing leaves the frame
+    }
+    else {
+      assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
+      assert.deepEqual([...new Set(iframeRequests)].sort(), [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${CDN}/ssf@0.11.2/+esm`]);
+    }
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
 
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);

@@ -238,7 +238,8 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
   assert.match(DEFAULT_CSP, /default-src 'none'/);
   assert.match(DEFAULT_CSP, /frame-src 'none'/);
   assert.doesNotMatch(DEFAULT_CSP, /https?:/);  // no external origin at all by default
-  assert.match(buildCsp(['https://cdn.acme.com']), /script-src 'unsafe-inline' data: https:\/\/cdn\.acme\.com;/);
+  assert.match(buildCsp(['https://cdn.acme.com']), /script-src 'unsafe-inline' data: https:\/\/cdn\.acme\.com; style-src 'unsafe-inline';/);
+  assert.match(buildCsp({ styles: ['https://cdn.acme.com/a.css'] }), /script-src 'unsafe-inline' data:; style-src 'unsafe-inline' https:\/\/cdn\.acme\.com\/a\.css;/);
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'));
   // The lockdown script runs before anything else of the page
   assert.ok(html.indexOf('RTCPeerConnection') < html.indexOf('<script type="module">'));
@@ -349,13 +350,125 @@ test('libraries inline: text that only looks like an import in a library does no
   }
 });
 
-test('libraries from jsDelivr: no redirection, the CSP allows jsDelivr only', async () => {
+test('libraries by URL: the iframe loads them itself, and its CSP names these files only', async () => {
   await withFetch(async () => {
-    const { importMap, csp } = await bundleModules(ENTRY, { libraries: 'jsdelivr' });
-    assert.deepEqual(Object.keys(importMap.imports).filter((key) => key.startsWith('https:')), []);
-    assert.match(csp, /script-src 'unsafe-inline' data: https:\/\/cdn\.jsdelivr\.net;/);
+    const { importMap, csp, head } = await bundleModules(ENTRY, { libraries: 'url' });
+    assert.deepEqual(Object.keys(importMap.imports).filter((key) => key.startsWith('https:')), []);  // no redirection
+    assert.deepEqual(head, []);
+    // Every file is named, including the one a library imports itself; never the whole CDN
+    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ');
+    assert.deepEqual(scripts.slice(2).sort(), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`]);
+    assert.match(csp, /style-src 'unsafe-inline';/);
     assert.match(csp, /connect-src 'none'/);
   });
+});
+
+test('libraries: the public CDN as a whole can no longer be allowed', async () => {
+  await withFetch(async () => {
+    for (const libraries of ['jsdelivr', 'https://cdn.jsdelivr.net', {}, null]) {
+      await assert.rejects(bundleModules(ENTRY, { libraries }), /libraries must be 'inline', 'url' or \{ origin/);
+    }
+  });
+});
+
+const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
+const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
+const D3 = `${CDN}/d3@7.9.0/+esm`;
+Object.assign(FILES, {
+  [DAISY]: '.btn{color:red}',
+  [TAILWIND]: 'window.tailwind = "</script>";',
+  [D3]: 'export * from "/npm/d3-array@3.2.4/+esm";',
+  [`${CDN}/d3-array@3.2.4/+esm`]: 'export const sum = () => 0;',
+});
+const RESOURCES = [{ style: DAISY }, { script: TAILWIND }, { module: D3, as: 'd3' }];
+
+test('resources follow the libraries: embedded by default, nothing to download', async () => {
+  await withFetch(async () => {
+    const { importMap, head, csp } = await bundleModules(ENTRY, { resources: RESOURCES });
+    assert.equal(csp, DEFAULT_CSP);
+    assert.deepEqual(head.map(({ type }) => type), ['style', 'script']);
+    assert.equal(head[0].text, '.btn{color:red}');
+    assert.equal(decode(head[1].src), 'window.tailwind = "</script>";');
+    // The module is importable by its name, with the file it imports itself
+    assert.match(decode(importMap.imports.d3), /from "https:\/\/cdn\.jsdelivr\.net\/npm\/d3-array@3\.2\.4\/\+esm"/);
+    assert.equal(decode(importMap.imports[`${CDN}/d3-array@3.2.4/+esm`]), 'export const sum = () => 0;');
+    assert.equal(importMap.integrity, undefined);
+  });
+});
+
+test('resources by URL: tags written by the Host, each file named in the CSP', async () => {
+  await withFetch(async () => {
+    const resources = [{ style: DAISY, integrity: 'sha384-style' }, { script: `${TAILWIND}?v=1` }, { module: D3, as: 'd3', integrity: 'sha384-d3' }];
+    const { importMap, head, csp } = await bundleModules(ENTRY, { libraries: 'url', resources });
+    assert.deepEqual(head, [{ type: 'style', href: DAISY, integrity: 'sha384-style' }, { type: 'script', src: `${TAILWIND}?v=1` }]);
+    assert.equal(importMap.imports.d3, D3);
+    assert.deepEqual(importMap.integrity, { [D3]: 'sha384-d3' });
+    assert.equal(csp.match(/style-src ([^;]*);/)[1], `'unsafe-inline' ${DAISY}`);
+    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2);
+    assert.ok([TAILWIND, D3, `${CDN}/d3-array@3.2.4/+esm`].every((url) => scripts.includes(url)), scripts.join(' '));  // without the query string
+    assert.ok(!scripts.includes('https://cdn.jsdelivr.net'));
+  });
+});
+
+test('resources: one of them can be embedded or loaded whatever the libraries do', async () => {
+  await withFetch(async () => {
+    const mixed = await bundleModules(ENTRY, { resources: [{ style: DAISY, inline: false }, { script: TAILWIND }] });
+    assert.deepEqual(mixed.head[0], { type: 'style', href: DAISY });
+    assert.match(mixed.head[1].src, /^data:text\/javascript;base64,/);
+    assert.match(mixed.csp, new RegExp(`style-src 'unsafe-inline' ${DAISY.replace(/[.+]/g, '\\$&')};`));
+    assert.doesNotMatch(mixed.csp, /script-src[^;]*https:/);
+    const reverse = await bundleModules(ENTRY, { libraries: 'url', resources: [{ style: DAISY, inline: true, integrity: 'sha384-unused' }] });
+    assert.deepEqual(reverse.head, [{ type: 'style', text: '.btn{color:red}' }]);
+    assert.match(reverse.csp, /style-src 'unsafe-inline';/);
+  });
+});
+
+test('resources with your own CDN: its files need no entry of their own, others are named', async () => {
+  await withFetch(async (fetched) => {
+    const resources = [{ style: 'https://cdn.acme.com/theme.css' }, { script: 'https://cdn.acme.com/tailwind.js' }, { module: 'https://cdn.acme.com/d3.js', as: 'd3' }, { style: DAISY }];
+    const { importMap, head, csp } = await bundleModules(ENTRY, { libraries: { origin: 'https://cdn.acme.com' }, resources });
+    assert.equal(csp.match(/script-src ([^;]*);/)[1], "'unsafe-inline' data: https://cdn.acme.com");
+    assert.equal(csp.match(/style-src ([^;]*);/)[1], `'unsafe-inline' https://cdn.acme.com ${DAISY}`);
+    assert.deepEqual(head.map(({ href, src }) => href || src), ['https://cdn.acme.com/theme.css', 'https://cdn.acme.com/tailwind.js', DAISY]);
+    assert.equal(importMap.imports.d3, 'https://cdn.acme.com/d3.js');
+    assert.ok(!fetched.some((url) => url.includes('cdn.acme.com')));  // the Host downloads nothing from it
+  });
+});
+
+test('resources: anything else than one file of a known kind is refused', async () => {
+  await withFetch(async () => {
+    const refused = [
+      [{ font: DAISY }, /A resource is/],
+      [{ style: DAISY, script: TAILWIND }, /A resource is/],
+      [{ module: D3 }, /needs the name/],
+      [{ module: D3, as: './d3' }, /needs the name/],
+      [{ style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/', inline: false }, /address of one file/],
+      [{ script: "https://cdn.jsdelivr.net/a;b.js", inline: false }, /address of one file/],
+      [{ script: 'data:text/javascript,1', inline: false }, /address of one file/],
+    ];
+    for (const [resource, message] of refused) {
+      await assert.rejects(bundleModules(ENTRY, { resources: [resource] }), message, JSON.stringify(resource));
+    }
+  });
+});
+
+test('document: stylesheets before the css of the Host, scripts after the lockdown and before the modules', () => {
+  const head = [
+    { type: 'script', src: 'https://cdn.test/tailwind.js', integrity: 'sha384-"x' },
+    { type: 'style', href: 'https://cdn.test/daisy.css?a=1&b=2' },
+    { type: 'style', text: 'a{}</STYLE><script>alert(1)</script>' },
+    { type: 'script', src: 'data:text/javascript;base64,AAAA' },
+  ];
+  const html = buildDashboardDocument({ head, css: '.host{}', modules: ['@bi-components/x.js'], importMap: { imports: {} }, allow: { scripts: ['https://cdn.test/tailwind.js'], styles: ['https://cdn.test/daisy.css'] } });
+  const order = ['Content-Security-Policy', '<link rel="stylesheet" href="https://cdn.test/daisy.css?a=1&amp;b=2" crossorigin="anonymous">', '<style>a{}<\\/style><script>alert(1)</script></style>', '<style>.host{}</style>', 'RTCPeerConnection',
+    '<script src="https://cdn.test/tailwind.js" crossorigin="anonymous" integrity="sha384-&quot;x"></script>', '<script src="data:text/javascript;base64,AAAA"></script>', '<script type="importmap">', '<script type="module">'];
+  const positions = order.map((text) => html.indexOf(text));
+  assert.ok(positions.every((position) => position >= 0), JSON.stringify(positions));
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+  // The policy is built from `allow` when no `csp` is given (a bundle prepared on a server), in both documents
+  assert.match(html, /script-src 'unsafe-inline' data: https:\/\/cdn\.test\/tailwind\.js; style-src 'unsafe-inline' https:\/\/cdn\.test\/daisy\.css;/);
+  assert.match(buildSrcdoc({ allow: { styles: ['https://cdn.test/daisy.css'] } }), /^<!doctype html>\n<html>\n<head>\n<meta[^>]*style-src 'unsafe-inline' https:\/\/cdn\.test\/daisy\.css;/);
+  assert.throws(() => buildDashboardDocument({ head: [{ type: 'script', text: 'alert(1)' }] }), /Unknown resource/);
 });
 
 test('row-level security fails closed: an empty scope is an access error, never "no filter"', () => {
