@@ -104,7 +104,7 @@ The standard fields above are all the library knows. Anything specific to your c
 { "mode": "semantic", "metrics": ["revenue"], "params": { "scope": "like_for_like", "with_tax": true } }
 ```
 
-The library carries `params` without interpreting them (they also keep two score cards apart when batching). On the Host side they are **dropped unless you validate them**: give `sanitizeParams: (params) => cleanParams` to `HostBridge`, a function that returns what it accepts or throws.
+The library carries `params` without interpreting them (they also keep two score cards apart when batching). On the Host side they are **dropped unless you validate them**: give `sanitizeParams: (params) => cleanParams` to `embedDashboard`, a function that returns what it accepts or throws.
 
 !!! warning "Decided by the Host only"
     An iframe cannot add arguments to a query: unknown keys are dropped, and `params` only pass your validator.
@@ -153,13 +153,13 @@ with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin,
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the `srcdoc` is never reloaded.
 
-On the Host side, `HostBridge`:
+On the Host side, `embedDashboard(container, options)` creates the sandboxed iframe in `container`, writes the dashboard in it and answers its queries:
 
 ``` js
-import { HostBridge, buildSrcdoc, restrictFilters } from './dist/bi-components.js';   // built from src/ by `npm run build`
+import { embedDashboard, restrictFilters } from './dist/bi-components.js';   // built from src/ by `npm run build`
 
-const bridge = new HostBridge({
-  iframe,
+const dashboard = embedDashboard(container, {
+  html: dashboardHtml,
   dictionary: { metrics: [...], dimensions: [...], attributes: [...] },   // white lists
   allowTableMode: false,                                                   // reject mode "table" and raw SQL
   enforce: (spec) => ({                                                    // Host rules, applied last
@@ -169,15 +169,40 @@ const bridge = new HostBridge({
   resolveQuery: (spec) => callYourEngine(spec),                            // -> { rows, meta }
 });
 
-iframe.srcdoc = buildSrcdoc({ body: dashboardHtml });
-bridge.setState({ theme: { mode: 'dark' } });                              // STATE_SYNC, no reload
+dashboard.setState({ theme: { mode: 'dark' } });                           // STATE_SYNC, no reload
+dashboard.load(otherHtml);                                                 // another dashboard
 ```
 
-- accepts a message only if `event.source === iframe.contentWindow` (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
-- rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
-- accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
-- with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `buildSrcdoc` writes the document of the frame: the CSP first, then the components and ECharts as one script (carried by `bi-components.js` and copied in the `srcdoc`, since a sandboxed iframe can fetch nothing) and [what else you give every dashboard](frame_resources.md).
+| Option | |
+|---|---|
+| `html` | The dashboard. Without it, nothing is shown until `load(html)`. |
+| `resources`, `css`, `theme`, `lang`, `title` | What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See [Libraries and CSS of the frame](frame_resources.md). |
+| `resolveQuery(spec)` | Required. Answers a validated and enforced query: `{ rows, meta }`. |
+| `enforce(spec)` | Your rules, applied after validation: row-level security, cache keys. |
+| `dictionary`, `allowTableMode`, `tables`, `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
+| `state` | `{ filters, dateRange, options, variables, theme }` at start. |
+| `onReady()`, `onStateChange(state)`, `onRuntimeError(error)`, `onLog({ direction, message })` | What happens in the frame. |
+| `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
+
+An unknown option is refused. The handle it returns:
+
+| | |
+|---|---|
+| `setState(partial)` | Pushes theme, filters, period or variables to the running dashboard. |
+| `load(html, state)` | Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. |
+| `configure(rules)` | Changes a rule for the next queries, for instance `{ allowTableMode: true }`. |
+| `state` | The current state, including what the viewer selected. |
+| `iframe` | The element it created. |
+| `destroy()` | Removes the iframe and stops listening. |
+
+Every query of the dashboard is checked before `resolveQuery` sees it:
+
+- a message is accepted only if `event.source` is the iframe it created (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
+- every spec is rebuilt from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
+- a query with a dimension and no metric is "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
+- with `allowTableMode: true` and `tables: { name: [columns] }`, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).
+
+The document of the frame starts with its CSP, then the components and ECharts as one script (carried by `bi-components.js` and copied in the `srcdoc`, since a sandboxed iframe can fetch nothing), then [what else you give every dashboard](frame_resources.md).
 
 ### Calling a server from `resolveQuery`
 
@@ -193,7 +218,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 Apply the user's restrictions in `enforce` with `restrictFilters`, which **intersects** them with what the iframe asked instead of overwriting it:
 
 ``` js
-import { restrictFilters } from './src/connectors/host-bridge.js';
+import { restrictFilters } from './dist/bi-components.js';
 
 enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { store_code: ['M001', 'M002', 'M003'] }) })
 ```
@@ -216,11 +241,11 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 
 | Attack | Stopped by |
 |---|---|
-| Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `HostBridge` refuses to start on an iframe with any other sandbox flag. |
+| Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
 | Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). When the Host gives the frame [files to download](frame_resources.md#what-the-frame-can-reach), the policy names each file: no other address can be requested. |
-| Navigate itself to `https://evil.example/?data=...` | `buildSrcdoc` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
+| Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
-| Run SQL or ask for anything outside the dictionary | `HostBridge` validation; table mode is off by default. |
+| Run SQL or ask for anything outside the dictionary | The validation of every query; table mode is off by default. |
 | See more than the viewer | `enforce` and `restrictFilters`, which run on the Host. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 
@@ -230,9 +255,9 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 
 1. **Anything the Host stores or shows to other people is a way out.** The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.
     - Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.
-    - Never give `onRuntimeError` messages to the author or to a shared log without review. `HostBridge` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
+    - Never give `onRuntimeError` messages to the author or to a shared log without review. `embedDashboard` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
 2. **`variables` are readable by the dashboard.** Never put tokens, e-mail addresses or anything secret in them.
-3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `HostBridge` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
+3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `embedDashboard` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
 4. **The viewer can be fooled.** The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.
 5. **Low-volume technical channels.** WebRTC and DNS hints are not covered by `connect-src`. The first script of the dashboard removes the WebRTC constructors and any nested frame (which would get them back), but this is JavaScript defense in depth, not a browser guarantee. A determined author may still leak a few bytes per second.
 6. **Availability.** A dashboard can freeze the tab with an endless loop. Nothing here prevents it; reloading without the dashboard does.
@@ -243,7 +268,7 @@ Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, 
 
 ### What the frame loads
 
-The frame downloads nothing by default: `buildSrcdoc` copies the components and ECharts into the `srcdoc`, from the file the Host imported. The Host can add files of its own to every dashboard (a CSS framework) with `resources`: the frame downloads those, and its policy names each file, never a domain.
+The frame downloads nothing by default: `embedDashboard` copies the components and ECharts into the `srcdoc`, from the file the Host imported. The Host can add files of its own to every dashboard (a CSS framework) with `resources`: the frame downloads those, and its policy names each file, never a domain.
 
 The options, how the document of the frame is written, and what the frame can reach are in [Libraries and CSS of the frame](frame_resources.md).
 

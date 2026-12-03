@@ -39,7 +39,7 @@ Charts already on screen are redrawn. Run this once the connector is loaded, for
 window.dashboard.sync({ theme: { mode: 'dark' } });   // or 'light'
 ```
 
-Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with `bridge.setState({ theme: { mode: 'dark' } })`.
+Nothing is reloaded and no query is sent again. In a sandboxed frame, the Host does the same with `dashboard.setState({ theme: { mode: 'dark' } })`.
 
 ## Number formats
 
@@ -68,7 +68,7 @@ In semantic mode the Host returns the format of each measure, so dashboards do n
 window.dashboard.sync({ variables: { locale: 'en-GB' } });
 ```
 
-In a sandboxed frame, pass `lang` to `buildSrcdoc` and `variables: { locale }` in the state of the `HostBridge`.
+In a sandboxed frame, give `embedDashboard` the options `lang` and `state: { variables: { locale } }`.
 
 ## Custom charts
 

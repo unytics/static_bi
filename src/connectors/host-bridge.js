@@ -3,12 +3,15 @@
 // The Host page owns the data, the state and the security rules. The iframe is untrusted:
 // every incoming message is checked (sender identity + strict schema) before anything runs.
 //
-//   const bridge = new HostBridge({
-//     iframe,                              // <iframe sandbox="allow-scripts">
-//     resolveQuery: (spec) => backend(spec),   // returns { rows, meta }
+//   const dashboard = embedDashboard(container, {
+//     html: dashboardHtml,                      // untrusted
+//     resolveQuery: (spec) => backend(spec),    // returns { rows, meta }
 //     dictionary: { metrics: [...], dimensions: [...], attributes: [...] },
 //     enforce: (spec) => ({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
+//
+// `embedDashboard` is the public API (see src/host.js). `HostBridge` and `buildSrcdoc` are its parts,
+// exported for the tests.
 
 import { validateTableSpec } from './sql_compiler.js';
 
@@ -452,25 +455,9 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
   ].join('\n');
 }
 
-const SRCDOC_OPTIONS = ['body', 'resources', 'css', 'theme', 'lang', 'base'];
-
-// Writes the `srcdoc` to give to <iframe sandbox="allow-scripts">: the dashboard, and all it needs.
-//
-//   iframe.srcdoc = buildSrcdoc({ body: dashboardHtml });
-//
-// - `body`: the HTML of the dashboard, the untrusted part.
-// - BI Components is always embedded: without `resources`, the iframe has no network access at all.
-// - `resources`: stylesheets (.css) and classic scripts (.js) every dashboard gets, by their URL (relative
-//   to `base`, the address of the page by default). The iframe downloads them: its policy names each
-//   file, and nothing else.
-// - `css`: rules of the Host, placed after the stylesheets. `theme`: 'light' or 'dark'. `lang`: language.
-export function buildSrcdoc(options = {}) {
-  for (const name of Object.keys(options)) {
-    if (!SRCDOC_OPTIONS.includes(name)) {
-      fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
-    }
-  }
-  const { resources = [], base = globalThis.location?.href } = options;
+// Stylesheets (.css) and classic scripts (.js) the Host gives every dashboard, by their URL (relative to
+// `base`, the address of the page by default). The iframe downloads them: its policy names each file.
+function frameResources(resources = [], base = globalThis.location?.href) {
   if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
     fail(`resources must be a list of addresses, got ${JSON.stringify(resources)}`);
   }
@@ -485,6 +472,20 @@ export function buildSrcdoc(options = {}) {
     allowed[`${type}s`].push(fileSource(url));
     return type === 'style' ? { type, href: url } : { type, src: url };
   });
+  return { allowed, head };
+}
+
+const SRCDOC_OPTIONS = ['body', 'resources', 'css', 'theme', 'lang', 'base'];
+
+// The `srcdoc` of <iframe sandbox="allow-scripts">: the dashboard (`body`, untrusted), and all it needs.
+// BI Components is always copied in it: without `resources`, the iframe has no network access at all.
+export function buildSrcdoc(options = {}) {
+  for (const name of Object.keys(options)) {
+    if (!SRCDOC_OPTIONS.includes(name)) {
+      fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
+    }
+  }
+  const { allowed, head } = frameResources(options.resources, options.base);
   // The components come last, and run when the document is parsed (`defer`), as a module would
   head.push({ type: 'script', src: frameScriptUrl(), defer: true });
   const csp = buildCsp(allowed);
@@ -509,4 +510,88 @@ export function buildSrcdoc(options = {}) {
     '</body>',
     '</html>',
   ].join('\n');
+}
+
+
+// ---------------------------------------------------------------------------
+// embedDashboard: the one function a Host calls
+// ---------------------------------------------------------------------------
+
+const DOCUMENT_OPTIONS = ['html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
+const BRIDGE_OPTIONS = [
+  'resolveQuery', 'enforce', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
+  'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
+  'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
+];
+
+// Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
+// answers its queries. Returns a handle:
+//
+//   dashboard.setState({ theme: { mode: 'dark' } });   // pushed to the running dashboard, no reload
+//   dashboard.load(otherHtml);                         // another dashboard: selection reset, late answers dropped
+//   dashboard.state                                    // { filters, dateRange, options, variables, theme }
+//   dashboard.configure({ allowTableMode: true });     // change a rule of the Host for the next queries
+//   dashboard.destroy();                               // removes the iframe and the listener
+export function embedDashboard(container, options = {}) {
+  if (!container || typeof container.append !== 'function') {
+    fail('embedDashboard needs the element the dashboard goes in');
+  }
+  for (const name of Object.keys(options)) {
+    if (!DOCUMENT_OPTIONS.includes(name) && !BRIDGE_OPTIONS.includes(name)) {
+      fail(`embedDashboard has no "${name}" option. It takes ${[...DOCUMENT_OPTIONS, ...BRIDGE_OPTIONS].join(', ')}`);
+    }
+  }
+  if (typeof options.resolveQuery !== 'function') {
+    fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
+  }
+  const { html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
+  frameResources(resources, base);  // refused now, not when the first dashboard is shown
+
+  const iframe = container.ownerDocument.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
+  iframe.setAttribute('referrerpolicy', 'no-referrer');
+  iframe.title = title;
+  iframe.style.cssText = 'display: block; width: 100%; height: 100%; border: 0;';
+  container.append(iframe);
+
+  const state = { ...bridgeOptions.state };
+  if (theme) {
+    state.theme = { ...state.theme, mode: theme };
+  }
+  const bridge = new HostBridge({ ...bridgeOptions, state, iframe, target: container.ownerDocument.defaultView });
+  // What a new dashboard starts from: the selection given at first (filters, period, options), never what
+  // the viewer chose in the previous one. Theme and variables (who is looking) are kept.
+  const { filters, dateRange, options: initialOptions } = bridge.state;
+  const selection = JSON.stringify({ filters, dateRange, options: initialOptions });
+
+  const dashboard = {
+    iframe,
+    get state() {
+      return bridge.state;
+    },
+    setState(partial) {
+      bridge.setState(partial);
+    },
+    configure(rules = {}) {
+      for (const name of Object.keys(rules)) {
+        if (!BRIDGE_OPTIONS.includes(name) || name === 'state') {
+          fail(`configure takes the rules of embedDashboard (${BRIDGE_OPTIONS.filter((option) => option !== 'state').join(', ')}), not "${name}"`);
+        }
+      }
+      Object.assign(bridge, rules);
+    },
+    load(nextHtml, nextState = {}) {
+      Object.assign(bridge.state, JSON.parse(selection), nextState);
+      bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
+      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), resources, css, lang, base, theme: bridge.state.theme?.mode });
+    },
+    destroy() {
+      bridge.destroy();
+      iframe.remove();
+    },
+  };
+  if (html !== undefined) {
+    dashboard.load(html);
+  }
+  return dashboard;
 }

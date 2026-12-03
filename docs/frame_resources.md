@@ -5,33 +5,33 @@ A dashboard written by a model or by another user runs in a [sandboxed frame](in
 - BI Components: the components and the libraries they use (ECharts). They are in the file your page already imports, `bi-components.js`, and are copied into every frame;
 - whatever you add for every dashboard: a CSS framework, your design system. The frame downloads these.
 
-One function does it, `buildSrcdoc`. This page is its reference: the options, how it works, and what the frame can reach.
+`embedDashboard` does it. This page covers what it gives the frame: its options for that, how it works, and what the frame can reach. Its other options, about queries, are in [Architecture](architecture.md#connector-2-iframe-bridgejs-host-bridgejs).
 
 The rule behind every option: **the Host decides, the dashboard never does.** The list of files is written in your code, the tags are written by the library, and the policy of the frame is fixed before the first line of the dashboard is read. A generated dashboard never writes a URL.
 
 ## One file
 
 ``` js
-import { HostBridge, buildSrcdoc } from 'https://unytics.io/bi-components/dist/bi-components.js';
+import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components.js';
 ```
 
-`bi-components.js` holds the two things a Host needs: the code that runs in your page (`HostBridge`, `buildSrcdoc`), and, as text, the code that runs in the frame (the components, with ECharts). `buildSrcdoc` writes that text into the `srcdoc`: nothing is downloaded when a dashboard is displayed, by your page or by the frame.
+`bi-components.js` holds the two things a Host needs: the code that runs in your page (`embedDashboard`, `restrictFilters`), and, as text, the code that runs in the frame (the components, with ECharts). `embedDashboard` writes that text into the frame: nothing is downloaded when a dashboard is displayed, by your page or by the frame.
 
 | | Address |
 |---|---|
 | Latest, with this site | `https://unytics.io/bi-components/dist/bi-components.js` |
 | A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js` |
-| Your own application | `npm install bi-components`, then `import { HostBridge, buildSrcdoc } from 'bi-components'` |
+| Your own application | `npm install bi-components`, then `import { embedDashboard } from 'bi-components'` |
 
 The file weighs 1.2 MB, about 330 KB once compressed by the server, and is downloaded once by the browser. Each frame then carries its own copy, built in the browser: this costs memory, not network. What you store or share is the HTML of a dashboard, a few kilobytes; the `srcdoc` is written again each time it is displayed.
 
 It is built from `src/` by `npm run build`, and holds [Apache ECharts](https://echarts.apache.org/) and [ssf](https://github.com/SheetJS/ssf) (number formats), both under the Apache 2.0 licence. The version of ECharts is the one written in the sources: a version of BI Components was tested with it, on every example.
 
-## `buildSrcdoc(options)`
+## The options of the frame
 
 ``` js
-iframe.srcdoc = buildSrcdoc({
-  body: dashboardHtml,          // the untrusted HTML
+embedDashboard(container, {
+  html: dashboardHtml,          // the untrusted HTML
   resources: [                  // what every dashboard gets besides BI Components
     'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
     'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
@@ -39,20 +39,22 @@ iframe.srcdoc = buildSrcdoc({
   css: ':root { --color-primary: #4f46e5; }',
   theme: 'dark',
   lang: 'en',
+  resolveQuery,                 // and the rules of the queries
 });
 ```
 
 | Option | | |
 |---|---|---|
-| `body` | string | The HTML of the dashboard. It is the only part you did not write. |
+| `html` | string | The HTML of the dashboard. It is the only part you did not write. `load(html)` shows another one. |
 | `resources` | list of URLs | Stylesheets and classic scripts every dashboard gets, in this order, before BI Components. The frame downloads them, and its policy names each one. The extension tells which is which: `.css` or `.js`. Anything else is refused. |
 | `css` | string | Your own rules, placed after the stylesheets: colors, spacing of the page. |
-| `theme` | `'light'` or `'dark'` | The theme the frame starts with. Change it later with `bridge.setState`, without reloading the frame. |
+| `theme` | `'light'` or `'dark'` | The theme the frame starts with. Change it later with `dashboard.setState({ theme: { mode } })`, without reloading the frame. |
 | `lang` | string | The language of the document, used to format numbers and dates. |
+| `title` | string | The title of the iframe, read by screen readers. `"Dashboard"` by default. |
 
 An unknown option is refused, with the list of those that exist.
 
-The frame gets the components of a dashboard: charts, score cards, tables, filters, the date range picker. It does not get `<source-table>` nor DuckDB: in a frame the data stays with the Host, which answers every query through `HostBridge` after validating it and applying the viewer's rights.
+The frame gets the components of a dashboard: charts, score cards, tables, filters, the date range picker. It does not get `<source-table>` nor DuckDB: in a frame the data stays with the Host, which answers every query after validating it and applying the viewer's rights.
 
 ### Custom charts
 
@@ -70,7 +72,7 @@ A dashboard cannot import a module by its address: the policy of the frame refus
 
 ## How it works
 
-`buildSrcdoc` writes two documents, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:
+`embedDashboard` writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:
 
 ``` html
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data: ...">
@@ -109,7 +111,7 @@ resources: [
 ```
 
 - Both are a single file with no dependency, and work in the sandbox as they are.
-- BI Components read the daisyUI colors (`--color-base-100`, `--color-primary`...), so the charts follow the theme. Set your own colors on `:root` in the `css` of `buildSrcdoc`.
+- BI Components read the daisyUI colors (`--color-base-100`, `--color-primary`...), so the charts follow the theme. Set your own colors on `:root` in `css`.
 - The frame switches theme with `data-theme`, which is also how daisyUI does it.
 - Tell the model which framework it has and to never write CSS: see [the system prompt](generative_ai.md#the-system-prompt) of the playground. Its recorded dashboards contain classes only.
 

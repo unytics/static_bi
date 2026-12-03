@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP } from '../src/connectors/host-bridge.js';
+import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
+import * as published from '../src/host.js';
 
 const DICTIONARY = { metrics: ['revenue', 'gross_margin'], dimensions: ['region', 'channel', 'store_code'], attributes: ['city'] };
 
@@ -321,6 +322,115 @@ test('anything else than these options, or than a .css or .js address, is refuse
   for (const [options, message] of refused) {
     assert.throws(() => buildSrcdoc(options), message, JSON.stringify(options));
   }
+});
+
+// A page with one container, enough for embedDashboard: it creates the iframe, listens to the window
+function fakePage() {
+  const listeners = new Set();
+  const sent = [];
+  const window = {
+    addEventListener: (type, listener) => listeners.add(listener),
+    removeEventListener: (type, listener) => listeners.delete(listener),
+  };
+  const document = {
+    defaultView: window,
+    createElement: (tag) => {
+      const attributes = {};
+      const element = {
+        tag, attributes, style: {}, title: '', srcdoc: '', removed: false,
+        contentWindow: { postMessage: (message) => sent.push(message) },
+        setAttribute: (name, value) => { attributes[name] = String(value); },
+        getAttribute: (name) => attributes[name] ?? null,
+        remove: () => { element.removed = true; },
+      };
+      return element;
+    },
+  };
+  const container = { ownerDocument: document, children: [], append: (child) => container.children.push(child) };
+  // A message from the dashboard: only its own frame is listened to
+  const receive = async (message, source = container.children[0].contentWindow) => {
+    for (const listener of [...listeners]) {
+      await listener({ source, data: message });
+    }
+  };
+  return { container, sent, listeners, receive };
+}
+
+test('embedDashboard is what the published file exports, with restrictFilters', () => {
+  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters']);
+});
+
+test('embedDashboard creates the sandboxed iframe and writes the dashboard in it', () => {
+  const { container } = fakePage();
+  const dashboard = embedDashboard(container, { html: '<bar-chart></bar-chart>', resources: [DAISY], theme: 'dark', resolveQuery: async () => ({ rows: [] }) });
+  const [iframe] = container.children;
+  assert.equal(dashboard.iframe, iframe);
+  assert.equal(iframe.tag, 'iframe');
+  assert.deepEqual(iframe.attributes, { sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' });
+  assert.equal(iframe.title, 'Dashboard');
+  assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', resources: [DAISY], css: '', lang: 'en', theme: 'dark' }));
+  assert.equal(dashboard.state.theme.mode, 'dark');
+});
+
+test('load: another dashboard starts with no filter, keeps theme and variables, and never gets the answers of the previous one', async () => {
+  const release = [];
+  const { container, sent, receive } = fakePage();
+  const dashboard = embedDashboard(container, {
+    html: 'first',
+    state: { variables: { profile: 'hq' } },
+    resolveQuery: () => new Promise((resolve) => release.push(() => resolve({ rows: [{ old: true }], meta: {} }))),
+    dictionary: DICTIONARY,
+  });
+  await receive({ type: 'BRIDGE_READY' });
+  await receive({ type: 'FILTER_SET', filters: { region: 'West' }, options: { compare: true } });
+  assert.deepEqual(dashboard.state.filters, { region: 'West' });
+  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  dashboard.load('second', { theme: { mode: 'dark' } });
+  assert.match(container.children[0].srcdoc, /second/);
+  assert.match(container.children[0].srcdoc, /data-theme=&quot;dark&quot;/);
+  assert.deepEqual(dashboard.state, { filters: {}, dateRange: null, options: {}, variables: { profile: 'hq' }, theme: { mode: 'dark' } });
+  release[0]();
+  await slow;
+  assert.deepEqual(sent.filter((message) => message.type === 'QUERY_RES'), []);
+  // A message from anything else than its own frame is ignored
+  await receive({ type: 'FILTER_SET', filters: { region: 'East' } }, {});
+  assert.deepEqual(dashboard.state.filters, {});
+  // The rules can change for the next queries
+  dashboard.configure({ dictionary: { ...DICTIONARY, metrics: ['gross_margin'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  assert.match(sent.at(-1).error, /revenue/);
+  assert.throws(() => dashboard.configure({ state: {} }), /not "state"/);
+  // setState goes to the running dashboard
+  dashboard.setState({ theme: { mode: 'light' } });
+  assert.deepEqual(sent.at(-1), { type: 'STATE_SYNC', payload: dashboard.state });
+});
+
+test('destroy removes the iframe and stops listening', () => {
+  const { container, listeners } = fakePage();
+  const dashboard = embedDashboard(container, { resolveQuery: async () => ({ rows: [] }) });
+  assert.equal(container.children[0].srcdoc, '', 'no html: nothing shown yet');
+  assert.equal(listeners.size, 1);
+  dashboard.destroy();
+  assert.equal(container.children[0].removed, true);
+  assert.equal(listeners.size, 0);
+});
+
+test('embedDashboard refuses what it does not know, before showing anything', () => {
+  const resolveQuery = async () => ({ rows: [] });
+  const refused = [
+    [{ resolveQuery, body: 'x' }, /has no "body" option\. It takes html, resources/],
+    [{ resolveQuery, iframe: {} }, /has no "iframe" option/],
+    [{ resolveQuery, csp: '*' }, /has no "csp" option/],
+    [{ html: 'x' }, /needs resolveQuery/],
+    [{ resolveQuery, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
+  ];
+  for (const [options, message] of refused) {
+    const { container } = fakePage();
+    assert.throws(() => embedDashboard(container, options), message, JSON.stringify(Object.keys(options)));
+    assert.equal(container.children.length, 0);
+  }
+  assert.throws(() => embedDashboard(null, { resolveQuery }), /needs the element/);
 });
 
 test('the dashboard document escapes what the Host gives, and blocks declarative shadow roots', () => {

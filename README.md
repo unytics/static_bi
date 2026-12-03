@@ -169,7 +169,7 @@ python3 -m unittest docs/examples/playground/test_playground.py
 
 ## How it is built
 
-No framework, and no build step to use the components in a page: vanilla ES modules, standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components), [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) for the standalone mode. Only the file a Host imports to run a sandboxed frame is built: `HostBridge`, `buildSrcdoc` and the components, with ECharts inside.
+No framework, and no build step to use the components in a page: vanilla ES modules, standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components), [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) for the standalone mode. Only the file a Host imports to run a sandboxed frame is built: `embedDashboard` and the components, with ECharts inside.
 
 Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata.com/), [Mosaic](https://idl.uw.edu/mosaic/), [Lightdash](http://lightdash.com/).
 

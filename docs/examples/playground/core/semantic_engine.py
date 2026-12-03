@@ -1,6 +1,6 @@
 """In-memory DuckDB semantic engine for the BI Components Streamlit integration.
 
-The browser side (HostBridge) already validates what the sandboxed dashboard asks. This module
+The browser side (embedDashboard) already validates what the sandboxed dashboard asks. This module
 validates everything again on the server, because the Streamlit page runs in the viewer's browser
 and cannot be trusted either:
 

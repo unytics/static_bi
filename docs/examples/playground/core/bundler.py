@@ -2,10 +2,10 @@
 
 `build_host_component_js()` fills in what the template leaves open:
 
-- where the page imports BI Components from: `bi-components.js`, one file holding `HostBridge`, `buildSrcdoc`
+- where the page imports BI Components from: `bi-components.js`, one file holding `embedDashboard`
   and what a sandboxed frame runs (the components, ECharts included). By its address, or embedded in the
   code of the page;
-- the stylesheets and scripts every dashboard gets (`resources` of `buildSrcdoc`), which the frame downloads;
+- the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
 - two fonts.
 
 `bi-components.js` is built from `src/` by `npm run build` at the root of the repository (into `dist/`), and
@@ -66,7 +66,7 @@ def components_address(url: str = COMPONENTS_URL, embed: bool = False, cache_dir
 
 
 def frame_resources(resources) -> list[str]:
-    """Stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, by their URL: `resources` of `buildSrcdoc`."""
+    """Stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, by their URL: `resources` of `embedDashboard`."""
     resources = list(resources)
     for file in resources:
         if not isinstance(file, str) or not re.match(r"https?://[^/]", file) or not urlsplit(file).path.lower().endswith((".css", ".js")):

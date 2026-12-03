@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
-// The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
+// The sandboxed iframe only receives HTML + BI Components, and talks through postMessage.
 
-import { HostBridge, buildSrcdoc, restrictFilters } from '../../dist/bi-components.js';  // built by `npm run build`
+import { embedDashboard, restrictFilters } from '../../dist/bi-components.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -20,7 +20,6 @@ const PROFILES = {
 };
 
 const $ = (id) => document.getElementById(id);
-const iframe = $('sandbox');
 const consoleElement = $('console');
 let messageCount = 0;
 
@@ -55,8 +54,11 @@ function log({ direction, message }, isError = false) {
   consoleElement.scrollTop = consoleElement.scrollHeight;
 }
 
-const bridge = new HostBridge({
-  iframe,
+// BI Components (the components and ECharts) is in the file imported above, and copied in the srcdoc:
+// the iframe itself has no network access.
+const dashboard = embedDashboard($('sandbox'), {
+  css: await fetch('../examples.css').then((response) => response.text()),
+  title: 'Sandboxed dashboard',
   state: {
     filters: {},
     dateRange: ['2026-01-01', '2026-11-30'],
@@ -81,7 +83,7 @@ const bridge = new HostBridge({
 
   // --- security: applied AFTER validation, whatever the iframe sent ---
   enforce(spec) {
-    const profile = PROFILES[bridge.state.variables.profile];
+    const profile = PROFILES[dashboard.state.variables.profile];
     // Intersection, not overwrite: a click on one allowed value keeps narrowing the result,
     // and asking only for values outside the user's scope is an access error.
     const filters = restrictFilters(spec.filters, profile.rowLevelSecurity);
@@ -100,26 +102,10 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// BI Components (the components and ECharts) is in the file imported above, and buildSrcdoc copies it in
-// the srcdoc: the iframe itself has no network access.
-const css = fetch('../examples.css').then((response) => response.text());
-let latest = 0;
-
-async function loadPreset() {
+function loadPreset() {
   const preset = PRESETS.find(({ id }) => id === $('preset').value);
   $('preset-description').textContent = preset.description;
-  bridge.state.filters = {};
-  const mine = ++latest;
-  const style = await css;
-  const srcdoc = buildSrcdoc({
-    body: preset.body,
-    css: style,
-    theme: bridge.state.theme.mode,
-    lang: 'en',
-  });
-  if (mine === latest) {  // another preset may have been chosen meanwhile
-    iframe.srcdoc = srcdoc;
-  }
+  dashboard.load(preset.body);  // the selection is reset; profile and theme are kept
 }
 
 for (const preset of PRESETS) {
@@ -134,16 +120,16 @@ $('profile').onchange = () => {
   $('profile-description').textContent = PROFILES[$('profile').value].description;
   // `variables` changed: every component of the iframe queries again, with the new rights.
   // The selection is reset: values picked under the previous profile may be outside the new scope.
-  bridge.setState({ filters: {}, variables: { ...bridge.state.variables, profile: $('profile').value } });
+  dashboard.setState({ filters: {}, variables: { ...dashboard.state.variables, profile: $('profile').value } });
 };
 $('allow-table').onchange = () => {
-  bridge.allowTableMode = $('allow-table').checked;
-  bridge.setState({ variables: { ...bridge.state.variables, allow_table_mode: bridge.allowTableMode } });
+  dashboard.configure({ allowTableMode: $('allow-table').checked });
+  dashboard.setState({ variables: { ...dashboard.state.variables, allow_table_mode: $('allow-table').checked } });
 };
 $('dark').onchange = () => {
   const mode = $('dark').checked ? 'dark' : 'light';
   document.documentElement.dataset.theme = mode;
-  bridge.setState({ theme: { mode } });
+  dashboard.setState({ theme: { mode } });
 };
 $('clear').onclick = () => {
   consoleElement.replaceChildren();
@@ -153,4 +139,4 @@ $('clear').onclick = () => {
 
 $('profile-description').textContent = PROFILES.head_office.description;
 loadPreset();
-window.bridge = bridge;  // handy from the devtools console
+window.embedded = dashboard;  // handy from the devtools console

@@ -33,7 +33,7 @@ For dashboards written by someone else (a model, another user). The dashboard li
 
 Files of the semantic layer example:
 
-- `host.html`, `host.js`: the Host (controls, `HostBridge`, security rules).
+- `host.html`, `host.js`: the Host (controls, `embedDashboard`, security rules).
 - `presets.js`: the dashboards given to the iframe.
 - `mock_semantic_backend.js`: JavaScript simulation of a measures engine (`query({ metrics, date_range, dimensions, ... })`) on fake data: 50 optical stores over 24 months.
 

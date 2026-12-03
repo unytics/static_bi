@@ -44,7 +44,7 @@ def engine() -> SemanticEngine:
 
 @lru_cache(maxsize=1)
 def interface_js() -> str:
-    """The interface as one ES module. It imports BI Components (`bi-components.js`: `HostBridge`, `buildSrcdoc`
+    """The interface as one ES module. It imports BI Components (`bi-components.js`: `embedDashboard`
     and what a sandboxed frame runs) by its address, and gives every dashboard `DASHBOARD_RESOURCES`.
 
     `bi-components.js` comes from the documentation site, which publishes the build of the main branch.

@@ -48,8 +48,8 @@ In both cases the model never sends a full SQL statement: it sends a description
 ```
 
 1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
-2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`buildSrcdoc`), which can only load the files you chose, or none.
-3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`HostBridge`) rejects anything else.
+2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`embedDashboard`), which can only load the files you chose, or none.
+3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`embedDashboard`) rejects anything else.
 4. Your **backend** adds what depends on the person (row-level security) and computes the answer.
 
 Steps 2 to 4 are what this project provides. See [Embed in your app](integrations.md) for the code, and [Architecture and security](architecture.md#security-model-a-dashboard-written-by-someone-else) for what the sandbox guarantees.

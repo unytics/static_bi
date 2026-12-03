@@ -1,7 +1,7 @@
 // Everything a dashboard needs inside a sandboxed frame, as one entry point.
 //
 // `npm run build` turns it into `dist/bi-components.js`: a single file with no import, ECharts and ssf
-// included. `buildSrcdoc` (connectors/host-bridge.js) gives that file to the frame.
+// included. `embedDashboard` (connectors/host-bridge.js) copies that file into each frame.
 //
 // Not here, on purpose: <source-table> and the DuckDB connector. In a frame the data stays on the Host,
 // which answers the queries; the frame itself has no network access to load a file.

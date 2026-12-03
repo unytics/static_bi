@@ -36,16 +36,25 @@ async function clickChart(page, frame, selector, label, { ctrl = false, index = 
 }
 
 const results = [];
+// A check that never ends would hold the whole run (and the CI job) forever: it fails after LIMIT_MS
+const LIMIT_MS = 120000;
 async function check(name, run) {
   const started = Date.now();
+  let timer;
   try {
-    await run();
+    await Promise.race([
+      run(),
+      new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`Still running after ${LIMIT_MS / 1000} s`)), LIMIT_MS); }),
+    ]);
     results.push(true);
     console.log(`✔ ${name} (${Date.now() - started} ms)`);
   }
   catch (error) {
     results.push(false);
     console.log(`✖ ${name}\n${error.stack}`);
+  }
+  finally {
+    clearTimeout(timer);
   }
 }
 
@@ -184,16 +193,16 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
   let frame = await dashboardFrame(page);
   await settle(frame);
-  const hostState = () => page.evaluate(() => window.bridge.state);
+  const hostState = () => page.evaluate(() => window.embedded.state);
   const consoleText = () => page.evaluate(() => document.getElementById('console').textContent);
   // Each (re)load of the iframe document announces itself with BRIDGE_READY
   const iframeLoads = (count) => page.waitForFunction(
     (expected) => [...document.querySelectorAll('#console summary')].filter((line) => line.textContent.includes('BRIDGE_READY')).length === expected, count);
 
   // The sandbox: opaque origin, scripts only, CSP as first element of <head>
-  assert.equal(await page.getAttribute('#sandbox', 'sandbox'), 'allow-scripts');
+  assert.equal(await page.getAttribute('#sandbox iframe', 'sandbox'), 'allow-scripts');
   assert.equal(await frame.evaluate(() => window.origin), 'null');
-  assert.match(await page.evaluate(() => document.getElementById('sandbox').srcdoc), /<head>\n<meta http-equiv="Content-Security-Policy"/);
+  assert.match(await page.evaluate(() => document.querySelector('#sandbox iframe').srcdoc), /<head>\n<meta http-equiv="Content-Security-Policy"/);
   // The dashboard is two frames deep: Host > frame written by the library > dashboard, both sandboxed
   assert.equal(await (await frame.frameElement()).getAttribute('sandbox'), 'allow-scripts');
   assert.equal(frame.parentFrame().parentFrame(), page.mainFrame());
@@ -454,7 +463,7 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
-await browser.close();
+await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
 console.log(`\n${results.length - failed} passed, ${failed} failed`);

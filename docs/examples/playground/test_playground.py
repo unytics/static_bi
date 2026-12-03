@@ -26,7 +26,7 @@ ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
 COMPONENTS = bundler.COMPONENTS_URL
-BUILT = 'export class HostBridge {}\nexport function buildSrcdoc() {}\n/* bi-components.js, as published */'
+BUILT = 'export function embedDashboard() {}\n/* bi-components.js, as published */'
 
 
 def decode(url: str) -> str:
@@ -55,8 +55,8 @@ class BundlerTest(unittest.TestCase):
 
     def test_bi_components_is_imported_by_its_address(self):
         pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js"
-        self.assertIn(f'import {{ HostBridge, buildSrcdoc }} from "{COMPONENTS}";', self.build())
-        self.assertIn(f'import {{ HostBridge, buildSrcdoc }} from "{pinned}";', self.build(url=pinned))
+        self.assertIn(f'import {{ embedDashboard }} from "{COMPONENTS}";', self.build())
+        self.assertIn(f'import {{ embedDashboard }} from "{pinned}";', self.build(url=pinned))
         self.assertEqual(self.fetched, [], "the server reads nothing: the page downloads the file")
         for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js"):
             with self.subTest(url=wrong), self.assertRaisesRegex(ValueError, "full address of bi-components.js"):
@@ -100,17 +100,19 @@ class BundlerTest(unittest.TestCase):
         self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
         for left in ("__BI_COMPONENTS__", "__RESOURCES__", "__FONT_FACES__"):
             self.assertNotIn(left, js)
-        self.assertEqual(decode(js.split('import { HostBridge, buildSrcdoc } from "', 1)[1].split('"', 1)[0]), BUILT)
+        self.assertEqual(decode(js.split('import { embedDashboard } from "', 1)[1].split('"', 1)[0]), BUILT)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration, as written in the component
-        self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
+        self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
+        self.assertNotIn("createElement(\"iframe\")", js)
         self.assertIn("allowTableMode: false", js)
         self.assertIn("COALESCING_WINDOW_MS = 10", js)
         self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
-        self.assertIn("iframe.srcdoc = buildSrcdoc({ body: dashboard.html", js)
+        self.assertIn("inst.dashboard.load(dashboard.html);", js)
+        self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
@@ -119,7 +121,8 @@ class BundlerTest(unittest.TestCase):
         js = self.build(template=HERE.parent / "streamlit-basic" / "dashboard_component.js", embed=True)
         for left in ("__BI_COMPONENTS__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
+        self.assertIn('embedDashboard(parentElement.querySelector(".bic-host-root"), {', js)
+        self.assertNotIn("srcdoc", js)
         self.assertIn("allowTableMode: false", js)
 
     def test_fonts_are_embedded_when_they_can_be_fetched(self):

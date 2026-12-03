@@ -1,26 +1,23 @@
 // A sandboxed dashboard as one Streamlit component (st.components.v2), next to native widgets.
 //
 // It runs in the Streamlit page, with the privileges of the page, so it never puts dashboard HTML in
-// the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, behind HostBridge.
-import { HostBridge, buildSrcdoc } from "__BI_COMPONENTS__";
+// the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
+import { embedDashboard } from "__BI_COMPONENTS__";
 
-// What every dashboard gets besides BI Components (`resources` of buildSrcdoc): nothing here.
+// What every dashboard gets besides BI Components (`resources` of embedDashboard): nothing here.
 const RESOURCES = __RESOURCES__;
 const COALESCING_WINDOW_MS = 10;
 const instances = new WeakMap();  // parentElement -> state of one mounted dashboard
 
 function create(parentElement, data) {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("sandbox", "allow-scripts");  // scripts only, never allow-same-origin
-  iframe.setAttribute("referrerpolicy", "no-referrer");
-  iframe.title = "Dashboard";
-  parentElement.querySelector(".bic-host-root").append(iframe);
   const inst = {
-    iframe, unsettledSpecs: new Map(), inFlight: new Map(), timer: null,
+    unsettledSpecs: new Map(), inFlight: new Map(), timer: null,
     batchSeq: 0, rpcSeq: 0, lastPresetId: null, lastProfileId: null, lastTheme: null, setStateValue: null,
   };
-  inst.bridge = new HostBridge({
-    iframe,
+  inst.dashboard = embedDashboard(parentElement.querySelector(".bic-host-root"), {
+    resources: RESOURCES,
+    css: data.dashboard_css,
+    lang: "en",
     allowTableMode: false,
     dictionary: data.dictionary,
     valuesMetric: "orders",
@@ -29,10 +26,10 @@ function create(parentElement, data) {
     state: { dateRange: data.date_range, theme: data.theme, variables: { profile: data.profile_id, locale: "en-GB" } },
     // One Python rerun answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
-      const excludeDiscounts = spec.params?.exclude_discounts === true || inst.bridge.state.options.exclude_discounts === true;
+      const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
       const params = excludeDiscounts ? { exclude_discounts: true } : {};
       const payload = typeof spec === "string"
-        ? { named: spec, filters: inst.bridge.state.filters, date_range: inst.bridge.state.dateRange, params }
+        ? { named: spec, filters: inst.dashboard.state.filters, date_range: inst.dashboard.state.dateRange, params }
         : { ...spec, params };
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
@@ -79,15 +76,14 @@ export default function ({ parentElement, data, setStateValue }) {
     inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
     inst.inFlight.clear();
     inst.unsettledSpecs.clear();
-    Object.assign(inst.bridge.state, { filters: {}, theme: data.theme, variables: { ...inst.bridge.state.variables, profile: data.profile_id } });
-    const preset = data.preset_id;
-    inst.iframe.srcdoc = buildSrcdoc({ body: data.body_html, css: data.dashboard_css, theme: data.theme.mode, lang: "en", resources: RESOURCES });
+    // The selection is reset; theme and viewer come from the widgets
+    inst.dashboard.load(data.body_html, { theme: data.theme, variables: { ...inst.dashboard.state.variables, profile: data.profile_id } });
   }
   else if (profileChanged || inst.lastTheme !== data.theme.mode) {
     // Theme or user profile: pushed to the running dashboard, no reload, no flicker
-    inst.bridge.setState({
+    inst.dashboard.setState({
       theme: data.theme,
-      variables: { ...inst.bridge.state.variables, profile: data.profile_id },
+      variables: { ...inst.dashboard.state.variables, profile: data.profile_id },
       ...(profileChanged ? { filters: {} } : {}),
     });
   }
@@ -96,9 +92,8 @@ export default function ({ parentElement, data, setStateValue }) {
   inst.lastTheme = data.theme.mode;
 
   return () => {
-    inst.bridge.destroy();
+    inst.dashboard.destroy();  // the iframe goes with it
     clearTimeout(inst.timer);
-    inst.iframe.remove();
     instances.delete(parentElement);
   };
 }

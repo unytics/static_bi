@@ -154,7 +154,7 @@ export async function settle(frame, timeout = 60000) {
   await frame.waitForTimeout(350);  // chart animations
 }
 
-// The frame holding the dashboard: it is nested in the frame given by the Host (see buildSrcdoc).
+// The frame holding the dashboard: it is nested in the frame given by the Host (see embedDashboard).
 export async function dashboardFrame(page, timeout = 30000) {
   const started = Date.now();
   for (;;) {

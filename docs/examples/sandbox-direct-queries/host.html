@@ -17,7 +17,7 @@
     #log pre { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     #log .error summary { color: #dc2626; }
     main { min-width: 0; min-height: 0; display: flex; }
-    iframe { flex: 1; border: 0; width: 100%; height: 100%; }
+    #sandbox { flex: 1; min-height: 0; }
   </style>
 </head>
 <body>
@@ -41,7 +41,7 @@
   </aside>
 
   <main>
-    <iframe id="sandbox" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Sandboxed dashboard"></iframe>
+    <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
   </main>
 
   <!-- The data lives on the Host side only -->
@@ -88,9 +88,8 @@
   <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../src/components/source_tables.js"></script>
   <script type="module">
-    import { HostBridge, buildSrcdoc } from '../../dist/bi-components.js';  // built by `npm run build`
+    import { embedDashboard } from '../../dist/bi-components.js';  // built by `npm run build`
 
-    const iframe = document.getElementById('sandbox');
     const log = document.getElementById('log');
 
     function trace(summary, detail, isError = false) {
@@ -106,8 +105,11 @@
     // Strict mode needs the list of columns the iframe is allowed to reference.
     const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
 
-    const bridge = new HostBridge({
-      iframe,
+    // The iframe has no network access: BI Components (with ECharts) is in the file imported above, and copied in the srcdoc.
+    const embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      css: await (await fetch('../examples.css')).text(),
+      title: 'Sandboxed dashboard',
       allowTableMode: true,
       tables: { orders: columns.map((column) => column.column_name) },
       // The Host dashboard (duckdb-wasm connector) compiles the validated QuerySpec to SQL and runs it.
@@ -127,15 +129,8 @@
     document.getElementById('dark').onchange = (event) => {
       const mode = event.target.checked ? 'dark' : 'light';
       document.documentElement.dataset.theme = mode;
-      bridge.setState({ theme: { mode } });
+      embedded.setState({ theme: { mode } });
     };
-
-    // The iframe has no network access: BI Components (with ECharts) is in the file imported above, and copied in the srcdoc.
-    iframe.srcdoc = buildSrcdoc({
-      lang: 'en',
-      body: document.getElementById('dashboard-template').innerHTML,
-      css: await (await fetch('../examples.css')).text(),
-    });
   </script>
 
 </body>

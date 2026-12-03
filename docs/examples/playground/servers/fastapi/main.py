@@ -7,7 +7,7 @@ The page is static; it calls two endpoints:
     GET  api/config    what the interface shows (conversations, dictionary, viewer profiles)
     POST api/queries   { "profile": ..., "queries": { id: query } }  ->  { "answers": { id: { rows, meta } | { error } } }
 
-Each query was already checked in the page by HostBridge. It is checked again here (the page runs in
+Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
 the visitor's browser), then answered by DuckDB with the rights of the viewer.
 """
 

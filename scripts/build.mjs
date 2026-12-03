@@ -1,5 +1,5 @@
 // Builds dist/bi-components.js, the one file a Host imports to show dashboards in a sandboxed frame:
-// HostBridge and buildSrcdoc, and inside it, as text, what a frame runs (every component, ECharts and ssf).
+// embedDashboard and restrictFilters, and inside it, as text, what a frame runs (every component, ECharts and ssf).
 //
 //   npm run build
 //
@@ -52,14 +52,14 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     plugins: [libraries],
     write: false,
   });
-  // 2. What a Host imports: HostBridge and buildSrcdoc, with the text of (1) inside
+  // 2. What a Host imports: embedDashboard and restrictFilters, with the text of (1) inside
   await build({
     ...common,
-    entryPoints: ['src/connectors/host-bridge.js'],
+    entryPoints: ['src/host.js'],
     outfile: path.join(outdir, 'bi-components.js'),
     format: 'esm',
     define: { __BI_COMPONENTS_FRAME__: JSON.stringify(frame.outputFiles[0].text) },
-    banner: { js: banner('HostBridge, buildSrcdoc, and what a sandboxed frame runs: the components, Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
+    banner: { js: banner('embedDashboard, restrictFilters, and what a sandboxed frame runs: the components, Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
   });
   return outdir;
 }

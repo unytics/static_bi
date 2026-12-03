@@ -45,7 +45,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 
 - Vanilla ES modules, no build step, no new runtime dependency without discussion.
 - A change in behaviour comes with a test, and a line in `CHANGELOG.md`.
-- Anything that touches the sandboxed frame or `HostBridge` validation: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
+- Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 - Existing dashboards must keep working: no breaking change outside a major version.
 
 ## Releases
