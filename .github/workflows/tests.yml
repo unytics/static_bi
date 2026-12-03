@@ -55,7 +55,6 @@ jobs:
         run: npm run test:e2e
         env:
           BROWSER: ${{ matrix.browser }}
-          DEBUG: ${{ matrix.browser == 'firefox' && 'pw:api' || '' }}  # TEMPORARY: find the step that hangs in Firefox
 
   docs:
     runs-on: ubuntu-latest
