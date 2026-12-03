@@ -282,63 +282,180 @@ async function withFetch(run) {
 const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64').toString();
 const ENTRY = ['https://host.test/src/components/chart.js'];
 
-test('libraries inline (default): everything is embedded, the iframe gets no network access', async () => {
+const ECHARTS = `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`;
+const SSF = `${CDN}/ssf@0.11.2/+esm`;
+const FRAC = `${CDN}/frac@1.1.2/+esm`;
+const CHART = 'https://host.test/src/components/chart.js';
+const HELPER = 'https://host.test/src/components/helper.js';
+const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
+const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
+const D3 = `${CDN}/d3@7.9.0/+esm`;
+const D3_ARRAY = `${CDN}/d3-array@3.2.4/+esm`;
+Object.assign(FILES, {
+  [DAISY]: '.btn{color:red}',
+  [TAILWIND]: 'window.tailwind = "</script>";',
+  [D3]: 'export * from "/npm/d3-array@3.2.4/+esm";',
+  [D3_ARRAY]: 'export const sum = () => 0;',
+});
+const EXTRAS = [{ style: DAISY }, { script: TAILWIND }, { module: D3, as: 'd3' }];
+const scriptsOf = (csp) => csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort();
+const stylesOf = (csp) => csp.match(/style-src ([^;]*);/)[1].split(' ').slice(1);
+
+test('embedded (default): everything is in the import map, the iframe gets no network access', async () => {
   await withFetch(async () => {
-    const { modules, importMap, csp } = await bundleModules(ENTRY);
+    const { modules, importMap, head, csp } = await bundleModules(ENTRY);
     assert.equal(csp, DEFAULT_CSP);
-    // Each BI Components module is embedded once, under a name; relative imports use those names
-    assert.deepEqual(modules, ['@bi-components/src/components/chart.js']);
-    const chart = decode(importMap.imports['@bi-components/src/components/chart.js']);
-    assert.match(chart, /from 'https:\/\/cdn\.jsdelivr\.net\/npm\/echarts@6\.1\.0\/dist\/echarts\.esm\.min\.js'/);  // resolved by the import map
-    assert.match(chart, /from '@bi-components\/src\/components\/helper\.js'/);
-    assert.equal(decode(importMap.imports['@bi-components/src/components/helper.js']), 'export const helper = 1;');
-    // Every library, including what a library imports itself, is a data: URL of the import map
-    assert.deepEqual(Object.keys(importMap.imports).sort(), [
-      '@bi-components/src/components/chart.js', '@bi-components/src/components/helper.js',
-      `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
-    ]);
+    assert.deepEqual(head, []);
+    // The iframe imports the module by its address, which the import map turns into the embedded copy
+    assert.deepEqual(modules, ENTRY);
+    assert.deepEqual(Object.keys(importMap.imports).sort(), [ECHARTS, FRAC, SSF, CHART, HELPER].sort());
     assert.ok(Object.values(importMap.imports).every((url) => url.startsWith('data:text/javascript;base64,')));
-    assert.match(decode(importMap.imports[`${CDN}/ssf@0.11.2/+esm`]), /from "https:\/\/cdn\.jsdelivr\.net\/npm\/frac@1\.1\.2\/\+esm"/);
+    // A data: URL cannot resolve a relative import: they are made absolute, and resolved by the import map too
+    const chart = decode(importMap.imports[CHART]);
+    assert.ok(chart.includes(`from '${ECHARTS}'`));
+    assert.ok(chart.includes(`from '${HELPER}'`));
+    assert.equal(decode(importMap.imports[HELPER]), 'export const helper = 1;');
+    assert.ok(decode(importMap.imports[SSF]).includes(`from "${FRAC}"`));
     const html = buildDashboardDocument({ body: '<bar-chart></bar-chart>', modules, importMap, csp });
     assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script type="importmap">'));
     assert.ok(html.indexOf('<script type="importmap">') < html.indexOf('<script type="module"'));
+    assert.ok(html.includes(`<script type="module">import "${CHART}";</script>`));
+    // `{ module: url }` is the long form of an address
+    assert.deepEqual(await bundleModules([{ module: CHART }]), { modules, importMap, head, csp });
   });
 });
 
-test('libraries inline: the Host can fetch the copies from its own domain', async () => {
+test('embedded: the Host can fetch the copies from its own domain', async () => {
   await withFetch(async (fetched) => {
     const source = (url) => (url.includes('echarts') ? 'https://host.test/vendor/echarts.js' : url);
     const { importMap } = await bundleModules(ENTRY, { source });
-    assert.match(decode(importMap.imports[`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]), /own copy/);
+    assert.match(decode(importMap.imports[ECHARTS]), /own copy/);
     assert.ok(fetched.includes('https://host.test/vendor/echarts.js'));
   });
 });
 
-test('libraries from your own CDN: a function gives the addresses, the import map points to them and the CSP names each file', async () => {
+test('embedded: text that only looks like an import in a library does not break the bundle', async () => {
+  const original = FILES[ECHARTS];
+  FILES[ECHARTS] = 'export const init = () => "echarts";const help=`copy the file from "/not/a/module" then import "./neither.js"`;';
+  const warn = console.warn;
+  const warnings = [];
+  console.warn = (message) => warnings.push(message);
+  try {
+    await withFetch(async () => {
+      const { importMap } = await bundleModules(ENTRY, { source: (url) => `${url}#fresh` });  // `source` also bypasses the cache of the other tests
+      assert.equal(decode(importMap.imports[ECHARTS]), FILES[ECHARTS]);  // left untouched
+      assert.equal(warnings.length, 2);
+    });
+  }
+  finally {
+    console.warn = warn;
+    FILES[ECHARTS] = original;
+  }
+});
+
+test('inline: false: nothing is embedded, the iframe downloads the files and its CSP names each of them', async () => {
+  await withFetch(async () => {
+    const { modules, importMap, head, csp } = await bundleModules([...ENTRY, ...EXTRAS], { inline: false });
+    assert.deepEqual(modules, ENTRY);
+    assert.deepEqual(importMap, { imports: { d3: D3 } });  // only the name a script imports
+    assert.deepEqual(head, [{ type: 'style', href: DAISY }, { type: 'script', src: TAILWIND }]);
+    // Every file, including what a module or a library imports itself; never a whole domain
+    assert.deepEqual(scriptsOf(csp), [ECHARTS, FRAC, SSF, CHART, HELPER, TAILWIND, D3, D3_ARRAY].sort());
+    assert.deepEqual(stylesOf(csp), [DAISY]);
+    assert.match(csp, /connect-src 'none'/);
+    const html = buildDashboardDocument({ modules, importMap, head, csp });
+    assert.ok(!html.includes('data:text/javascript'));
+  });
+});
+
+test('one file can be embedded or downloaded whatever the others do', async () => {
+  await withFetch(async () => {
+    // Everything downloaded, except our modules: the libraries they import follow the option
+    const ours = await bundleModules([{ module: CHART, inline: true }, { style: DAISY }], { inline: false });
+    assert.deepEqual(Object.keys(ours.importMap.imports).sort(), [CHART, HELPER].sort());
+    assert.deepEqual(scriptsOf(ours.csp), [ECHARTS, FRAC, SSF].sort());
+    assert.deepEqual(ours.head, [{ type: 'style', href: DAISY }]);
+    // Everything embedded, except one stylesheet and our modules
+    const mixed = await bundleModules([{ module: CHART, inline: false }, { style: DAISY, inline: false, integrity: 'sha384-style' }, { script: TAILWIND }, { module: D3, as: 'd3', integrity: 'sha384-unused' }]);
+    assert.deepEqual(scriptsOf(mixed.csp), [CHART, HELPER].sort());
+    assert.deepEqual(Object.keys(mixed.importMap.imports).sort(), [ECHARTS, FRAC, SSF, D3, D3_ARRAY, 'd3'].sort());
+    assert.equal(mixed.importMap.imports.d3, mixed.importMap.imports[D3]);
+    assert.ok(decode(mixed.importMap.imports.d3).includes(`from "${D3_ARRAY}"`));
+    assert.deepEqual(mixed.head[0], { type: 'style', href: DAISY, integrity: 'sha384-style' });
+    assert.equal(decode(mixed.head[1].src), 'window.tailwind = "</script>";');
+    assert.equal(mixed.importMap.integrity, undefined);  // an embedded file needs no check
+    assert.deepEqual(stylesOf(mixed.csp), [DAISY]);
+  });
+});
+
+test('a module reached both ways is embedded once, and the downloaded modules use that copy', async () => {
+  FILES['https://host.test/src/components/table.js'] = "import { helper } from './helper.js';";
+  try {
+    await withFetch(async () => {
+      const TABLE = 'https://host.test/src/components/table.js';
+      for (const files of [[{ module: CHART, inline: true }, TABLE], [TABLE, { module: CHART, inline: true }]]) {
+        const { importMap, csp } = await bundleModules(files, { inline: false });
+        assert.match(importMap.imports[HELPER], /^data:/);   // the browser gives it to table.js too: one instance
+        assert.ok(!scriptsOf(csp).includes(HELPER));
+        assert.ok(scriptsOf(csp).includes(TABLE));
+      }
+    });
+  }
+  finally {
+    delete FILES['https://host.test/src/components/table.js'];
+  }
+});
+
+test('downloaded files: integrity, and addresses that name one file', async () => {
+  await withFetch(async () => {
+    const files = [{ module: CHART, integrity: 'sha384-chart' }, { style: DAISY, integrity: 'sha384-style' }, { script: `${TAILWIND}?v=1` }, { module: D3, as: 'd3', integrity: 'sha384-d3' }];
+    const { importMap, head, csp } = await bundleModules(files, { inline: false });
+    assert.deepEqual(head, [{ type: 'style', href: DAISY, integrity: 'sha384-style' }, { type: 'script', src: `${TAILWIND}?v=1` }]);
+    assert.deepEqual(importMap.integrity, { [CHART]: 'sha384-chart', [D3]: 'sha384-d3' });
+    assert.ok(scriptsOf(csp).includes(TAILWIND));  // without the query string
+    assert.ok(!csp.includes('https://cdn.jsdelivr.net '));
+  });
+});
+
+test('redirect: your own copies of the libraries, by prefix or by exact address', async () => {
   const OWN = {
-    'https://cdn.acme.com/libs/echarts.js': 'export const init = () => "own";',
-    'https://cdn.acme.com/libs/ssf.js': 'import frac from "./frac.js";export default frac;',
-    'https://cdn.acme.com/libs/frac.js': 'export default "frac";',
+    'https://cdn.acme.com/npm/echarts@6.1.0/dist/echarts.esm.min.js': 'export const init = () => "own";',
+    'https://cdn.acme.com/npm/ssf@0.11.2/+esm': 'import frac from "/npm/frac@1.1.2/+esm";export default frac;',
+    'https://cdn.acme.com/npm/frac@1.1.2/+esm': 'export default "own frac";',
+    'https://cdn.acme.com/libs/echarts.js': 'export const init = () => "other layout";',
   };
   Object.assign(FILES, OWN);
   try {
     await withFetch(async (fetched) => {
-      const libraries = (url) => `https://cdn.acme.com/libs/${url.includes('echarts') ? 'echarts' : 'ssf'}.js`;
-      const { importMap, csp } = await bundleModules(ENTRY, { libraries });
-      assert.deepEqual(Object.fromEntries(Object.entries(importMap.imports).filter(([key]) => key.startsWith('https:'))), {
-        [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/libs/echarts.js',
-        [`${CDN}/ssf@0.11.2/+esm`]: 'https://cdn.acme.com/libs/ssf.js',
+      const mirror = { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/' };
+      // Downloaded: the import map sends the address written in the components to yours; the CSP names your files
+      const loaded = await bundleModules(ENTRY, { inline: false, redirect: mirror });
+      assert.deepEqual(loaded.importMap.imports, {
+        [ECHARTS]: 'https://cdn.acme.com/npm/echarts@6.1.0/dist/echarts.esm.min.js',
+        [SSF]: 'https://cdn.acme.com/npm/ssf@0.11.2/+esm',
       });
-      // Files, including the one a library imports itself: never the origin, nothing of jsDelivr
-      assert.deepEqual(csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort(), Object.keys(OWN).sort());
+      assert.deepEqual(scriptsOf(loaded.csp), [CHART, HELPER, ...Object.keys(OWN).slice(0, 3)].sort());  // with what your copy imports
+      assert.doesNotMatch(loaded.csp, /jsdelivr/);
       assert.ok(!fetched.some((url) => url.includes('jsdelivr')));
-      // A library left where it is needs no redirection
-      const partial = await bundleModules(ENTRY, { libraries: (url) => (url.includes('echarts') ? 'https://cdn.acme.com/libs/echarts.js' : url) });
-      assert.deepEqual(Object.keys(partial.importMap.imports).filter((key) => key.startsWith('https:')), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`]);
-      assert.match(partial.csp, /cdn\.jsdelivr\.net\/npm\/ssf@0\.11\.2\/\+esm/);
-      // Resources are loaded by the frame, like the libraries
-      const withStyle = await bundleModules(ENTRY, { libraries, resources: [{ style: DAISY }] });
-      assert.deepEqual(withStyle.head, [{ type: 'style', href: DAISY }]);
+      // Embedded: the copies are what the Host reads
+      const inlined = await bundleModules(ENTRY, { redirect: mirror });
+      assert.match(decode(inlined.importMap.imports[ECHARTS]), /own/);
+      assert.equal(inlined.csp, DEFAULT_CSP);
+      // An exact address wins over a prefix; what has no rule stays where it is
+      const exact = await bundleModules(ENTRY, { inline: false, redirect: { [ECHARTS]: 'https://cdn.acme.com/libs/echarts.js' } });
+      assert.deepEqual(exact.importMap.imports, { [ECHARTS]: 'https://cdn.acme.com/libs/echarts.js' });
+      assert.deepEqual(scriptsOf(exact.csp), [CHART, HELPER, 'https://cdn.acme.com/libs/echarts.js', SSF, FRAC].sort());
+      const both = await bundleModules(ENTRY, { inline: false, redirect: { ...mirror, [ECHARTS]: 'https://cdn.acme.com/libs/echarts.js' } });
+      assert.equal(both.importMap.imports[ECHARTS], 'https://cdn.acme.com/libs/echarts.js');
+      // A named module is given its final address: an import map is not applied twice
+      const named = await bundleModules([{ module: SSF, as: 'ssf' }], { inline: false, redirect: mirror });
+      assert.equal(named.importMap.imports.ssf, 'https://cdn.acme.com/npm/ssf@0.11.2/+esm');
+
+      // An exact address nothing imports is a mistake: a former version, most of the time
+      await assert.rejects(bundleModules(ENTRY, { redirect: { [`${CDN}/echarts@5.0.0/dist/echarts.esm.min.js`]: 'https://cdn.acme.com/libs/echarts.js' } }), /no module imports .*echarts@5\.0\.0/);
+      for (const redirect of [null, [], 'https://cdn.acme.com', { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com' }, { [ECHARTS]: '/libs/echarts.js' }, { [ECHARTS]: () => '' }]) {
+        await assert.rejects(bundleModules(ENTRY, { redirect }), /redirect/, JSON.stringify(redirect));
+      }
     });
   }
   finally {
@@ -346,135 +463,32 @@ test('libraries from your own CDN: a function gives the addresses, the import ma
   }
 });
 
-test('libraries inline: text that only looks like an import in a library does not break the bundle', async () => {
-  const library = `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`;
-  const original = FILES[library];
-  FILES[library] = 'export const init = () => "echarts";const help=`copy the file from "/not/a/module" then import "./neither.js"`;';
-  const warn = console.warn;
-  const warnings = [];
-  console.warn = (message) => warnings.push(message);
-  try {
-    await withFetch(async () => {
-      const { importMap } = await bundleModules(ENTRY, { source: (url) => `${url}#fresh` });  // `source` also bypasses the cache of the other tests
-      assert.equal(decode(importMap.imports[library]), FILES[library]);  // left untouched
-      assert.equal(warnings.length, 2);
-    });
-  }
-  finally {
-    console.warn = warn;
-    FILES[library] = original;
-  }
-});
-
-test('libraries by URL: the iframe loads them itself, and its CSP names these files only', async () => {
+test('the former options are refused with what replaces them', async () => {
   await withFetch(async () => {
-    const { importMap, csp, head } = await bundleModules(ENTRY, { libraries: 'url' });
-    assert.deepEqual(Object.keys(importMap.imports).filter((key) => key.startsWith('https:')), []);  // no redirection
-    assert.deepEqual(head, []);
-    // Every file is named, including the one a library imports itself; never the whole CDN
-    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ');
-    assert.deepEqual(scripts.slice(2).sort(), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`]);
-    assert.match(csp, /style-src 'unsafe-inline';/);
-    assert.match(csp, /connect-src 'none'/);
+    await assert.rejects(bundleModules(ENTRY, { libraries: 'url' }), /no longer has a "libraries" option: use `inline: false`.*`redirect`/);
+    await assert.rejects(bundleModules(ENTRY, { libraries: 'jsdelivr' }), /no longer has a "libraries" option/);
+    await assert.rejects(bundleModules(ENTRY, { components: 'url' }), /no longer has a "components" option/);
+    await assert.rejects(bundleModules(ENTRY, { resources: [] }), /no longer has a "resources" option: put them in the list/);
+    await assert.rejects(bundleModules(ENTRY, { inline: 'url' }), /inline must be true or false/);
+    await assert.rejects(bundleModules(CHART), /expects the list of files/);
   });
 });
 
-test('components by URL: nothing is embedded, the iframe imports the modules and its CSP names each file', async () => {
-  await withFetch(async () => {
-    const { modules, importMap, csp } = await bundleModules(ENTRY, { components: 'url', libraries: 'url' });
-    assert.deepEqual(modules, ENTRY);
-    assert.deepEqual(importMap, { imports: {} });
-    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ');
-    assert.deepEqual(scripts.slice(2).sort(), [
-      `${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`,
-      'https://host.test/src/components/chart.js', 'https://host.test/src/components/helper.js',  // the module it imports too
-    ]);
-    const html = buildDashboardDocument({ modules, importMap, csp });
-    assert.match(html, /<script type="module">import "https:\/\/host\.test\/src\/components\/chart\.js";<\/script>/);
-    assert.ok(!html.includes('data:text/javascript'));
-
-    // The libraries can still be embedded: the import map redirects what the loaded modules import
-    const mixed = await bundleModules(ENTRY, { components: 'url' });
-    assert.deepEqual(Object.keys(mixed.importMap.imports).sort(), [`${CDN}/echarts@6.1.0/dist/echarts.esm.min.js`, `${CDN}/frac@1.1.2/+esm`, `${CDN}/ssf@0.11.2/+esm`]);
-    assert.deepEqual(mixed.csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2).sort(), ['https://host.test/src/components/chart.js', 'https://host.test/src/components/helper.js']);
-
-    await assert.rejects(bundleModules(ENTRY, { components: 'https://host.test/src/' }), /components must be 'inline' or 'url'/);
-  });
-});
-
-test('libraries: a whole origin can no longer be allowed', async () => {
-  await withFetch(async () => {
-    for (const libraries of ['jsdelivr', 'https://cdn.jsdelivr.net', {}, { origin: 'https://cdn.acme.com' }, null]) {
-      await assert.rejects(bundleModules(ENTRY, { libraries }), /libraries must be 'inline', 'url' or a function/);
-    }
-  });
-});
-
-const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
-const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
-const D3 = `${CDN}/d3@7.9.0/+esm`;
-Object.assign(FILES, {
-  [DAISY]: '.btn{color:red}',
-  [TAILWIND]: 'window.tailwind = "</script>";',
-  [D3]: 'export * from "/npm/d3-array@3.2.4/+esm";',
-  [`${CDN}/d3-array@3.2.4/+esm`]: 'export const sum = () => 0;',
-});
-const RESOURCES = [{ style: DAISY }, { script: TAILWIND }, { module: D3, as: 'd3' }];
-
-test('resources follow the libraries: embedded by default, nothing to download', async () => {
-  await withFetch(async () => {
-    const { importMap, head, csp } = await bundleModules(ENTRY, { resources: RESOURCES });
-    assert.equal(csp, DEFAULT_CSP);
-    assert.deepEqual(head.map(({ type }) => type), ['style', 'script']);
-    assert.equal(head[0].text, '.btn{color:red}');
-    assert.equal(decode(head[1].src), 'window.tailwind = "</script>";');
-    // The module is importable by its name, with the file it imports itself
-    assert.match(decode(importMap.imports.d3), /from "https:\/\/cdn\.jsdelivr\.net\/npm\/d3-array@3\.2\.4\/\+esm"/);
-    assert.equal(decode(importMap.imports[`${CDN}/d3-array@3.2.4/+esm`]), 'export const sum = () => 0;');
-    assert.equal(importMap.integrity, undefined);
-  });
-});
-
-test('resources by URL: tags written by the Host, each file named in the CSP', async () => {
-  await withFetch(async () => {
-    const resources = [{ style: DAISY, integrity: 'sha384-style' }, { script: `${TAILWIND}?v=1` }, { module: D3, as: 'd3', integrity: 'sha384-d3' }];
-    const { importMap, head, csp } = await bundleModules(ENTRY, { libraries: 'url', resources });
-    assert.deepEqual(head, [{ type: 'style', href: DAISY, integrity: 'sha384-style' }, { type: 'script', src: `${TAILWIND}?v=1` }]);
-    assert.equal(importMap.imports.d3, D3);
-    assert.deepEqual(importMap.integrity, { [D3]: 'sha384-d3' });
-    assert.equal(csp.match(/style-src ([^;]*);/)[1], `'unsafe-inline' ${DAISY}`);
-    const scripts = csp.match(/script-src ([^;]*);/)[1].split(' ').slice(2);
-    assert.ok([TAILWIND, D3, `${CDN}/d3-array@3.2.4/+esm`].every((url) => scripts.includes(url)), scripts.join(' '));  // without the query string
-    assert.ok(!scripts.includes('https://cdn.jsdelivr.net'));
-  });
-});
-
-test('resources: one of them can be embedded or loaded whatever the libraries do', async () => {
-  await withFetch(async () => {
-    const mixed = await bundleModules(ENTRY, { resources: [{ style: DAISY, inline: false }, { script: TAILWIND }] });
-    assert.deepEqual(mixed.head[0], { type: 'style', href: DAISY });
-    assert.match(mixed.head[1].src, /^data:text\/javascript;base64,/);
-    assert.match(mixed.csp, new RegExp(`style-src 'unsafe-inline' ${DAISY.replace(/[.+]/g, '\\$&')};`));
-    assert.doesNotMatch(mixed.csp, /script-src[^;]*https:/);
-    const reverse = await bundleModules(ENTRY, { libraries: 'url', resources: [{ style: DAISY, inline: true, integrity: 'sha384-unused' }] });
-    assert.deepEqual(reverse.head, [{ type: 'style', text: '.btn{color:red}' }]);
-    assert.match(reverse.csp, /style-src 'unsafe-inline';/);
-  });
-});
-
-test('resources: anything else than one file of a known kind is refused', async () => {
+test('anything else than one file of a known kind is refused', async () => {
   await withFetch(async () => {
     const refused = [
-      [{ font: DAISY }, /A resource is/],
-      [{ style: DAISY, script: TAILWIND }, /A resource is/],
-      [{ module: D3 }, /needs the name/],
-      [{ module: D3, as: './d3' }, /needs the name/],
+      [{ font: DAISY }, /A file is/],
+      [{ style: DAISY, script: TAILWIND }, /A file is/],
+      [null, /A file is/],
+      [{ module: D3, as: './d3' }, /The name scripts import/],
+      [{ module: D3, as: 3 }, /The name scripts import/],
+      [{ style: DAISY, inline: 'no' }, /inline must be true or false/],
       [{ style: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/', inline: false }, /address of one file/],
       [{ script: "https://cdn.jsdelivr.net/a;b.js", inline: false }, /address of one file/],
       [{ script: 'data:text/javascript,1', inline: false }, /address of one file/],
     ];
-    for (const [resource, message] of refused) {
-      await assert.rejects(bundleModules(ENTRY, { resources: [resource] }), message, JSON.stringify(resource));
+    for (const [file, message] of refused) {
+      await assert.rejects(bundleModules([...ENTRY, file]), message, JSON.stringify(file));
     }
   });
 });

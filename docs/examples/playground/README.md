@@ -88,7 +88,7 @@ The `srcdoc` of the frame holds no code besides the dashboard. Its policy names 
 
 Because the components come from the published site, a change you make to `src/` here is not seen by the frame. Start the server with `BI_COMPONENTS_URL=inline` to embed your local `src/` instead (or give the address of another published `src/`, ending with `/`).
 
-To embed everything and leave the frame without any network access, call `build_host_component_js(components="inline", libraries="inline", resources=...)`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
+To embed everything and leave the frame without any network access, call `build_host_component_js(files=...)` without `inline=False`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
 
 ## Security
 

@@ -11,7 +11,7 @@ import os
 import time
 from functools import lru_cache
 
-from .bundler import COMPONENTS_URL, FRONTEND, REPO_ROOT, build_host_component_js
+from .bundler import COMPONENTS_URL, DASHBOARD_MODULES, FRONTEND, REPO_ROOT, build_host_component_js
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
 
@@ -44,16 +44,17 @@ def engine() -> SemanticEngine:
 
 @lru_cache(maxsize=1)
 def interface_js() -> str:
-    """The interface as one ES module. Nothing the frame runs is embedded in it: the sandboxed frame loads
-    the BI Components modules, their libraries (ECharts) and the resources itself, its policy naming each file.
+    """The interface as one ES module. Nothing the frame runs is embedded in it: the sandboxed frame downloads
+    the BI Components modules, their libraries (ECharts) and the CSS itself, its policy naming each file.
 
     The modules come from the published `src/` (the main branch). To try a change made to `src/` here,
-    start the server with `BI_COMPONENTS_URL=inline`: the local files are then embedded in the frame."""
-    return build_host_component_js(
-        components=os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL,
-        libraries="url",
-        resources=DASHBOARD_RESOURCES,
-    )
+    start the server with `BI_COMPONENTS_URL=inline`: the local modules are then embedded in the frame.
+    `BI_COMPONENTS_URL` can also be the address of another published `src/`, ending with "/"."""
+    published = os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
+    if published == "inline":
+        components = [{"module": module, "inline": True} for module in DASHBOARD_MODULES]
+        return build_host_component_js(files=[*components, *DASHBOARD_RESOURCES], inline=False)
+    return build_host_component_js(files=[*DASHBOARD_MODULES, *DASHBOARD_RESOURCES], inline=False, src_url=published)
 
 
 def interface_css() -> str:

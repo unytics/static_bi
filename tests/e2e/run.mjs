@@ -405,7 +405,8 @@ for (const [libraries, components] of [['inline', 'inline'], ['url', 'inline'], 
       const ours = components === 'url' ? SRC : [];
       assert.deepEqual([...new Set(iframeRequests)].sort(), [...ours, `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${CDN}/ssf@0.11.2/+esm`].sort());
       assert.equal(ours.every((file) => csp.includes(` ${file}`)), true);
-      assert.equal(await frame.evaluate(() => document.head.innerHTML.includes('@bi-components/')), components === 'inline');
+      const embedded = await frame.evaluate(() => Object.entries(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).filter(([, to]) => to.startsWith('data:')).map(([from]) => from));
+      assert.equal(embedded.some((address) => address.endsWith('/src/connectors/iframe-bridge.js')), components === 'inline');
     }
     assert.deepEqual(page.problems, []);
     await page.close();

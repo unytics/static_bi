@@ -100,12 +100,12 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// The BI Components modules and the libraries they use (ECharts) are fetched by the Host and inlined:
-// the iframe itself has no network access. Other choices: host.html?libraries=url lets the iframe load
-// the libraries itself (its CSP then allows these files and nothing else), and
-// `libraries: (url) => yourUrl` makes it load them from your own CDN.
+// The BI Components modules and the libraries they use (ECharts) are fetched by the Host and embedded:
+// the iframe itself has no network access. With host.html?libraries=url, the modules stay embedded
+// (`inline: true` on each of them) and the iframe downloads the libraries itself: its CSP then allows
+// these files and nothing else. `redirect` would make it take them from your own domain.
 const requested = new URLSearchParams(location.search).get('libraries');
-const libraries = ['url', 'jsdelivr'].includes(requested) ? 'url' : 'inline';  // "jsdelivr" is the former name of "url"
+const inline = !['url', 'jsdelivr'].includes(requested);  // "jsdelivr" is the former name of "url"
 const bundle = bundleModules([
   '../../src/connectors/iframe-bridge.js',
   '../../src/components/echarts.js',
@@ -113,7 +113,7 @@ const bundle = bundleModules([
   '../../src/components/datatable.js',
   '../../src/components/filters.js',
   '../../src/components/bar_chart_grid.js',
-], { libraries });
+].map((module) => ({ module, inline: true })), { inline });
 const css = fetch('../examples.css').then((response) => response.text());
 
 async function loadPreset() {

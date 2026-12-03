@@ -177,7 +177,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `bundleModules` inlines the BI Components modules as `data:` URLs (by default, a sandboxed iframe can fetch nothing) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
+- `bundleModules` embeds the BI Components modules as `data:` URLs (by default, a sandboxed iframe can fetch nothing) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
 
 ### Calling a server from `resolveQuery`
 
@@ -245,13 +245,12 @@ Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, 
 
 By default the frame downloads nothing: `bundleModules` embeds the BI Components modules and their libraries (ECharts) in the `srcdoc`. The Host can instead let the frame load chosen files itself, and add its own to every dashboard (a CSS framework, a library for custom charts):
 
-| `libraries` | The frame gets the libraries from | Its policy allows |
+| `inline` | The frame gets its files from | Its policy allows |
 |---|---|---|
-| `'inline'` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
-| `'url'` | the URLs written in the components (jsDelivr, exact versions) | these files, and no other |
-| `(libraryUrl) => yourUrl` | the addresses you return: your own CDN | these files, and no other |
+| `true` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
+| `false` | their URLs: the modules you listed, and the libraries they import (jsDelivr, exact versions) | these files, and no other |
 
-`resources: [{ style: url }, { script: url }, { module: url, as: 'name' }]` adds files the same way, each one embedded or loaded.
+The list given to `bundleModules` also takes `{ style: url }`, `{ script: url }` and `{ module: url, as: 'name' }`, and `inline` can be set on one file. `redirect` replaces the address of a library by one of your own domain.
 
 The options, how the import map and the policy work together, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
 
