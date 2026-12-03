@@ -11,7 +11,7 @@ import os
 import time
 from functools import lru_cache
 
-from .bundler import COMPONENTS_URL, DASHBOARD_MODULES, FRONTEND, REPO_ROOT, build_host_component_js
+from .bundler import COMPONENTS_URL, FRONTEND, REPO_ROOT, build_host_component_js
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
 
@@ -22,8 +22,10 @@ MAX_QUERIES_PER_BATCH = 100
 # What every dashboard gets besides the components: daisyUI (the look) and the Tailwind runtime (layout
 # classes), so that a model writes class names and no CSS. Versions are exact: the frame may load these
 # files and no other. See docs/frame_resources.md.
-DASHBOARD_STYLES = ["https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"]
-DASHBOARD_SCRIPTS = ["https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"]
+DASHBOARD_RESOURCES = [
+    "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css",
+    "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
+]
 
 # Who is looking, and what they may see. In a real application this comes from the signed-in user;
 # here the visitor picks a profile in the account menu, and the rules are applied on the server.
@@ -43,16 +45,19 @@ def engine() -> SemanticEngine:
 @lru_cache(maxsize=1)
 def interface_js() -> str:
     """The interface as one ES module. Nothing the frame runs is embedded in it: the sandboxed frame downloads
-    the BI Components modules, their libraries (ECharts) and the CSS itself, its policy naming each file.
+    `bi-components.js` (the components and ECharts, in one file), the stylesheet and the script itself, its
+    policy naming each file.
 
-    The modules come from the published `src/` (the main branch). To try a change made to `src/` here,
-    start the server with `BI_COMPONENTS_URL=inline`: the local modules are then embedded in the frame.
-    `BI_COMPONENTS_URL` can also be the address of another published `src/`, ending with "/"."""
+    `bi-components.js` comes from the documentation site, which publishes the build of the main branch.
+    `BI_COMPONENTS_URL` gives another address, for instance a released version:
+    https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js
+
+    To try a change made to `src/` here, run `npm run build` then start the server with
+    `BI_COMPONENTS_URL=inline`: everything is then embedded in the frame, from `dist/` of this repository."""
     published = os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
-    extras = {"styles": DASHBOARD_STYLES, "scripts": DASHBOARD_SCRIPTS, "inline": False}
     if published == "inline":
-        return build_host_component_js(modules=[{"url": module, "inline": True} for module in DASHBOARD_MODULES], **extras)
-    return build_host_component_js(modules=DASHBOARD_MODULES, src_url=published, **extras)
+        return build_host_component_js(inline=True, resources=DASHBOARD_RESOURCES)
+    return build_host_component_js(inline=False, resources=DASHBOARD_RESOURCES, url=published)
 
 
 def interface_css() -> str:

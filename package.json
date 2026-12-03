@@ -1,12 +1,28 @@
 {
   "name": "bi-components",
-  "private": true,
+  "version": "1.2.0",
   "type": "module",
-  "description": "Embed Analytics Everywhere: BI web components (no build step needed, this file is only used to run the tests)",
+  "description": "Embed Analytics Everywhere: BI web components. No build step needed to use them; dist/ holds what a sandboxed frame is given.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unytics/bi-components.git"
+  },
+  "homepage": "https://unytics.io/bi-components/",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": "./dist/host.js",
+    "./dist/*": "./dist/*",
+    "./src/*": "./src/*"
+  },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepublishOnly": "npm run build",
     "test": "node --test \"tests/*.test.mjs\"",
-    "test:e2e": "node tests/e2e/run.mjs",
+    "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "serve": "python3 -m http.server 8000"
   },
   "devDependencies": {

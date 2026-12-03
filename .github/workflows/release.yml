@@ -1,7 +1,10 @@
-# Publishes a version: creates the tag and the GitHub release.
+# Publishes a version: creates the tag and the GitHub release, and publishes the package on npm.
 #
 # Actions tab > Release > Run workflow, with the version to publish (for instance 1.2.0).
 # CHANGELOG.md must have a section for that version: it becomes the release notes.
+#
+# npm: the repository needs a secret named NPM_TOKEN (npmjs.com > Access Tokens > Granular, with
+# read and write on the package `bi-components`). Without it the release stops before anything is published.
 #
 # Releases are made on purpose, not on every push to main: a version number is a promise
 # about compatibility.
@@ -27,7 +30,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
       - run: npm test
+      - run: npm run build
       - name: Notes from CHANGELOG.md
         env:
           VERSION: ${{ inputs.version }}
@@ -35,6 +41,14 @@ jobs:
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a version: $VERSION"; exit 1; }
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
+      # First, because a version published on npm cannot be replaced: dist/bi-components.js and dist/host.js
+      - name: Publish on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "The secret NPM_TOKEN is missing"; exit 1; }
+          npm publish --access public
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}

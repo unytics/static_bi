@@ -4,8 +4,9 @@
 // the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, behind HostBridge.
 import { HostBridge, buildSrcdoc } from "__HOST_BRIDGE_URL__";
 
-// BI Components modules and libraries for the iframe. Part of the component code: sent once, not on every rerun.
-const BUNDLE = __BUNDLE__;
+// What every dashboard gets, as options of buildSrcdoc: BI Components itself, embedded. Part of the
+// component code: sent once, not on every rerun.
+const SRCDOC_OPTIONS = __SRCDOC_OPTIONS__;
 const COALESCING_WINDOW_MS = 10;
 const instances = new WeakMap();  // parentElement -> state of one mounted dashboard
 
@@ -80,7 +81,10 @@ export default function ({ parentElement, data, setStateValue }) {
     inst.inFlight.clear();
     inst.unsettledSpecs.clear();
     Object.assign(inst.bridge.state, { filters: {}, theme: data.theme, variables: { ...inst.bridge.state.variables, profile: data.profile_id } });
-    inst.iframe.srcdoc = buildSrcdoc({ body: data.body_html, css: data.dashboard_css, theme: data.theme.mode, lang: "en", ...BUNDLE });
+    const preset = data.preset_id;
+    buildSrcdoc({ body: data.body_html, css: data.dashboard_css, theme: data.theme.mode, lang: "en", ...SRCDOC_OPTIONS }).then((srcdoc) => {
+      if (inst.lastPresetId === preset) { inst.iframe.srcdoc = srcdoc; }  // unless another dashboard was asked meanwhile
+    });
   }
   else if (profileChanged || inst.lastTheme !== data.theme.mode) {
     // Theme or user profile: pushed to the running dashboard, no reload, no flicker

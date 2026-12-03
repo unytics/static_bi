@@ -17,9 +17,9 @@ The interface and the logic are shared. Only the server differs, and **you only 
 
 Both serve the same page and give the same answers (a test checks it). The page says which one served it, under the reply box.
 
-The first start downloads ECharts, ssf and two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. No npm, no build step, no copy of `src/`.
+The first start downloads two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. No npm needed: the frame downloads the published build of BI Components.
 
-The visitor's browser needs jsDelivr: each dashboard loads ECharts, daisyUI and the Tailwind runtime from there (see [What the frame loads](#what-the-frame-loads)).
+The visitor's browser needs internet access: each dashboard loads BI Components from this site, daisyUI and the Tailwind runtime from jsDelivr (see [What the frame loads](#what-the-frame-loads)).
 
 ## Layout
 
@@ -31,7 +31,7 @@ playground/
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
 │   ├── semantic_engine.py   DuckDB engine, validation of every query, fail-closed row-level security
-│   ├── bundler.py           packs BI Components for the sandboxed frame, straight from src/
+│   ├── bundler.py           what the sandboxed frame gets (the options of buildSrcdoc), and the code of the interface
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, the CSS framework and the data dictionary
 │   └── dashboard.css        what the Host adds to every dashboard: its colors, the spacing of the page
@@ -74,21 +74,22 @@ In both cases the 10 ms window opens with the first query and is never restarted
 
 ## What the frame loads
 
-A dashboard is HTML with class names and no CSS. The frame gets what gives them a meaning from the Host (`DASHBOARD_STYLES` and `DASHBOARD_SCRIPTS` in `core/playground.py`):
+A dashboard is HTML with class names and no CSS. The frame gets what gives them a meaning from the Host (`DASHBOARD_RESOURCES` in `core/playground.py`):
 
 | File | Role | How it reaches the frame |
 |---|---|---|
-| BI Components (`src/`) | the components | loaded by the frame from `https://unytics.io/bi-components/src/` (the main branch) |
-| ECharts, ssf | libraries of the components | loaded by the frame from jsDelivr |
-| daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | loaded by the frame from jsDelivr |
-| Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | loaded by the frame from jsDelivr |
+| `bi-components.js` | the components and ECharts, built into one file | downloaded by the frame from `https://unytics.io/bi-components/dist/bi-components.js` (the build of the main branch) |
+| daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | downloaded by the frame from jsDelivr |
+| Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | downloaded by the frame from jsDelivr |
 | `core/dashboard.css` | the colors of the playground, the spacing of the page | embedded |
 
-The `srcdoc` of the frame holds no code besides the dashboard. Its policy names each module of BI Components, and each jsDelivr file with its exact version; the frame can request nothing else.
+The `srcdoc` of the frame holds no code besides the dashboard. Its policy names these three files, the jsDelivr ones with their exact version; the frame can request nothing else.
 
-Because the components come from the published site, a change you make to `src/` here is not seen by the frame. Start the server with `BI_COMPONENTS_URL=inline` to embed your local `src/` instead (or give the address of another published `src/`, ending with `/`).
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js`.
 
-To embed everything and leave the frame without any network access, call `build_host_component_js(...)` without `inline=False`: the [smaller Streamlit example](../streamlit-basic) does that. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
+Because the components come from the published site, a change you make to `src/` here is not seen by the frame. Run `npm ci && npm run build` at the root of the repository, then start the server with `BI_COMPONENTS_URL=inline`: your build (`dist/bi-components.js`) and the two other files are embedded in the frame, which then has no network access.
+
+The [smaller Streamlit example](../streamlit-basic) always embeds: it calls `build_host_component_js(...)` without `inline=False`. Options and trade-offs: [Libraries and CSS of the frame](../../frame_resources.md).
 
 ## Security
 

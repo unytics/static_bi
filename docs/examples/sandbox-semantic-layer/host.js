@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
 
-import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from '../../src/connectors/host-bridge.js';
+import { HostBridge, buildSrcdoc, restrictFilters } from '../../src/connectors/host-bridge.js';
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -100,36 +100,29 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// The BI Components modules and the libraries they use (ECharts) are fetched by the Host and embedded:
-// the iframe itself has no network access. With host.html?libraries=url, the modules stay embedded
-// (`inline: true` on each of them) and the iframe downloads the libraries itself: its CSP then allows
-// these files and nothing else. An address in `importMap` would make it take them from your own domain.
-const requested = new URLSearchParams(location.search).get('libraries');
-const inline = !['url', 'jsdelivr'].includes(requested);  // "jsdelivr" is the former name of "url"
-const bundle = bundleModules({
-  inline,
-  modules: [
-    '../../src/connectors/iframe-bridge.js',
-    '../../src/components/echarts.js',
-    '../../src/components/score_cards.js',
-    '../../src/components/datatable.js',
-    '../../src/components/filters.js',
-    '../../src/components/bar_chart_grid.js',
-  ].map((url) => ({ url, inline: true })),
-});
+// By default, BI Components (one file, with ECharts) is copied in the srcdoc: the iframe itself has no
+// network access. With host.html?inline=false the iframe downloads that file instead: its CSP then
+// allows this one address and nothing else.
+const asked = new URLSearchParams(location.search);
+const inline = asked.get('inline') !== 'false';
 const css = fetch('../examples.css').then((response) => response.text());
+let latest = 0;
 
 async function loadPreset() {
   const preset = PRESETS.find(({ id }) => id === $('preset').value);
   $('preset-description').textContent = preset.description;
   bridge.state.filters = {};
-  iframe.srcdoc = buildSrcdoc({
+  const mine = ++latest;
+  const srcdoc = await buildSrcdoc({
     body: preset.body,
-    ...(await bundle),
+    inline,
     css: await css,
     theme: bridge.state.theme.mode,
     lang: 'en',
   });
+  if (mine === latest) {  // another preset may have been chosen meanwhile
+    iframe.srcdoc = srcdoc;
+  }
 }
 
 for (const preset of PRESETS) {

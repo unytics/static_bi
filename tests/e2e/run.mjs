@@ -335,50 +335,49 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await page.close();
 });
 
-await check('02 · libraries=url: the iframe loads ECharts itself, from the only files its CSP allows', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?libraries=url`);
+await check('02 · inline=false: the iframe downloads BI Components itself, the only file its CSP allows', async () => {
+  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?inline=false`);
   const iframeRequests = [];  // what the iframe received (a request refused by its CSP gets no response)
   page.on('response', (response) => response.frame() !== page.mainFrame() && /^https?:/.test(response.url()) && iframeRequests.push(response.url()));
   await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
   let frame = await dashboardFrame(page);
   await settle(frame);
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
-  const ALLOWED = ['https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js', 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/+esm'];
+  const ALLOWED = [`${url}/docs/dist/bi-components.js`];  // next to the module of the Host, which the example takes in docs/src
   const scripts = (await frame.evaluate(() => document.querySelector('meta[http-equiv]').content)).match(/script-src 'unsafe-inline' data: ([^;]*);/)[1].split(' ');
-  assert.deepEqual(scripts.sort(), ALLOWED);
-  assert.ok(iframeRequests.length > 0 && iframeRequests.every((request) => ALLOWED.includes(request)), iframeRequests.join(' '));
+  assert.deepEqual(scripts, ALLOWED);
+  assert.deepEqual([...new Set(iframeRequests)], ALLOWED);
+  assert.equal(await frame.evaluate(() => document.head.innerHTML.includes('data:text/javascript')), false);  // nothing is carried in the srcdoc
   assert.deepEqual(page.problems, []);
-  // A custom format makes a score card import ssf: an allowed file with "@" and "+" in its address
+  // A custom format uses ssf, which is in the same file: nothing more is downloaded
   await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<score-card id="custom-format" measure="revenue" format="#,##0.0"></score-card>'));
   await settle(frame);
   assert.equal(await frame.evaluate(() => window.bic.find('#custom-format').dataset.state), 'ready');
-  assert.ok(iframeRequests.includes(ALLOWED[1]));
-  // Any other file of the same CDN is refused, as a script, a module or a stylesheet
-  const others = await frame.evaluate(async () => {
+  // Any other file is refused, as a script, a module or a stylesheet: on a CDN, and next to the allowed file
+  const others = await frame.evaluate(async (origin) => {
     const outcome = (element) => new Promise((resolve) => {
       element.onload = () => resolve('loaded');
       element.onerror = () => resolve('blocked');
       document.head.append(element);
     });
     return [
-      await import('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.js').then(() => 'loaded', () => 'blocked'),
-      await outcome(Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js' })),
+      await import('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js').then(() => 'loaded', () => 'blocked'),
+      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/docs/dist/host.js` })),
+      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/src/format.js` })),
       await outcome(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' })),
     ];
-  });
-  assert.deepEqual(others, ['blocked', 'blocked', 'blocked']);
-  assert.ok(iframeRequests.every((request) => ALLOWED.includes(request)), iframeRequests.join(' '));
+  }, url);
+  assert.deepEqual(others, ['blocked', 'blocked', 'blocked', 'blocked']);
+  assert.deepEqual([...new Set(iframeRequests)], ALLOWED);
   await page.close();
 });
 
-for (const [libraries, components] of [['inline', 'inline'], ['url', 'inline'], ['url', 'url']]) {
-  await check(`resources (libraries ${libraries}, components ${components}): daisyUI, the Tailwind runtime and a named module work in the sandboxed frame`, async () => {
-    const page = await open(context, `${url}/tests/e2e/pages/resources.html?libraries=${libraries}&components=${components}`);
-    const iframeRequests = [];
-    page.on('request', (request) => request.frame() !== page.mainFrame() && /^https?:/.test(request.url()) && iframeRequests.push(request.url()));
+for (const inline of [true, false]) {
+  await check(`resources (inline: ${inline}): daisyUI and the Tailwind runtime work in the sandboxed frame`, async () => {
+    const page = await open(context, `${url}/tests/e2e/pages/resources.html?inline=${inline}`);
     const frame = await dashboardFrame(page);
     await settle(frame);
-    await frame.waitForFunction(() => document.body.dataset.formatted && getComputedStyle(document.getElementById('layout')).display === 'grid');
+    await frame.waitForFunction(() => document.body.dataset.echarts && getComputedStyle(document.getElementById('layout')).display === 'grid');
     const seen = await frame.evaluate(() => {
       const layout = getComputedStyle(document.getElementById('layout'));
       const button = getComputedStyle(document.getElementById('button'));
@@ -387,26 +386,21 @@ for (const [libraries, components] of [['inline', 'inline'], ['url', 'inline'], 
         columns: layout.gridTemplateColumns.split(' ').length,   // Tailwind: grid-cols-3
         padding: layout.paddingTop,                              // Tailwind: p-4
         button: button.cursor,                                   // daisyUI: .btn
-        formatted: document.body.dataset.formatted,              // import ssf from 'ssf'
+        echarts: document.body.dataset.echarts,                  // window.echarts, for custom charts
         card: window.bic.find('score-card').dataset.state,
       };
     });
-    assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', formatted: '1,234,567', card: 'ready' });
+    assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
     const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
+    const iframeRequests = await frame.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)));
     const CDN = 'https://cdn.jsdelivr.net/npm';
-    if (libraries === 'inline') {
+    if (inline) {
       assert.doesNotMatch(csp, /https?:/);
       assert.deepEqual(iframeRequests, []);   // nothing leaves the frame
     }
     else {
       assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
-      // With components by URL, the frame also loads the BI Components modules, and nothing of them is in its document
-      const SRC = ['components/base_chart.js', 'components/score_cards.js', 'connectors/iframe-bridge.js', 'dashboard.js', 'format.js', 'query_spec.js'].map((file) => `${url}/src/${file}`);
-      const ours = components === 'url' ? SRC : [];
-      assert.deepEqual([...new Set(iframeRequests)].sort(), [...ours, `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${CDN}/ssf@0.11.2/+esm`].sort());
-      assert.equal(ours.every((file) => csp.includes(` ${file}`)), true);
-      const embedded = await frame.evaluate(() => Object.entries(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).filter(([, to]) => to.startsWith('data:')).map(([from]) => from));
-      assert.equal(embedded.some((address) => address.endsWith('/src/connectors/iframe-bridge.js')), components === 'inline');
+      assert.deepEqual([...new Set(iframeRequests)].sort(), [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`].sort());  // the page takes the Host module in src/
     }
     assert.deepEqual(page.problems, []);
     await page.close();

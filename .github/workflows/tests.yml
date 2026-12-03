@@ -62,5 +62,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build dist/, which the site publishes (docs/dist)
+        run: npm ci && npm run build
       - run: pip install 'mkdocs>=1.6,<2' mkdocs-material
       - run: mkdocs build --strict

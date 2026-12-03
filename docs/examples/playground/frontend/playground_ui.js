@@ -11,8 +11,9 @@
 // servers/streamlit) are the two ways of plugging them.
 import { HostBridge, buildSrcdoc } from "__HOST_BRIDGE_URL__";
 
-// BI Components modules and libraries for the iframe. Part of the component code: sent once, not on every rerun.
-const BUNDLE = __BUNDLE__;
+// What every dashboard gets, as options of buildSrcdoc: where BI Components is, the CSS framework, and
+// whether the frame carries them or downloads them. Part of the component code: sent once, not on every rerun.
+const SRCDOC_OPTIONS = __SRCDOC_OPTIONS__;
 const COALESCING_WINDOW_MS = 10;
 const FONT_FACES = __FONT_FACES__;
 const instances = new WeakMap();  // parentElement -> state of one mounted playground
@@ -278,7 +279,9 @@ function create(root, data, send) {
       inst.inFlight.clear();
       inst.unsettledSpecs.clear();
       Object.assign(inst.bridge.state, { filters: {}, theme: { ...inst.bridge.state.theme, mode: inst.ui.theme }, variables: { ...inst.bridge.state.variables, profile: inst.ui.profile } });
-      iframe.srcdoc = buildSrcdoc({ body: dashboard.html, css: inst.data.dashboard_css, theme: inst.ui.theme, lang: "en", ...BUNDLE });
+      buildSrcdoc({ body: dashboard.html, css: inst.data.dashboard_css, theme: inst.ui.theme, lang: "en", ...SRCDOC_OPTIONS }).then((srcdoc) => {
+        if (inst.loaded === key) { iframe.srcdoc = srcdoc; }  // unless another dashboard was asked meanwhile
+      });
     }
   }
 

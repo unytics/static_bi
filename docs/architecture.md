@@ -156,7 +156,7 @@ with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin,
 On the Host side, `HostBridge`:
 
 ``` js
-import { HostBridge, bundleModules, buildSrcdoc, restrictFilters } from './src/connectors/host-bridge.js';
+import { HostBridge, buildSrcdoc, restrictFilters } from './dist/host.js';   // built from src/connectors/host-bridge.js
 
 const bridge = new HostBridge({
   iframe,
@@ -169,7 +169,7 @@ const bridge = new HostBridge({
   resolveQuery: (spec) => callYourEngine(spec),                            // -> { rows, meta }
 });
 
-iframe.srcdoc = buildSrcdoc({ body: dashboardHtml, ...await bundleModules([...]) });
+iframe.srcdoc = await buildSrcdoc({ body: dashboardHtml });
 bridge.setState({ theme: { mode: 'dark' } });                              // STATE_SYNC, no reload
 ```
 
@@ -177,7 +177,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `bundleModules` embeds the BI Components modules as `data:` URLs (by default, a sandboxed iframe can fetch nothing) and prepares [what else the frame loads](frame_resources.md); `buildSrcdoc` puts the CSP first.
+- `buildSrcdoc` writes the document of the frame: the CSP first, then `bi-components.js` (the components and ECharts built into one file, embedded by default since a sandboxed iframe can fetch nothing) and [what else you give every dashboard](frame_resources.md).
 
 ### Calling a server from `resolveQuery`
 
@@ -243,16 +243,14 @@ Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, 
 
 ### What the frame loads
 
-By default the frame downloads nothing: `bundleModules` embeds the BI Components modules and their libraries (ECharts) in the `srcdoc`. The Host can instead let the frame load chosen files itself, and add its own to every dashboard (a CSS framework, a library for custom charts):
+By default the frame downloads nothing: `buildSrcdoc` embeds `bi-components.js` (the components and ECharts, built into one file) in the `srcdoc`. The Host can instead let the frame download it, and add files of its own to every dashboard (a CSS framework):
 
 | `inline` | The frame gets its files from | Its policy allows |
 |---|---|---|
 | `true` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
-| `false` | their URLs: the modules you listed, and the libraries they import (jsDelivr, exact versions) | these files, and no other |
+| `false` | their URLs: `bi-components.js` and your `resources` | these files, and no other |
 
-`bundleModules` takes `modules`, `styles` and `scripts`, and `inline` can be set on one file. Its `importMap` gives custom scripts a module to import by name, or replaces the address of a library by one of your own domain.
-
-The options, how the import map and the policy work together, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
+The options, how the document of the frame is written, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
 
 ## Theme
 

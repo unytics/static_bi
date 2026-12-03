@@ -2,29 +2,28 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
-## 2.0.0
+## 1.2.0
 
-What a sandboxed frame is given is now chosen file by file, each one embedded or downloaded by the frame. One option of `bundleModules` was removed, which is why the first number changes; `bundleModules([urls])`, dashboards and pages of your own are not affected.
+A sandboxed frame now gets BI Components as one built file, and one function prepares the frame. Hosts written for 1.1.0 have a few lines to change (see Changed and Removed); dashboards and pages of your own are not affected.
 
 ### Added
 
-- `bundleModules({ modules, styles, scripts, importMap, inline })`: everything a dashboard gets, in one call. `styles` and `scripts` give every dashboard a CSS framework or your design system.
-- `inline: false`: the frame downloads the files instead of carrying them in its `srcdoc`. Its policy names each file, including the libraries the components import (ECharts): nothing else can be requested. A file written `{ url, inline, integrity }` decides for itself, and `integrity` makes the browser check a downloaded file.
-- `importMap`: with a name (`{ d3: url }`), a module custom scripts import by that name; with an address or a prefix (`{ 'https://cdn.jsdelivr.net/': 'https://your-cdn/' }`), your own copies of the libraries the components import.
-- `buildCsp({ scripts, styles })`, and `buildSrcdoc({ allow })` for a bundle prepared on a server.
+- `dist/bi-components.js`: the components of a dashboard, with ECharts and ssf, built into one file. `dist/host.js`: `HostBridge` and `buildSrcdoc`, in one file too. Both are built from `src/` by `npm run build`, and published together on this site (`https://unytics.io/bi-components/dist/`) and on npm (`bi-components`).
+- `buildSrcdoc({ inline: false })`: the frame downloads `bi-components.js` instead of carrying it in its `srcdoc`. Its policy names that file and no other: not its domain, not another version.
+- `buildSrcdoc({ resources: [urls] })`: stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, such as a CSS framework or your design system. Embedded or downloaded, like the components.
+- `buildSrcdoc({ url, contents })`: where `bi-components.js` is when it is not next to `host.js`, and the text of files a server already has.
 - A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
-- The playground gives its dashboards daisyUI and Tailwind, and embeds no code in the frame: components, libraries and CSS are downloaded from their addresses. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
-
-### Removed
-
-- The `libraries` option of `bundleModules`. `bundleModules` refuses it and says what replaces it:
-    - `libraries: 'inline'` was the default, and still is: remove it.
-    - `libraries: { origin }` allowed the frame to request everything a domain serves. Use `inline: false` and `importMap: { 'https://cdn.jsdelivr.net/': 'https://your-cdn/' }`: same files, named one by one.
-    - `libraries: 'jsdelivr'` allowed the frame to request any file of `cdn.jsdelivr.net`. Anyone can publish there, so a hostile dashboard could use it to send data out. Use `inline: false`, with `{ url, inline: true }` on the BI Components modules to keep them embedded. A dashboard that loaded other jsDelivr files by itself must now get them through `styles`, `scripts` or `importMap`.
+- The playground gives its dashboards daisyUI and Tailwind, and embeds no code in the frame: components and CSS are downloaded from their addresses. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
 
 ### Changed
 
-- In the import map of the frame, an embedded BI Components module is known by its address, no longer by a name starting with `@bi-components/`. Nothing changes if you spread the result of `bundleModules` into `buildSrcdoc`.
+- `buildSrcdoc` is asynchronous: `iframe.srcdoc = await buildSrcdoc({ body })`. It refuses an option it does not know.
+- `buildCsp` takes `{ scripts, styles }`: the files the frame may download.
+
+### Removed
+
+- `bundleModules`, and the `modules` and `importMap` options of `buildSrcdoc`. The frame no longer receives a list of modules: `buildSrcdoc({ body })` gives it everything. Remove the call and the list.
+- `libraries: 'jsdelivr'` and `libraries: { origin }`, which allowed the frame to request any file of a domain. Anyone can publish on jsDelivr, so a hostile dashboard could use it to send data out. Use `inline: false`. A dashboard that imported another library from jsDelivr gets ECharts on `window.echarts`; anything else goes in `resources`.
 
 ## 1.1.0
 

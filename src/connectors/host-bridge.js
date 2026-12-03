@@ -14,12 +14,11 @@ import { validateTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js': that file only).
-export function buildCsp(allow = {}) {
-  const { scripts = [], styles = [] } = Array.isArray(allow) ? { scripts: allow } : allow;
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js': that file only).
+export function buildCsp({ scripts = [], styles = [] } = {}) {
   return [
     "default-src 'none'",
-    ["script-src 'unsafe-inline' data:", ...scripts].join(' '),  // inline scripts + inlined modules
+    ["script-src 'unsafe-inline' data:", ...scripts].join(' '),  // inline scripts + embedded files
     ["style-src 'unsafe-inline'", ...styles].join(' '),
     'img-src data: blob:',
     'font-src data:',
@@ -361,10 +360,6 @@ export class HostBridge {
 // Building the iframe document
 // ---------------------------------------------------------------------------
 
-const IMPORT = (prefix) => new RegExp(`(?:from|import)\\s*\\(?\\s*['"](${prefix}[^'"]+)['"]`, 'g');
-const specifiers = (code, prefix) => [...new Set([...code.matchAll(IMPORT(prefix))].map((match) => match[1]))];
-const replaceSpecifier = (code, from, to) => code.replaceAll(`'${from}'`, `'${to}'`).replaceAll(`"${from}"`, `"${to}"`);
-
 function toDataUrl(code) {
   const bytes = new TextEncoder().encode(code);
   let binary = '';
@@ -382,13 +377,13 @@ async function fetchText(url) {
   return response.text();
 }
 
-const libraryText = new Map();  // fetched once per Host page, reused by every iframe
-// A failed download is forgotten, so that the next call tries again instead of failing forever.
-const forgetOnError = (cache, key, promise) => promise.catch((error) => {
-  cache.delete(key);
+// What is embedded in the frames is fetched once per Host page. A failed download is forgotten,
+// so that the next call tries again instead of failing forever.
+const fetched = new Map();
+const fetchOnce = (url) => fetched.get(url) || fetched.set(url, fetchText(url).catch((error) => {
+  fetched.delete(url);
   throw error;
-});
-const fetchLibrary = (url) => libraryText.get(url) || libraryText.set(url, forgetOnError(libraryText, url, fetchText(url))).get(url);
+})).get(url);
 
 // One file the iframe is allowed to download, as a CSP source: this address and no other
 // (a query string is not part of what a CSP compares).
@@ -400,234 +395,21 @@ function fileSource(url) {
   return origin + pathname;
 }
 
-// A sandboxed iframe (opaque origin + connect-src 'none') can load nothing by itself. This prepares, on the
-// Host side, everything it is given:
-//
-//     bundleModules({
-//       modules: [url, ...],                 imported in every dashboard: the BI Components modules
-//       styles: [url, ...],                  stylesheets (a CSS framework, your design system)
-//       scripts: [url, ...],                 classic scripts, run before the modules
-//       importMap: { key: url, ... },        see below
-//       inline: true,                        how all of this reaches the iframe
-//     })
-//
-// - `inline` (true by default):
-//     true     everything is copied in the srcdoc: the iframe has no network access at all
-//     false    the iframe downloads everything; its CSP names each file, and nothing else.
-//              The addresses must be public and send CORS headers.
-//   A file written `{ url, inline: true | false }` instead of its address decides for itself, and
-//   `{ url, integrity: 'sha384-...' }` makes the browser check a file the iframe downloads.
-//   The modules a module imports with a relative address follow it; the libraries the modules import by a
-//   full URL (ECharts on jsDelivr) follow `inline`. A module reached both ways is embedded once, for everyone.
-// - `importMap` says what the iframe gets when code imports a key, with the rules of a browser import map:
-//     { d3: url }                                                  a name: scripts of a dashboard can write
-//                                                                  `import ... from 'd3'`. Always available,
-//                                                                  loaded only when imported.
-//     { 'https://cdn.jsdelivr.net/': 'https://cdn.acme.com/' }     an address, or a prefix ending with "/":
-//                                                                  your own copy of what the modules import.
-//                                                                  Only applies to what they really import.
-// - `source: (url) => url` tells where the Host itself fetches what it embeds or inspects, instead of the address.
-// - `base`: what relative addresses are resolved against (the address of the page by default).
-//
-// `bundleModules([url, ...])` is the short form of `bundleModules({ modules: [url, ...] })`.
-//
-// Returns `{ modules, importMap, head, csp }`, to spread into `buildSrcdoc`: `modules` are imported in the
-// iframe; the import map holds yours, completed with the embedded modules; `head` are the tags of the
-// stylesheets and scripts; the CSP lists what the iframe may download. The result is plain JSON: it can be
-// computed once (on a server, at build time) and reused.
-const BUNDLE_OPTIONS = ['modules', 'styles', 'scripts', 'importMap', 'inline', 'source', 'base'];
-const FORMER_OPTIONS = {
-  libraries: "use `inline: false` to let the iframe download the files, and an address in `importMap` for your own copies of the libraries",
-  components: 'use `inline: false`, or `{ url, inline: false }` for one module',
-  resources: 'use `styles`, `scripts`, and a name in `importMap` for a module scripts import',
-};
-const MODULE_NAME = /^[\w@][\w@./-]*$/;
+// Where the frame side of BI Components is: one file, built by `npm run build`, with every component,
+// ECharts and ssf. Published next to this module (dist/host.js and dist/bi-components.js); from the
+// sources, it is in dist/ at the root of the repository.
+const COMPONENTS_FILE = typeof __BI_COMPONENTS_FILE__ === 'string' ? __BI_COMPONENTS_FILE__ : '../../dist/bi-components.js';
 
-// The addresses of an import map given by the Host, as rules: the most specific first, as a browser does
-function addressRules(entries) {
-  const rules = entries.map(([from, to]) => {
-    if (typeof to !== 'string' || !/^https?:\/\/[^/]/.test(to) || from.endsWith('/') !== to.endsWith('/')) {
-      fail(`importMap: "${from}" must be replaced by an http(s) address of a file, or a prefix ending with "/" by another prefix`);
-    }
-    return [new URL(from).href, new URL(to).href];
-  });
-  return rules.sort((a, b) => b[0].length - a[0].length);
-}
-
-export async function bundleModules(given = {}, more = {}) {
-  const options = Array.isArray(given) ? { ...more, modules: given } : given;
-  if (!options || typeof options !== 'object') {
-    fail('bundleModules expects { modules, styles, scripts, importMap, inline }');
+function componentsUrl(url, base) {
+  if (url) {
+    return new URL(url, base).href;
   }
-  for (const name of Object.keys(options)) {
-    if (name in FORMER_OPTIONS) {
-      fail(`bundleModules no longer has a "${name}" option: ${FORMER_OPTIONS[name]}`);
-    }
-    if (!BUNDLE_OPTIONS.includes(name)) {
-      fail(`bundleModules has no "${name}" option. It takes ${BUNDLE_OPTIONS.join(', ')}`);
-    }
+  try {
+    return new URL(COMPONENTS_FILE, import.meta.url).href;
   }
-  const { base = globalThis.location?.href, inline: embedByDefault = true, importMap: given_map = {}, source } = options;
-  if (typeof embedByDefault !== 'boolean') {
-    fail(`inline must be true or false, got ${JSON.stringify(embedByDefault)}`);
+  catch (error) {
+    return fail('buildSrcdoc cannot tell where bi-components.js is, because this module was not loaded from an address: give it with `url`');
   }
-  if (!given_map || typeof given_map !== 'object' || Array.isArray(given_map)) {
-    fail(`importMap must be an object { key: address }, got ${JSON.stringify(given_map)}`);
-  }
-  // One file of a list: its address, or { url, inline, integrity }
-  const fileOf = (entry, where) => {
-    const file = typeof entry === 'string' ? { url: entry } : entry;
-    const known = file && typeof file === 'object' && Object.keys(file).every((key) => ['url', 'inline', 'integrity'].includes(key));
-    if (!known || typeof file.url !== 'string' || !['undefined', 'boolean'].includes(typeof file.inline)) {
-      fail(`${where}: a file is its address, or { url, inline: true | false, integrity }, got ${JSON.stringify(entry)}`);
-    }
-    const embed = file.inline ?? embedByDefault;
-    return { url: new URL(file.url, base).href, embed, integrity: !embed && file.integrity ? { integrity: String(file.integrity) } : {} };
-  };
-  const list = (name) => {
-    const entries = options[name] ?? [];
-    if (!Array.isArray(entries)) {
-      fail(`${name} must be a list of files, got ${JSON.stringify(entries)}`);
-    }
-    return entries.map((entry) => fileOf(entry, name));
-  };
-  // The import map of the Host: names for the scripts of a dashboard, addresses for what the modules import
-  const isAddress = ([key]) => /^https?:\/\//.test(key);
-  const rules = addressRules(Object.entries(given_map).filter(isAddress));
-  const names = Object.entries(given_map).filter((entry) => !isAddress(entry)).map(([name, target]) => {
-    if (!MODULE_NAME.test(name)) {
-      fail(`importMap: "${name}" is neither an http(s) address nor a name such as 'd3'`);
-    }
-    return [name, fileOf(target, `importMap.${name}`)];
-  });
-  const unused = new Set(rules.map(([from]) => from).filter((from) => !from.endsWith('/')));
-  // Where a module really is: its address, or the one the import map gives instead
-  const located = (url) => {
-    for (const [from, to] of rules) {
-      if (from.endsWith('/') ? url.startsWith(from) : url === from) {
-        unused.delete(from);
-        return to + url.slice(from.length);
-      }
-    }
-    return url;
-  };
-  const fetchFile = (url) => fetchLibrary(source ? source(url) : url);
-
-  // A module, read once: its code with every import made absolute (a data: URL cannot resolve a relative
-  // one), and what it imports. `thirdParty` is a library: its text is only scanned for relative imports.
-  const cache = new Map();
-  const read = (url, thirdParty) => {
-    if (!cache.has(url)) {
-      cache.set(url, forgetOnError(cache, url, (async () => {
-        const location = located(url);
-        let code = await fetchFile(location);
-        const dependencies = [];
-        if (!thirdParty) {
-          for (const specifier of specifiers(code, 'https?://')) {
-            dependencies.push({ url: new URL(specifier).href, thirdParty: true });
-          }
-        }
-        for (const specifier of specifiers(code, '(?:\\.{1,2})?/')) {
-          const dependency = new URL(specifier, location).href;
-          if (thirdParty) {
-            // The scan is textual: in a minified library, something that looks like an import may be
-            // an ordinary string. Only what can really be fetched is treated as a dependency; the rest
-            // is left untouched instead of breaking the whole dashboard.
-            try {
-              await fetchFile(located(dependency));
-            }
-            catch (error) {
-              console.warn(`bundleModules: "${specifier}" found in ${url} is not a module that can be fetched, left as is (${error.message})`);
-              continue;
-            }
-          }
-          code = replaceSpecifier(code, specifier, dependency);
-          dependencies.push({ url: dependency, thirdParty });
-        }
-        return { location, code, dependencies };
-      })()));
-    }
-    return cache.get(url);
-  };
-
-  const imports = {};
-  const embedded = new Set();
-  const loaded = new Map();  // address -> where the iframe downloads it from
-  // Gives a module to the iframe, with everything it imports
-  const give = async (entry, embed, thirdParty) => {
-    const pending = [{ url: entry, embed, thirdParty }];
-    while (pending.length) {
-      const file = pending.pop();
-      if (embedded.has(file.url) || (!file.embed && loaded.has(file.url))) {
-        continue;
-      }
-      const { location, code, dependencies } = await read(file.url, file.thirdParty);
-      if (file.embed) {
-        embedded.add(file.url);
-        imports[file.url] = toDataUrl(code);
-      }
-      else {
-        loaded.set(file.url, location);
-      }
-      for (const dependency of dependencies) {
-        // A library imported by its full URL follows the option; anything else follows the file importing it
-        const library = dependency.thirdParty && !file.thirdParty;
-        pending.push({ ...dependency, embed: library ? embedByDefault : file.embed });
-      }
-    }
-  };
-
-  const modules = list('modules');
-  for (const { url, embed } of modules) {
-    await give(url, embed, false);
-  }
-  for (const [, { url, embed }] of names) {
-    await give(url, embed, true);
-  }
-  const head = [];
-  const allowed = { scripts: new Set(), styles: new Set() };  // what the iframe may download
-  for (const { url, embed, integrity } of list('styles')) {
-    head.push(embed ? { type: 'style', text: await fetchFile(url) } : { type: 'style', href: url, ...integrity });
-    if (!embed) {
-      allowed.styles.add(fileSource(url));
-    }
-  }
-  for (const { url, embed, integrity } of list('scripts')) {
-    head.push({ type: 'script', src: embed ? toDataUrl(await fetchFile(url)) : url, ...integrity });
-    if (!embed) {
-      allowed.scripts.add(fileSource(url));
-    }
-  }
-
-  // What the iframe downloads: named in the CSP, and sent by the import map to where it really is.
-  // A module that was also embedded is not downloaded: its entry of the import map serves everyone.
-  for (const [url, location] of loaded) {
-    if (!embedded.has(url)) {
-      allowed.scripts.add(fileSource(location));
-      if (location !== url) {
-        imports[url] = location;
-      }
-    }
-  }
-  const integrity = {};
-  for (const file of [...modules, ...names.map(([, file]) => file)]) {
-    if (file.integrity.integrity && !embedded.has(file.url)) {
-      integrity[imports[file.url] || file.url] = file.integrity.integrity;
-    }
-  }
-  for (const [name, { url }] of names) {
-    imports[name] = imports[url] || url;  // an import map is not applied twice: the name gives the final address
-  }
-  if (unused.size) {
-    fail(`importMap: no module imports ${[...unused].join(', ')}. Check the address, and the version it holds`);
-  }
-
-  return {
-    modules: modules.map(({ url }) => url),
-    importMap: { imports, ...(Object.keys(integrity).length ? { integrity } : {}) },
-    head,
-    csp: buildCsp({ scripts: [...allowed.scripts], styles: [...allowed.styles] }),
-  };
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
@@ -653,27 +435,22 @@ const LOCKDOWN = `(() => {
 
 const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-// The tag of one resource prepared by `bundleModules` (or by a server doing the same work).
-function resourceTag({ type, href, src, text, integrity }) {
-  const remote = (url) => (/^data:/.test(url) ? '' : ` crossorigin="anonymous"${integrity ? ` integrity="${attribute(integrity)}"` : ''}`);
+function resourceTag({ type, href, src, text, defer }) {
+  const remote = (url) => (/^data:/.test(url) ? '' : ' crossorigin="anonymous"');  // never a cookie with a request of the frame
   if (type === 'style') {
     return href ? `<link rel="stylesheet" href="${attribute(href)}"${remote(href)}>` : `<style>${String(text).replace(/<\/style/gi, '<\\/style')}</style>`;
   }
-  if (type === 'script' && src) {
-    return `<script src="${attribute(src)}"${remote(src)}></script>`;
-  }
-  return fail(`Unknown resource in head: ${JSON.stringify({ type, href, src })}`);
+  return `<script src="${attribute(src)}"${remote(src)}${defer ? ' defer' : ''}></script>`;
 }
 
 // The document of the dashboard itself. The CSP <meta> is the very first element of <head>,
-// so that it applies to everything that follows. The policy is `csp`, or is built from `allow`
-// (`{ scripts, styles }`, see buildCsp) when the bundle was prepared outside of `bundleModules`.
-export function buildDashboardDocument({ body = '', modules = [], importMap, head = [], css = '', csp, allow, theme = 'light', lang = 'en' } = {}) {
+// so that it applies to everything that follows.
+export function buildDashboardDocument({ body = '', head = [], css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en' } = {}) {
   return [
     '<!doctype html>',
     `<html lang="${attribute(lang)}" data-theme="${attribute(theme)}">`,
     '<head>',
-    `<meta http-equiv="Content-Security-Policy" content="${attribute(csp || buildCsp(allow))}">`,
+    `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta charset="utf-8">',
     '<meta name="referrer" content="no-referrer">',
     // The stylesheets of the Host come first: `css` can override them
@@ -681,9 +458,6 @@ export function buildDashboardDocument({ body = '', modules = [], importMap, hea
     `<style>${css}</style>`,
     `<script>${LOCKDOWN}</script>`,
     ...head.filter((resource) => resource.type !== 'style').map(resourceTag),
-    // The import map must come before the first module script
-    ...(importMap ? [`<script type="importmap">${JSON.stringify(importMap).replace(/</g, '\\u003c')}</script>`] : []),
-    ...modules.map((specifier) => `<script type="module">import ${JSON.stringify(specifier)};</script>`),
     '</head>',
     // Shadow roots declared in HTML are the one place the lockdown script cannot watch
     `<body>${String(body).replace(/shadowroot(?=mode|clonable|delegatesfocus|serializable)/gi, 'data-blocked-shadowroot')}</body>`,
@@ -691,15 +465,70 @@ export function buildDashboardDocument({ body = '', modules = [], importMap, hea
   ].join('\n');
 }
 
-// Assembles the `srcdoc` to give to <iframe sandbox="allow-scripts">.
-//   iframe.srcdoc = buildSrcdoc({ body, css, ...await bundleModules([...]) });
+const SRCDOC_OPTIONS = ['body', 'inline', 'resources', 'css', 'theme', 'lang', 'url', 'contents', 'base'];
+
+// Writes the `srcdoc` to give to <iframe sandbox="allow-scripts">: the dashboard, and all it needs.
+//
+//   iframe.srcdoc = await buildSrcdoc({ body: dashboardHtml });
+//
+// - `body`: the HTML of the dashboard, the untrusted part.
+// - `inline` (true by default): how BI Components and the resources reach the iframe.
+//     true     copied in the srcdoc: the iframe has no network access at all
+//     false    downloaded by the iframe; its CSP names each file, and nothing else.
+//              The files must be public and sent with CORS headers.
+// - `resources`: addresses of stylesheets (.css) and classic scripts (.js) given to every dashboard:
+//   a CSS framework, your design system. Stylesheets come first, then `css`, which can override them.
+// - `css`: CSS of the Host. `theme`: 'light' or 'dark', the data-theme of the document. `lang`.
+// - `url`: where bi-components.js is, when it is not next to this module.
+// - `contents`: `{ address: text }` for files the Host already holds (sent by its server), instead of
+//   fetching them to embed them.
+//
+// It is asynchronous because what is embedded has to be fetched, once per page. If dashboards can follow
+// each other quickly, only assign the last one:
+//
+//   const mine = ++latest;
+//   const srcdoc = await buildSrcdoc({ body });
+//   if (mine === latest) iframe.srcdoc = srcdoc;
 //
 // The dashboard does not sit directly in that iframe but in a second sandboxed frame inside it.
 // The document in between is written here, never by the dashboard author: its CSP (`frame-src 'none'`)
 // is what stops the dashboard from navigating itself to another address with data in the URL, which
 // neither the sandbox nor a CSP inside the dashboard can prevent. It only relays messages both ways.
-export function buildSrcdoc(options = {}) {
-  const csp = options.csp || buildCsp(options.allow);
+export async function buildSrcdoc(options = {}) {
+  for (const name of Object.keys(options)) {
+    if (!SRCDOC_OPTIONS.includes(name)) {
+      fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
+    }
+  }
+  const { inline = true, resources = [], contents = {}, base = globalThis.location?.href } = options;
+  if (typeof inline !== 'boolean') {
+    fail(`inline must be true or false, got ${JSON.stringify(inline)}`);
+  }
+  if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
+    fail(`resources must be a list of addresses, got ${JSON.stringify(resources)}`);
+  }
+  const files = resources.map((resource) => {
+    const url = new URL(resource, base).href;
+    const extension = new URL(url).pathname.match(/\.(css|js)$/i)?.[1].toLowerCase();
+    if (!extension) {
+      fail(`resources: ${resource} is neither a stylesheet (.css) nor a classic script (.js)`);
+    }
+    return { url, given: resource, type: extension === 'css' ? 'style' : 'script' };
+  });
+  // The components come last, and run when the document is parsed (`defer`), as a module would
+  files.push({ url: componentsUrl(options.url, base), given: options.url, type: 'script', defer: true });
+
+  const allowed = { scripts: [], styles: [] };  // what the iframe may download
+  const head = await Promise.all(files.map(async ({ url, given, type, defer }) => {
+    if (!inline) {
+      allowed[`${type}s`].push(fileSource(url));
+      return type === 'style' ? { type, href: url } : { type, src: url, defer };
+    }
+    const text = contents[url] ?? contents[given] ?? await fetchOnce(url);
+    return type === 'style' ? { type, text } : { type, src: toDataUrl(text), defer };
+  }));
+  const csp = buildCsp(allowed);
+  const { body, css, theme, lang } = options;
   return [
     '<!doctype html>',
     '<html>',
@@ -709,7 +538,7 @@ export function buildSrcdoc(options = {}) {
     '<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } iframe { display: block; border: 0; width: 100%; height: 100%; }</style>',
     '</head>',
     '<body>',
-    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument(options))}"></iframe>`,
+    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument({ body, head, css, csp, theme, lang }))}"></iframe>`,
     `<script>(() => {
   const dashboard = document.querySelector('iframe').contentWindow;
   addEventListener('message', (event) => {

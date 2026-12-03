@@ -66,7 +66,7 @@ PROFILES = {
 
 @st.cache_resource
 def dashboard_component():
-    """Registered once per server process: the component code holds the whole BI Components bundle."""
+    """Registered once per server process: the component code holds bi-components.js, embedded in every frame."""
     return st.components.v2.component(
         "bi_components_dashboard",
         html='<div class="bic-host-root"></div>\n',

@@ -4,3 +4,4 @@ node_modules/
 tests/e2e/.vendor/
 docs/examples/playground/.vendor_cache/
 __pycache__/
+dist/
