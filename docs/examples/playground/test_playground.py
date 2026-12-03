@@ -26,11 +26,7 @@ ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
 COMPONENTS = bundler.COMPONENTS_URL
-FAKE_FILES = {
-    DAISY: ".btn{color:red}",
-    TAILWIND: 'window.tailwind = "</script>";',
-    COMPONENTS: "/* bi-components.js, as published */",
-}
+BUILT = 'export class HostBridge {}\nexport function buildSrcdoc() {}\n/* bi-components.js, as published */'
 
 
 def decode(url: str) -> str:
@@ -52,51 +48,44 @@ class BundlerTest(unittest.TestCase):
 
     def fetch(self, url: str) -> str:
         self.fetched.append(url)
-        return FAKE_FILES[url]  # KeyError for anything that is not a real file
+        return {COMPONENTS: BUILT}[url]  # KeyError for anything that is not a real file
 
-    def options(self, **options) -> dict:
-        return bundler.srcdoc_options(cache_dir=self.cache, fetch=self.fetch, **options)
+    def build(self, **options) -> str:
+        return bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", **options)
 
-    def test_inline_is_the_default_and_gives_the_text_of_every_file(self):
-        options = self.options(resources=[DAISY, TAILWIND])
-        self.assertEqual(options, {"inline": True, "resources": [DAISY, TAILWIND], "url": COMPONENTS, "contents": FAKE_FILES})
-        downloads = len(self.fetched)
-        self.assertEqual(self.options(resources=[DAISY, TAILWIND]), options)
-        self.assertEqual(self.fetched[downloads:], [], "second build reads the cache")
+    def test_bi_components_is_imported_by_its_address(self):
+        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js"
+        self.assertIn(f'import {{ HostBridge, buildSrcdoc }} from "{COMPONENTS}";', self.build())
+        self.assertIn(f'import {{ HostBridge, buildSrcdoc }} from "{pinned}";', self.build(url=pinned))
+        self.assertEqual(self.fetched, [], "the server reads nothing: the page downloads the file")
+        for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js"):
+            with self.subTest(url=wrong), self.assertRaisesRegex(ValueError, "full address of bi-components.js"):
+                self.build(url=wrong)
 
-    def test_the_build_of_this_repository_is_embedded_when_there_is_one(self):
+    def test_or_embedded_from_the_build_of_this_repository_when_there_is_one(self):
+        address = bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)
+        self.assertEqual(decode(address), BUILT)
+        self.assertEqual(self.fetched, [COMPONENTS])
+        bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)
+        self.assertEqual(self.fetched, [COMPONENTS], "second build reads the cache")
         self.built.parent.mkdir()
         self.built.write_text("/* built here */", encoding="utf-8")
-        self.assertEqual(self.options()["contents"], {COMPONENTS: "/* built here */"})
-        self.assertEqual(self.fetched, [])
+        self.assertEqual(decode(bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)), "/* built here */")
+        self.assertEqual(self.fetched, [COMPONENTS])
 
-    def test_downloaded_files_are_only_named(self):
-        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js"
-        self.assertEqual(self.options(inline=False, resources=[DAISY]), {"inline": False, "resources": [DAISY], "url": COMPONENTS})
-        self.assertEqual(self.options(inline=False, url=pinned)["url"], pinned)
-        self.assertEqual(self.fetched, [], "the server reads nothing: the frame downloads the files")
+    def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
+        js = self.build(resources=[DAISY, TAILWIND])
+        self.assertIn(f"const RESOURCES = {json.dumps([DAISY, TAILWIND])};", js)
+        for wrong in ([{"url": DAISY}], ["https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm"], ["daisyui.css"]):
+            with self.subTest(resources=wrong), self.assertRaisesRegex(ValueError, "The iframe gets"):
+                self.build(resources=wrong)
 
-    def test_files_are_the_full_address_of_a_stylesheet_or_a_script(self):
-        for options in (
-            {"inline": "url"},
-            {"resources": [{"url": DAISY}]},
-            {"resources": ["https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm"]},
-            {"resources": ["daisyui.css"]},
-            {"url": "https://unytics.io/bi-components/dist/"},
-            {"url": "inline"},
-        ):
-            with self.subTest(options=options), self.assertRaisesRegex(ValueError, "inline must be|The iframe gets"):
-                self.options(**options)
-
-    def test_the_playground_embeds_nothing_and_names_exact_files(self):
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", inline=False, resources=playground.DASHBOARD_RESOURCES)
-        embedded = json.loads(js.split("const SRCDOC_OPTIONS = ", 1)[1].split(";\n", 1)[0])
-        self.assertEqual(embedded, {"inline": False, "resources": [DAISY, TAILWIND], "url": COMPONENTS})  # no code of the frame is carried in the page
-        self.assertEqual(self.fetched, [])
+    def test_the_playground_names_exact_files(self):
+        self.assertEqual(playground.DASHBOARD_RESOURCES, [DAISY, TAILWIND])
         for env, expected in (
-            ({}, {"inline": False, "url": COMPONENTS}),
-            ({"BI_COMPONENTS_URL": "http://localhost:9000/dist/bi-components.js"}, {"inline": False, "url": "http://localhost:9000/dist/bi-components.js"}),
-            ({"BI_COMPONENTS_URL": "inline"}, {"inline": True}),
+            ({}, {"url": COMPONENTS}),
+            ({"BI_COMPONENTS_URL": "http://localhost:9000/dist/bi-components.js"}, {"url": "http://localhost:9000/dist/bi-components.js"}),
+            ({"BI_COMPONENTS_URL": "inline"}, {"embed": True}),
         ):
             with mock.patch.object(playground, "build_host_component_js", return_value="js") as build, mock.patch.dict(os.environ, env):
                 if not env:
@@ -106,16 +95,13 @@ class BundlerTest(unittest.TestCase):
                 playground.interface_js.cache_clear()
             build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES, **expected)
 
-    def test_host_component_is_one_inline_module(self):
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font")
+    def test_host_component_is_one_module(self):
+        js = self.build(embed=True)
         self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
-        self.assertNotIn("__SRCDOC_OPTIONS__", js)
-        self.assertNotIn("__HOST_BRIDGE_URL__", js)
-        host_bridge = decode(js.split('import { HostBridge, buildSrcdoc } from "', 1)[1].split('"', 1)[0])
-        self.assertIn("export class HostBridge", host_bridge)
-        self.assertNotRegex(host_bridge, r"""from\s*['"]\.{1,2}/""")
-        embedded = json.loads(js.split("const SRCDOC_OPTIONS = ", 1)[1].split(";\nconst COALESCING_WINDOW_MS", 1)[0])
-        self.assertEqual(embedded, self.options())
+        for left in ("__BI_COMPONENTS__", "__RESOURCES__", "__FONT_FACES__"):
+            self.assertNotIn(left, js)
+        self.assertEqual(decode(js.split('import { HostBridge, buildSrcdoc } from "', 1)[1].split('"', 1)[0]), BUILT)
+        self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration, as written in the component
         self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
         self.assertIn("allowTableMode: false", js)
@@ -124,17 +110,15 @@ class BundlerTest(unittest.TestCase):
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to the sandboxed frame, or is shown as escaped text
-        self.assertIn("buildSrcdoc({ body: dashboard.html", js)
-        self.assertIn("iframe.srcdoc = srcdoc", js)
+        self.assertIn("iframe.srcdoc = buildSrcdoc({ body: dashboard.html", js)
         self.assertIn('slot("code").innerHTML = highlight(dashboard.html.trim())', js)
         self.assertIn("return escapeHtml(source)", js)
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
 
-    def test_the_streamlit_example_uses_the_same_bundle_and_rules(self):
-        template = HERE.parent / "streamlit-basic" / "dashboard_component.js"
-        js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", template=template)
-        self.assertNotIn("__SRCDOC_OPTIONS__", js)
-        self.assertNotIn("__HOST_BRIDGE_URL__", js)
+    def test_the_streamlit_example_follows_the_same_rules(self):
+        js = self.build(template=HERE.parent / "streamlit-basic" / "dashboard_component.js", embed=True)
+        for left in ("__BI_COMPONENTS__", "__RESOURCES__"):
+            self.assertNotIn(left, js)
         self.assertIn('iframe.setAttribute("sandbox", "allow-scripts")', js)
         self.assertIn("allowTableMode: false", js)
 
@@ -148,7 +132,7 @@ class BundlerTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(bundler.font_faces(Path(empty), offline), "")  # system fonts are used instead
-            js = bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=offline)
+            js = bundler.build_host_component_js(cache_dir=Path(empty), fetch=self.fetch, fetch_bytes=offline)
         self.assertIn("const FONT_FACES = ", js)
 
 

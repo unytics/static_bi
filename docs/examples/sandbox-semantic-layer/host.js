@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + the BI Components modules, and talks through postMessage.
 
-import { HostBridge, buildSrcdoc, restrictFilters } from '../../src/connectors/host-bridge.js';
+import { HostBridge, buildSrcdoc, restrictFilters } from '../../dist/bi-components.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -100,11 +100,8 @@ const bridge = new HostBridge({
   onRuntimeError: (message) => console.warn('iframe runtime error', message),
 });
 
-// By default, BI Components (one file, with ECharts) is copied in the srcdoc: the iframe itself has no
-// network access. With host.html?inline=false the iframe downloads that file instead: its CSP then
-// allows this one address and nothing else.
-const asked = new URLSearchParams(location.search);
-const inline = asked.get('inline') !== 'false';
+// BI Components (the components and ECharts) is in the file imported above, and buildSrcdoc copies it in
+// the srcdoc: the iframe itself has no network access.
 const css = fetch('../examples.css').then((response) => response.text());
 let latest = 0;
 
@@ -113,10 +110,10 @@ async function loadPreset() {
   $('preset-description').textContent = preset.description;
   bridge.state.filters = {};
   const mine = ++latest;
-  const srcdoc = await buildSrcdoc({
+  const style = await css;
+  const srcdoc = buildSrcdoc({
     body: preset.body,
-    inline,
-    css: await css,
+    css: style,
     theme: bridge.state.theme.mode,
     lang: 'en',
   });

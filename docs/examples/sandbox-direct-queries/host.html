@@ -88,7 +88,7 @@
   <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../src/components/source_tables.js"></script>
   <script type="module">
-    import { HostBridge, buildSrcdoc } from '../../src/connectors/host-bridge.js';
+    import { HostBridge, buildSrcdoc } from '../../dist/bi-components.js';  // built by `npm run build`
 
     const iframe = document.getElementById('sandbox');
     const log = document.getElementById('log');
@@ -130,8 +130,8 @@
       bridge.setState({ theme: { mode } });
     };
 
-    // The iframe has no network access: the Host fetches BI Components (one file, with ECharts) and copies it in the srcdoc.
-    iframe.srcdoc = await buildSrcdoc({
+    // The iframe has no network access: BI Components (with ECharts) is in the file imported above, and copied in the srcdoc.
+    iframe.srcdoc = buildSrcdoc({
       lang: 'en',
       body: document.getElementById('dashboard-template').innerHTML,
       css: await (await fetch('../examples.css')).text(),

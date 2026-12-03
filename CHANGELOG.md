@@ -4,26 +4,25 @@ Versions follow [semantic versioning](https://semver.org/): a change that can br
 
 ## 1.2.0
 
-A sandboxed frame now gets BI Components as one built file, and one function prepares the frame. Hosts written for 1.1.0 have a few lines to change (see Changed and Removed); dashboards and pages of your own are not affected.
+A Host now imports one built file, and one function prepares the frame. Hosts written for 1.1.0 have a few lines to change (see Changed and Removed); dashboards and pages of your own are not affected.
 
 ### Added
 
-- `dist/bi-components.js`: the components of a dashboard, with ECharts and ssf, built into one file. `dist/host.js`: `HostBridge` and `buildSrcdoc`, in one file too. Both are built from `src/` by `npm run build`, and published together on this site (`https://unytics.io/bi-components/dist/`) and on npm (`bi-components`).
-- `buildSrcdoc({ inline: false })`: the frame downloads `bi-components.js` instead of carrying it in its `srcdoc`. Its policy names that file and no other: not its domain, not another version.
-- `buildSrcdoc({ resources: [urls] })`: stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, such as a CSS framework or your design system. Embedded or downloaded, like the components.
-- `buildSrcdoc({ url, contents })`: where `bi-components.js` is when it is not next to `host.js`, and the text of files a server already has.
+- `dist/bi-components.js`: the one file a Host imports. It holds `HostBridge`, `buildSrcdoc` and, as text, what a sandboxed frame runs: the components of a dashboard, with ECharts and ssf. Built from `src/` by `npm run build`, published on this site (`https://unytics.io/bi-components/dist/bi-components.js`) and on npm (`bi-components`).
+- `buildSrcdoc({ resources: [urls] })`: stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, such as a CSS framework or your design system. The frame downloads them, and its policy names each file: not its domain, not another version.
 - A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
-- The playground gives its dashboards daisyUI and Tailwind, and embeds no code in the frame: components and CSS are downloaded from their addresses. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
+- The playground gives its dashboards daisyUI and Tailwind. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
 
 ### Changed
 
-- `buildSrcdoc` is asynchronous: `iframe.srcdoc = await buildSrcdoc({ body })`. It refuses an option it does not know.
+- Import `HostBridge` and `buildSrcdoc` from `dist/bi-components.js`, no longer from `src/connectors/host-bridge.js`.
+- `buildSrcdoc({ body })` gives the frame everything: it copies the components into the `srcdoc` from the file it is in, and downloads nothing. It refuses an option it does not know.
 - `buildCsp` takes `{ scripts, styles }`: the files the frame may download.
 
 ### Removed
 
-- `bundleModules`, and the `modules` and `importMap` options of `buildSrcdoc`. The frame no longer receives a list of modules: `buildSrcdoc({ body })` gives it everything. Remove the call and the list.
-- `libraries: 'jsdelivr'` and `libraries: { origin }`, which allowed the frame to request any file of a domain. Anyone can publish on jsDelivr, so a hostile dashboard could use it to send data out. Use `inline: false`. A dashboard that imported another library from jsDelivr gets ECharts on `window.echarts`; anything else goes in `resources`.
+- `bundleModules`, and the `modules` and `importMap` options of `buildSrcdoc`. The frame no longer receives a list of modules: remove the call and the list.
+- `libraries: 'jsdelivr'` and `libraries: { origin }`, which allowed the frame to request any file of a domain. Anyone can publish on jsDelivr, so a hostile dashboard could use it to send data out. A dashboard that imported another library from jsDelivr gets ECharts on `window.echarts`; anything else goes in `resources`.
 
 ## 1.1.0
 

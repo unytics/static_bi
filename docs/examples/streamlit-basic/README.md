@@ -19,6 +19,6 @@ streamlit run docs/examples/streamlit-basic/app.py
 | `app.py` | The page: native widgets, the component, the loop that answers each batch of queries |
 | `dashboard_component.js` | The component: mounts `<iframe sandbox="allow-scripts">` and drives it with `HostBridge` |
 
-Each frame carries `bi-components.js` (the components and ECharts, in one file) and has no network access. The file is read from `dist/` when you built it (`npm ci && npm run build` at the root of the repository), otherwise downloaded once from the published site.
+The component carries `bi-components.js` (`HostBridge`, `buildSrcdoc`, and what a frame runs: the components and ECharts), and its frames have no network access. The file is read from `dist/` when you built it (`npm ci && npm run build` at the root of the repository), otherwise downloaded once from the published site.
 
 The bundler and the engine come from the playground's [`core/`](../playground/core) folder; the playground's README explains how queries travel and what is checked on the server. The [playground](../playground) itself is a different kind of application, a chat product with two interchangeable servers (FastAPI or Streamlit).

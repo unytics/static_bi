@@ -5,8 +5,7 @@
   <title>Resources of a sandboxed dashboard</title>
 </head>
 <body>
-  <!-- A Host that gives every dashboard daisyUI and the Tailwind runtime.
-       resources.html?inline=false makes the iframe download them, with BI Components; they are embedded otherwise. -->
+  <!-- A Host that gives every dashboard daisyUI and the Tailwind runtime: the iframe downloads these two files. -->
   <iframe id="dashboard" sandbox="allow-scripts" style="width: 100%; height: 400px; border: 0"></iframe>
 
   <template id="dashboard-template">
@@ -21,7 +20,7 @@
   </template>
 
   <script type="module">
-    import { HostBridge, buildSrcdoc } from '../../../src/connectors/host-bridge.js';
+    import { HostBridge, buildSrcdoc } from '../../../dist/bi-components.js';
 
     const iframe = document.getElementById('dashboard');
     new HostBridge({
@@ -29,9 +28,8 @@
       dictionary: { metrics: ['revenue'], dimensions: [] },
       resolveQuery: async () => ({ rows: [{ revenue: 42 }], meta: { labels: { revenue: 'Revenue' }, formats: { revenue: 'int' } } }),
     });
-    iframe.srcdoc = await buildSrcdoc({
+    iframe.srcdoc = buildSrcdoc({
       body: document.getElementById('dashboard-template').innerHTML,
-      inline: new URLSearchParams(location.search).get('inline') !== 'false',
       resources: [
         'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
         'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',

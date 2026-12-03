@@ -66,12 +66,12 @@ PROFILES = {
 
 @st.cache_resource
 def dashboard_component():
-    """Registered once per server process: the component code holds bi-components.js, embedded in every frame."""
+    """Registered once per server process: the component code holds bi-components.js, which it copies in every frame."""
     return st.components.v2.component(
         "bi_components_dashboard",
         html='<div class="bic-host-root"></div>\n',
         css=".bic-host-root iframe { width: 100%; height: 75vh; border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; display: block; }\n",
-        js=build_host_component_js(template=HERE / "dashboard_component.js"),
+        js=build_host_component_js(template=HERE / "dashboard_component.js", embed=True),
     )
 
 

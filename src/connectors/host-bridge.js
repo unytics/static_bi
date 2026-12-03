@@ -369,22 +369,6 @@ function toDataUrl(code) {
   return `data:text/javascript;base64,${btoa(binary)}`;
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} while fetching ${url}`);
-  }
-  return response.text();
-}
-
-// What is embedded in the frames is fetched once per Host page. A failed download is forgotten,
-// so that the next call tries again instead of failing forever.
-const fetched = new Map();
-const fetchOnce = (url) => fetched.get(url) || fetched.set(url, fetchText(url).catch((error) => {
-  fetched.delete(url);
-  throw error;
-})).get(url);
-
 // One file the iframe is allowed to download, as a CSP source: this address and no other
 // (a query string is not part of what a CSP compares).
 function fileSource(url) {
@@ -395,21 +379,24 @@ function fileSource(url) {
   return origin + pathname;
 }
 
-// Where the frame side of BI Components is: one file, built by `npm run build`, with every component,
-// ECharts and ssf. Published next to this module (dist/host.js and dist/bi-components.js); from the
-// sources, it is in dist/ at the root of the repository.
-const COMPONENTS_FILE = typeof __BI_COMPONENTS_FILE__ === 'string' ? __BI_COMPONENTS_FILE__ : '../../dist/bi-components.js';
+// What runs in the frame: every component, ECharts and ssf, as the text of one classic script. It is built
+// from src/frame.js by `npm run build`, which writes it here in place of __BI_COMPONENTS_FRAME__: the
+// published file (dist/bi-components.js) is this module with that text inside. Kept as a `data:` URL,
+// computed once per Host page.
+let frameScript;
 
-function componentsUrl(url, base) {
-  if (url) {
-    return new URL(url, base).href;
+function frameScriptUrl() {
+  if (!frameScript) {
+    let code;
+    try {
+      code = __BI_COMPONENTS_FRAME__;  // eslint-disable-line no-undef
+    }
+    catch (error) {
+      fail('buildSrcdoc needs the built file: import it from dist/bi-components.js (written by `npm run build`), not from src/');
+    }
+    frameScript = toDataUrl(code);
   }
-  try {
-    return new URL(COMPONENTS_FILE, import.meta.url).href;
-  }
-  catch (error) {
-    return fail('buildSrcdoc cannot tell where bi-components.js is, because this module was not loaded from an address: give it with `url`');
-  }
+  return frameScript;
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
@@ -465,68 +452,41 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
   ].join('\n');
 }
 
-const SRCDOC_OPTIONS = ['body', 'inline', 'resources', 'css', 'theme', 'lang', 'url', 'contents', 'base'];
+const SRCDOC_OPTIONS = ['body', 'resources', 'css', 'theme', 'lang', 'base'];
 
 // Writes the `srcdoc` to give to <iframe sandbox="allow-scripts">: the dashboard, and all it needs.
 //
-//   iframe.srcdoc = await buildSrcdoc({ body: dashboardHtml });
+//   iframe.srcdoc = buildSrcdoc({ body: dashboardHtml });
 //
 // - `body`: the HTML of the dashboard, the untrusted part.
-// - `inline` (true by default): how BI Components and the resources reach the iframe.
-//     true     copied in the srcdoc: the iframe has no network access at all
-//     false    downloaded by the iframe; its CSP names each file, and nothing else.
-//              The files must be public and sent with CORS headers.
-// - `resources`: addresses of stylesheets (.css) and classic scripts (.js) given to every dashboard:
-//   a CSS framework, your design system. Stylesheets come first, then `css`, which can override them.
-// - `css`: CSS of the Host. `theme`: 'light' or 'dark', the data-theme of the document. `lang`.
-// - `url`: where bi-components.js is, when it is not next to this module.
-// - `contents`: `{ address: text }` for files the Host already holds (sent by its server), instead of
-//   fetching them to embed them.
-//
-// It is asynchronous because what is embedded has to be fetched, once per page. If dashboards can follow
-// each other quickly, only assign the last one:
-//
-//   const mine = ++latest;
-//   const srcdoc = await buildSrcdoc({ body });
-//   if (mine === latest) iframe.srcdoc = srcdoc;
-//
-// The dashboard does not sit directly in that iframe but in a second sandboxed frame inside it.
-// The document in between is written here, never by the dashboard author: its CSP (`frame-src 'none'`)
-// is what stops the dashboard from navigating itself to another address with data in the URL, which
-// neither the sandbox nor a CSP inside the dashboard can prevent. It only relays messages both ways.
-export async function buildSrcdoc(options = {}) {
+// - BI Components is always embedded: without `resources`, the iframe has no network access at all.
+// - `resources`: stylesheets (.css) and classic scripts (.js) every dashboard gets, by their URL (relative
+//   to `base`, the address of the page by default). The iframe downloads them: its policy names each
+//   file, and nothing else.
+// - `css`: rules of the Host, placed after the stylesheets. `theme`: 'light' or 'dark'. `lang`: language.
+export function buildSrcdoc(options = {}) {
   for (const name of Object.keys(options)) {
     if (!SRCDOC_OPTIONS.includes(name)) {
       fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
     }
   }
-  const { inline = true, resources = [], contents = {}, base = globalThis.location?.href } = options;
-  if (typeof inline !== 'boolean') {
-    fail(`inline must be true or false, got ${JSON.stringify(inline)}`);
-  }
+  const { resources = [], base = globalThis.location?.href } = options;
   if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
     fail(`resources must be a list of addresses, got ${JSON.stringify(resources)}`);
   }
-  const files = resources.map((resource) => {
+  const allowed = { scripts: [], styles: [] };  // what the iframe may download
+  const head = resources.map((resource) => {
     const url = new URL(resource, base).href;
     const extension = new URL(url).pathname.match(/\.(css|js)$/i)?.[1].toLowerCase();
     if (!extension) {
       fail(`resources: ${resource} is neither a stylesheet (.css) nor a classic script (.js)`);
     }
-    return { url, given: resource, type: extension === 'css' ? 'style' : 'script' };
+    const type = extension === 'css' ? 'style' : 'script';
+    allowed[`${type}s`].push(fileSource(url));
+    return type === 'style' ? { type, href: url } : { type, src: url };
   });
   // The components come last, and run when the document is parsed (`defer`), as a module would
-  files.push({ url: componentsUrl(options.url, base), given: options.url, type: 'script', defer: true });
-
-  const allowed = { scripts: [], styles: [] };  // what the iframe may download
-  const head = await Promise.all(files.map(async ({ url, given, type, defer }) => {
-    if (!inline) {
-      allowed[`${type}s`].push(fileSource(url));
-      return type === 'style' ? { type, href: url } : { type, src: url, defer };
-    }
-    const text = contents[url] ?? contents[given] ?? await fetchOnce(url);
-    return type === 'style' ? { type, text } : { type, src: toDataUrl(text), defer };
-  }));
+  head.push({ type: 'script', src: frameScriptUrl(), defer: true });
   const csp = buildCsp(allowed);
   const { body, css, theme, lang } = options;
   return [

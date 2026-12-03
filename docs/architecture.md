@@ -156,7 +156,7 @@ with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin,
 On the Host side, `HostBridge`:
 
 ``` js
-import { HostBridge, buildSrcdoc, restrictFilters } from './dist/host.js';   // built from src/connectors/host-bridge.js
+import { HostBridge, buildSrcdoc, restrictFilters } from './dist/bi-components.js';   // built from src/ by `npm run build`
 
 const bridge = new HostBridge({
   iframe,
@@ -169,7 +169,7 @@ const bridge = new HostBridge({
   resolveQuery: (spec) => callYourEngine(spec),                            // -> { rows, meta }
 });
 
-iframe.srcdoc = await buildSrcdoc({ body: dashboardHtml });
+iframe.srcdoc = buildSrcdoc({ body: dashboardHtml });
 bridge.setState({ theme: { mode: 'dark' } });                              // STATE_SYNC, no reload
 ```
 
@@ -177,7 +177,7 @@ bridge.setState({ theme: { mode: 'dark' } });                              // ST
 - rebuilds every spec from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - accepts a query with a dimension and no metric as "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, checks that every SQL expression only uses known columns and a list of safe functions (no sub-query, no table function) before compilation;
-- `buildSrcdoc` writes the document of the frame: the CSP first, then `bi-components.js` (the components and ECharts built into one file, embedded by default since a sandboxed iframe can fetch nothing) and [what else you give every dashboard](frame_resources.md).
+- `buildSrcdoc` writes the document of the frame: the CSP first, then the components and ECharts as one script (carried by `bi-components.js` and copied in the `srcdoc`, since a sandboxed iframe can fetch nothing) and [what else you give every dashboard](frame_resources.md).
 
 ### Calling a server from `resolveQuery`
 
@@ -217,7 +217,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `HostBridge` refuses to start on an iframe with any other sandbox flag. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). When the Host lets the frame [load files itself](frame_resources.md#what-each-choice-lets-out-of-the-frame), the policy names each file: no other address can be requested. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). When the Host gives the frame [files to download](frame_resources.md#what-the-frame-can-reach), the policy names each file: no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `buildSrcdoc` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Run SQL or ask for anything outside the dictionary | `HostBridge` validation; table mode is off by default. |
@@ -243,14 +243,9 @@ Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, 
 
 ### What the frame loads
 
-By default the frame downloads nothing: `buildSrcdoc` embeds `bi-components.js` (the components and ECharts, built into one file) in the `srcdoc`. The Host can instead let the frame download it, and add files of its own to every dashboard (a CSS framework):
+The frame downloads nothing by default: `buildSrcdoc` copies the components and ECharts into the `srcdoc`, from the file the Host imported. The Host can add files of its own to every dashboard (a CSS framework) with `resources`: the frame downloads those, and its policy names each file, never a domain.
 
-| `inline` | The frame gets its files from | Its policy allows |
-|---|---|---|
-| `true` (default) | copies embedded in the `srcdoc` by the Host | no download at all |
-| `false` | their URLs: `bi-components.js` and your `resources` | these files, and no other |
-
-The options, how the document of the frame is written, and what each choice lets out of the frame are in [Libraries and CSS of the frame](frame_resources.md).
+The options, how the document of the frame is written, and what the frame can reach are in [Libraries and CSS of the frame](frame_resources.md).
 
 ## Theme
 

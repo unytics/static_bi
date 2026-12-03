@@ -335,25 +335,32 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await page.close();
 });
 
-await check('02 · inline=false: the iframe downloads BI Components itself, the only file its CSP allows', async () => {
-  const page = await open(context, `${url}/docs/examples/sandbox-semantic-layer/host.html?inline=false`);
-  const iframeRequests = [];  // what the iframe received (a request refused by its CSP gets no response)
-  page.on('response', (response) => response.frame() !== page.mainFrame() && /^https?:/.test(response.url()) && iframeRequests.push(response.url()));
-  await page.waitForFunction(() => document.querySelector('#console')?.textContent.includes('DASHBOARD_READY'));
-  let frame = await dashboardFrame(page);
+await check('resources: daisyUI and the Tailwind runtime work in the sandboxed frame, which may download these two files only', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/resources.html`);
+  const frame = await dashboardFrame(page);
   await settle(frame);
-  assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
-  const ALLOWED = [`${url}/docs/dist/bi-components.js`];  // next to the module of the Host, which the example takes in docs/src
-  const scripts = (await frame.evaluate(() => document.querySelector('meta[http-equiv]').content)).match(/script-src 'unsafe-inline' data: ([^;]*);/)[1].split(' ');
-  assert.deepEqual(scripts, ALLOWED);
-  assert.deepEqual([...new Set(iframeRequests)], ALLOWED);
-  assert.equal(await frame.evaluate(() => document.head.innerHTML.includes('data:text/javascript')), false);  // nothing is carried in the srcdoc
-  assert.deepEqual(page.problems, []);
-  // A custom format uses ssf, which is in the same file: nothing more is downloaded
-  await frame.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<score-card id="custom-format" measure="revenue" format="#,##0.0"></score-card>'));
-  await settle(frame);
-  assert.equal(await frame.evaluate(() => window.bic.find('#custom-format').dataset.state), 'ready');
-  // Any other file is refused, as a script, a module or a stylesheet: on a CDN, and next to the allowed file
+  await frame.waitForFunction(() => document.body.dataset.echarts && getComputedStyle(document.getElementById('layout')).display === 'grid');
+  const seen = await frame.evaluate(() => {
+    const layout = getComputedStyle(document.getElementById('layout'));
+    const button = getComputedStyle(document.getElementById('button'));
+    return {
+      origin: window.origin,
+      columns: layout.gridTemplateColumns.split(' ').length,   // Tailwind: grid-cols-3
+      padding: layout.paddingTop,                              // Tailwind: p-4
+      button: button.cursor,                                   // daisyUI: .btn
+      echarts: document.body.dataset.echarts,                  // window.echarts, for custom charts
+      card: window.bic.find('score-card').dataset.state,
+    };
+  });
+  assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
+  const CDN = 'https://cdn.jsdelivr.net/npm';
+  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`];
+  const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' data: ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js;`));
+  assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
+  const requests = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
+  assert.deepEqual(await requests(), ALLOWED);  // BI Components itself is carried by the srcdoc
+  // Any other file is refused, as a script, a module or a stylesheet: on the same CDN, and on the site of the Host
   const others = await frame.evaluate(async (origin) => {
     const outcome = (element) => new Promise((resolve) => {
       element.onload = () => resolve('loaded');
@@ -362,50 +369,16 @@ await check('02 · inline=false: the iframe downloads BI Components itself, the 
     });
     return [
       await import('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js').then(() => 'loaded', () => 'blocked'),
-      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/docs/dist/host.js` })),
+      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/dist/bi-components.js` })),
       await outcome(Object.assign(document.createElement('script'), { src: `${origin}/src/format.js` })),
-      await outcome(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css' })),
+      await outcome(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/themes.css' })),
     ];
   }, url);
   assert.deepEqual(others, ['blocked', 'blocked', 'blocked', 'blocked']);
-  assert.deepEqual([...new Set(iframeRequests)], ALLOWED);
+  // The four refusals are logged by the browser, and nothing else
+  assert.deepEqual(page.problems.filter((problem) => !/\(csp\)$|Content Security Policy/.test(problem)), []);
   await page.close();
 });
-
-for (const inline of [true, false]) {
-  await check(`resources (inline: ${inline}): daisyUI and the Tailwind runtime work in the sandboxed frame`, async () => {
-    const page = await open(context, `${url}/tests/e2e/pages/resources.html?inline=${inline}`);
-    const frame = await dashboardFrame(page);
-    await settle(frame);
-    await frame.waitForFunction(() => document.body.dataset.echarts && getComputedStyle(document.getElementById('layout')).display === 'grid');
-    const seen = await frame.evaluate(() => {
-      const layout = getComputedStyle(document.getElementById('layout'));
-      const button = getComputedStyle(document.getElementById('button'));
-      return {
-        origin: window.origin,
-        columns: layout.gridTemplateColumns.split(' ').length,   // Tailwind: grid-cols-3
-        padding: layout.paddingTop,                              // Tailwind: p-4
-        button: button.cursor,                                   // daisyUI: .btn
-        echarts: document.body.dataset.echarts,                  // window.echarts, for custom charts
-        card: window.bic.find('score-card').dataset.state,
-      };
-    });
-    assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
-    const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-    const iframeRequests = await frame.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)));
-    const CDN = 'https://cdn.jsdelivr.net/npm';
-    if (inline) {
-      assert.doesNotMatch(csp, /https?:/);
-      assert.deepEqual(iframeRequests, []);   // nothing leaves the frame
-    }
-    else {
-      assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
-      assert.deepEqual([...new Set(iframeRequests)].sort(), [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`].sort());  // the page takes the Host module in src/
-    }
-    assert.deepEqual(page.problems, []);
-    await page.close();
-  });
-}
 
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);

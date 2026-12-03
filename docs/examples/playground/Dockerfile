@@ -10,7 +10,7 @@
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-playground                      # http://localhost:8080
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= -e SERVER=streamlit bi-components-playground
 
-# dist/bi-components.js, what a sandboxed frame is given: built from src/ of this commit
+# dist/bi-components.js, the file a Host imports: built from src/ of this commit
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -50,8 +50,8 @@ COPY docs/examples/playground/ docs/examples/playground/
 COPY docs/examples/streamlit-basic/ docs/examples/streamlit-basic/
 
 # The interface is prepared here, not at start-up: the fonts are downloaded into the image (the disk of a
-# container does not survive a restart), then the tests run against the result. The frames of the
-# playground download bi-components.js themselves; streamlit-basic embeds the one built above.
+# container does not survive a restart), then the tests run against the result. The page of the
+# playground imports bi-components.js from its address; streamlit-basic carries the one built above.
 RUN cd docs/examples/playground \
     && python -c "from core import playground; print(len(playground.interface_js()), 'bytes of interface code')" \
     && python -m unittest test_playground.py

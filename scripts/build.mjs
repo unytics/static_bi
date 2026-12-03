@@ -1,7 +1,5 @@
-// Builds what a Host needs to show dashboards in a sandboxed frame:
-//
-//   dist/bi-components.js   the frame side: every component, ECharts and ssf, in one classic script
-//   dist/host.js            the Host side: HostBridge and buildSrcdoc, as one ES module
+// Builds dist/bi-components.js, the one file a Host imports to show dashboards in a sandboxed frame:
+// HostBridge and buildSrcdoc, and inside it, as text, what a frame runs (every component, ECharts and ssf).
 //
 //   npm run build
 //
@@ -46,27 +44,27 @@ const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https:/
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
-  await build({
+  // 1. What runs in a frame: a classic script, with no import, so nothing else to give to the frame
+  const frame = await build({
     ...common,
     entryPoints: ['src/frame.js'],
-    outfile: path.join(outdir, 'bi-components.js'),
-    format: 'iife',   // a classic script: no import, so nothing else to give to the frame
+    format: 'iife',
     plugins: [libraries],
-    banner: { js: banner('frame: components, Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
+    write: false,
   });
+  // 2. What a Host imports: HostBridge and buildSrcdoc, with the text of (1) inside
   await build({
     ...common,
     entryPoints: ['src/connectors/host-bridge.js'],
-    outfile: path.join(outdir, 'host.js'),
+    outfile: path.join(outdir, 'bi-components.js'),
     format: 'esm',
-    // In dist/, the frame file is next to this one
-    define: { __BI_COMPONENTS_FILE__: '"./bi-components.js"' },
-    banner: { js: banner('host') },
+    define: { __BI_COMPONENTS_FRAME__: JSON.stringify(frame.outputFiles[0].text) },
+    banner: { js: banner('HostBridge, buildSrcdoc, and what a sandboxed frame runs: the components, Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
   });
   return outdir;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outdir = await buildAll();
-  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js and ${path.relative(ROOT, outdir)}/host.js`);
+  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js`);
 }

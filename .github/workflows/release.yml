@@ -42,7 +42,7 @@ jobs:
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # First, because a version published on npm cannot be replaced: dist/bi-components.js and dist/host.js
+      # First, because a version published on npm cannot be replaced: dist/bi-components.js
       - name: Publish on npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

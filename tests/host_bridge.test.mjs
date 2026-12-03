@@ -254,33 +254,12 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
 // ---------------------------------------------------------------------------
 
 const CDN = 'https://cdn.jsdelivr.net/npm';
-const COMPONENTS = `${CDN}/bi-components@1.2.0/dist/bi-components.js`;
 const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
-const FILES = {
-  [COMPONENTS]: '(() => { customElements.define("bar-chart", class extends HTMLElement {}); })();',
-  [DAISY]: '.btn{color:red}</STYLE><script>alert(1)</script>',
-  [TAILWIND]: 'window.tailwind = "</script>";',
-};
-
-async function withFetch(run) {
-  const original = globalThis.fetch;
-  const fetched = [];
-  globalThis.fetch = async (address) => {
-    fetched.push(String(address));
-    const url = String(address);
-    return { ok: url in FILES, status: url in FILES ? 200 : 404, text: async () => FILES[url] };
-  };
-  try {
-    return await run(fetched);
-  }
-  finally {
-    globalThis.fetch = original;
-  }
-}
+// What `npm run build` writes in the published file: the code a frame runs
+const FRAME = '(() => { customElements.define("bar-chart", class extends HTMLElement {}); })();';
 
 const toDataUrlOf = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
-const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64').toString();
 // The document of the dashboard, read back from the frame in the frame
 const inner = (srcdoc) => srcdoc.match(/<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const scriptsOf = (html) => html.match(/script-src ([^;]*);/)[1].split(' ').slice(2);
@@ -291,106 +270,57 @@ const order = (html, texts) => {
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
 };
 
-test('embedded (default): BI Components is copied in the srcdoc, the iframe gets no network access', async () => {
-  await withFetch(async (fetched) => {
-    const html = inner(await buildSrcdoc({ body: '<bar-chart></bar-chart>', url: COMPONENTS }));
-    assert.ok(html.includes(`content="${DEFAULT_CSP.replace(/"/g, '&quot;')}"`));
-    const script = html.match(/<script src="(data:text\/javascript;base64,[^"]+)" defer><\/script>/);
-    assert.equal(decode(script[1]), FILES[COMPONENTS]);
-    assert.ok(!html.includes('https://'));
-    // The policy first, the components before the dashboard, which runs once they are there (defer)
-    order(html, ['Content-Security-Policy', 'RTCPeerConnection', script[0], '<body><bar-chart></bar-chart></body>']);
-    // Fetched once per page, whatever the number of dashboards
-    await buildSrcdoc({ body: 'another one', url: COMPONENTS });
-    assert.deepEqual(fetched, [COMPONENTS]);
-  });
+test('from the sources, buildSrcdoc says it needs the built file', () => {
+  assert.throws(() => buildSrcdoc({ body: '' }), /needs the built file: import it from dist\/bi-components\.js/);
+  globalThis.__BI_COMPONENTS_FRAME__ = FRAME;  // what the build does, for the tests below
 });
 
-test('embedded: resources are copied too, stylesheets before the css of the Host, scripts after the lockdown', async () => {
-  await withFetch(async () => {
-    const html = inner(await buildSrcdoc({ url: COMPONENTS, resources: [TAILWIND, DAISY], css: '.host{}' }));
-    assert.ok(html.includes(`content="${DEFAULT_CSP.replace(/"/g, '&quot;')}"`));
-    const tailwind = `<script src="${toDataUrlOf(FILES[TAILWIND])}"></script>`;
-    order(html, ['Content-Security-Policy', '<style>.btn{color:red}<\\/style><script>alert(1)</script></style>', '<style>.host{}</style>', 'RTCPeerConnection', tailwind, ' defer></script>']);
-  });
+test('BI Components is always copied in the srcdoc: without resources, the iframe gets no network access', () => {
+  const html = inner(buildSrcdoc({ body: '<bar-chart></bar-chart>' }));
+  assert.ok(html.includes(`content="${DEFAULT_CSP.replace(/"/g, '&quot;')}"`));
+  const script = `<script src="${toDataUrlOf(FRAME)}" defer></script>`;
+  assert.ok(!html.includes('https://'));
+  // The policy first, the components before the dashboard, which runs once they are there (defer)
+  order(html, ['Content-Security-Policy', 'RTCPeerConnection', script, '<body><bar-chart></bar-chart></body>']);
 });
 
-test('inline: false: nothing is copied, the iframe downloads the files and its CSP names each of them', async () => {
-  await withFetch(async (fetched) => {
-    const srcdoc = await buildSrcdoc({ body: '<bar-chart></bar-chart>', url: COMPONENTS, resources: [DAISY, `${TAILWIND}?v=1`], inline: false, css: '.host{}' });
-    const html = inner(srcdoc);
-    assert.deepEqual(fetched, []);  // the Host downloads nothing: it only writes tags
-    assert.ok(!html.includes('data:text/javascript'));
-    order(html, [
-      'Content-Security-Policy',
-      `<link rel="stylesheet" href="${DAISY}" crossorigin="anonymous">`,
-      '<style>.host{}</style>',
-      'RTCPeerConnection',
-      `<script src="${TAILWIND}?v=1" crossorigin="anonymous"></script>`,
-      `<script src="${COMPONENTS}" crossorigin="anonymous" defer></script>`,
-      '<body>',
-    ]);
-    // Exact files, without the query string; never a whole domain. Both documents carry the same policy
-    assert.deepEqual(scriptsOf(html), [TAILWIND, COMPONENTS]);
-    assert.deepEqual(stylesOf(html), [DAISY]);
-    assert.match(html, /connect-src 'none'/);
-    assert.deepEqual(scriptsOf(srcdoc), [TAILWIND, COMPONENTS]);
-  });
+test('resources: the iframe downloads them, and its CSP names each of them', () => {
+  const srcdoc = buildSrcdoc({ body: '<bar-chart></bar-chart>', resources: [DAISY, `${TAILWIND}?v=1`], css: '.host{}' });
+  const html = inner(srcdoc);
+  order(html, [
+    'Content-Security-Policy',
+    `<link rel="stylesheet" href="${DAISY}" crossorigin="anonymous">`,
+    '<style>.host{}</style>',
+    'RTCPeerConnection',
+    `<script src="${TAILWIND}?v=1" crossorigin="anonymous"></script>`,
+    `<script src="${toDataUrlOf(FRAME)}" defer></script>`,
+    '<body>',
+  ]);
+  // Exact files, without the query string; never a whole domain. Both documents carry the same policy
+  assert.deepEqual(scriptsOf(html), [TAILWIND]);
+  assert.deepEqual(stylesOf(html), [DAISY]);
+  assert.match(html, /connect-src 'none'/);
+  assert.deepEqual(scriptsOf(srcdoc), [TAILWIND]);
+  // A relative address is read from the page of the Host
+  const relative = inner(buildSrcdoc({ resources: ['theme.css'], base: 'https://host.test/app/page.html' }));
+  assert.deepEqual(stylesOf(relative), ['https://host.test/app/theme.css']);
 });
 
-test('bi-components.js is next to this module by default, or where `url` says', async () => {
-  // These tests load the module from a file: the default address is the right one, and a frame cannot be given a file
-  await assert.rejects(buildSrcdoc({ inline: false }), /cannot be allowed to load file:.*\/dist\/bi-components\.js/);
-  await withFetch(async () => {
-    const html = inner(await buildSrcdoc({ inline: false, url: './vendor/bi-components.js', base: 'https://host.test/app/page.html' }));
-    assert.deepEqual(scriptsOf(html), ['https://host.test/app/vendor/bi-components.js']);
-    const relative = inner(await buildSrcdoc({ inline: false, url: COMPONENTS, resources: ['theme.css'], base: 'https://host.test/app/page.html' }));
-    assert.deepEqual(stylesOf(relative), ['https://host.test/app/theme.css']);
-  });
-});
-
-test('contents: files the Host already holds are not fetched', async () => {
-  await withFetch(async (fetched) => {
-    const contents = { [COMPONENTS]: 'window.fromServer = true;', 'theme.css': 'a{}' };
-    const html = inner(await buildSrcdoc({ url: COMPONENTS, resources: ['theme.css'], base: 'https://host.test/', contents }));
-    assert.ok(html.includes('<style>a{}</style>'));
-    assert.ok(html.includes(toDataUrlOf('window.fromServer = true;')));
-    assert.deepEqual(fetched, []);
-  });
-});
-
-test('anything else than these options, or than a .css or .js address, is refused', async () => {
-  await withFetch(async () => {
-    const refused = [
-      [{ modules: [COMPONENTS] }, /has no "modules" option\. It takes body, inline, resources/],
-      [{ csp: "default-src *" }, /has no "csp" option/],
-      [{ allow: { scripts: ['https://evil.test'] } }, /has no "allow" option/],
-      [{ inline: 'url' }, /inline must be true or false/],
-      [{ resources: DAISY }, /resources must be a list of addresses/],
-      [{ resources: [{ url: DAISY }] }, /resources must be a list of addresses/],
-      [{ resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet \(\.css\) nor a classic script \(\.js\)/],
-      [{ resources: ['https://cdn.tailwindcss.com'] }, /neither a stylesheet/],
-      [{ resources: ["https://cdn.jsdelivr.net/a;b.js"], inline: false }, /address of one file/],
-      [{ url: 'data:text/javascript,1', inline: false }, /address of one file/],
-    ];
-    for (const [options, message] of refused) {
-      await assert.rejects(buildSrcdoc({ url: COMPONENTS, ...options }), message, JSON.stringify(options));
-    }
-  });
-});
-
-test('a failed download is not kept: the next dashboard tries again', async () => {
-  const url = `${CDN}/bi-components@9.9.9/dist/bi-components.js`;
-  await withFetch(async () => {
-    await assert.rejects(buildSrcdoc({ url }), /HTTP 404/);
-    FILES[url] = 'window.back = true;';  // the network is back
-    try {
-      assert.ok(inner(await buildSrcdoc({ url })).includes(toDataUrlOf('window.back = true;')));
-    }
-    finally {
-      delete FILES[url];
-    }
-  });
+test('anything else than these options, or than a .css or .js address, is refused', () => {
+  const refused = [
+    [{ modules: [DAISY] }, /has no "modules" option\. It takes body, resources/],
+    [{ csp: "default-src *" }, /has no "csp" option/],
+    [{ inline: false }, /has no "inline" option/],
+    [{ resources: DAISY }, /resources must be a list of addresses/],
+    [{ resources: [{ url: DAISY }] }, /resources must be a list of addresses/],
+    [{ resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet \(\.css\) nor a classic script \(\.js\)/],
+    [{ resources: ['https://cdn.tailwindcss.com'] }, /neither a stylesheet/],
+    [{ resources: ["https://cdn.jsdelivr.net/a;b.js"] }, /address of one file/],
+    [{ resources: ['data:text/css;x.css'] }, /neither a stylesheet|address of one file/],
+  ];
+  for (const [options, message] of refused) {
+    assert.throws(() => buildSrcdoc(options), message, JSON.stringify(options));
+  }
 });
 
 test('the dashboard document escapes what the Host gives, and blocks declarative shadow roots', () => {
@@ -412,13 +342,13 @@ test('row-level security fails closed: an empty scope is an access error, never 
 // Hardening against a dashboard written by a malicious author
 // ---------------------------------------------------------------------------
 
-test('srcdoc: the dashboard sits in a second sandboxed frame, inside a document it does not control', async () => {
-  const html = await buildSrcdoc({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', contents: { [COMPONENTS]: 'window.bic = 1;' }, url: COMPONENTS });
+test('srcdoc: the dashboard sits in a second sandboxed frame, inside a document it does not control', () => {
+  const html = buildSrcdoc({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark' });
   // The outer document carries the policy that stops the dashboard from navigating itself away
   assert.match(html, /^<!doctype html>\n<html>\n<head>\n<meta http-equiv="Content-Security-Policy" content="[^"]*frame-src 'none'/);
   assert.match(html, /<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/, 'inner frame: scripts only');
   // ... and holds the dashboard document, attribute-escaped
-  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', head: [{ type: 'script', src: toDataUrlOf('window.bic = 1;'), defer: true }] }));
+  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', head: [{ type: 'script', src: toDataUrlOf(FRAME), defer: true }] }));
   assert.match(html, /event\.source === dashboard/);  // relay: only between the Host and that frame
   assert.match(html, /event\.source === parent/);
 });
