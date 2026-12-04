@@ -2,6 +2,8 @@
 
 {# What a link to the site looks like when shared (LinkedIn, Slack, X) #}
 {% block extrahead %}
+  {# A page that search engines must not list (`robots: noindex` in its front matter): the working notes of /todo/ #}
+  {% if page and page.meta and page.meta.robots %}<meta name="robots" content="{{ page.meta.robots }}">{% endif %}
   {% set shared_title = "BI Components: AI-generated dashboards, safe to embed" %}
   {% if page and page.title and not page.is_homepage %}
     {% set shared_title = page.title ~ " · " ~ config.site_name %}
