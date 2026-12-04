@@ -471,6 +471,16 @@ await check('source-api: one POST per batch, and the right connector after each 
   await settle(page);
   assert.equal(requests.at(-1).profile, 'europe');
   assert.match(await text(page, 'score-card'), /Revenue 100/);
+
+  // JSON text given to the property, as React 19 does for body='{"profile": "hq"}': read as the attribute
+  step('body changed, as JSON text');
+  await page.evaluate(() => { document.querySelector('source-api').body = '{"profile": "hq"}'; });
+  await settle(page);
+  assert.equal(requests.at(-1).profile, 'hq');
+  assert.match(await text(page, 'score-card'), /Revenue 300/);
+  await page.evaluate(() => { document.querySelector('source-api').body = { profile: 'europe' }; });
+  await settle(page);
+  assert.equal(requests.at(-1).profile, 'europe');
   await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
 
   // Instant navigation (mkdocs-material, single-page applications): the content is replaced, nothing is reloaded
