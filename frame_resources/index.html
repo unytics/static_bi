@@ -1019,7 +1019,7 @@
 </code></pre></div>
 <ul>
 <li><strong>The policy comes first</strong>, before any byte of the dashboard. It lists the address of <code>bi-components.js</code> and those of <code>resources</code>, and nothing else: not their domain, not another version, not another file.</li>
-<li><strong>The marker says where the components run.</strong> <code>bi-components.js</code> reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM.</li>
+<li><strong>The marker says where the components run.</strong> <code>embedDashboard</code> writes it, you never do. <code>bi-components.js</code> reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.</li>
 <li><strong>The components are one classic script.</strong> It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.</li>
 <li><strong>A resource must be served with <code>Access-Control-Allow-Origin</code></strong>, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource (<code>crossorigin</code>) is a cross-origin one.</li>
 </ul>
