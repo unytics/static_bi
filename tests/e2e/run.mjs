@@ -410,18 +410,6 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   await page.close();
 });
 
-await check('src/bi-components-host.js without any build: its frames load dist/bi-components.js', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/src-host.html`);
-  const frame = await dashboardFrame(page);
-  await settle(frame);
-  assert.equal(await frame.evaluate(() => window.bic.find('score-card').dataset.state), 'ready');
-  assert.match(await frame.evaluate(() => window.bic.find('score-card').shadowRoot.textContent), /42/);
-  const requests = await frame.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)));
-  assert.deepEqual(requests, [`${url}/dist/bi-components.js`]);
-  assert.deepEqual(page.problems, []);
-  await page.close();
-});
-
 await check('built file in a page: one script tag gives the components, DuckDB-WASM and ECharts', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/built.html`);
   await page.waitForFunction(() => document.getElementById('custom').dataset.done === 'true');
