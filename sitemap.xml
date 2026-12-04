@@ -5,31 +5,7 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/architecture/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/bi_components/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/customization/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/frame_resources/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/generative_ai/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/get_started/</loc>
-         <lastmod>2026-12-04</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/integrations/</loc>
+         <loc>https://unytics.io/bi-components/components/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -46,6 +22,58 @@
     </url>
     <url>
          <loc>https://unytics.io/bi-components/examples/github-stars/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/api/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/backend/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/custom-charts/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/customization/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/frameworks/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/generative-ai/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/install/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/python/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/query-engine/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/sandbox/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/security/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/static-page/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
 </urlset>

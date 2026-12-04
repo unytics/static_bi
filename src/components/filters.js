@@ -1,5 +1,5 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { followDashboard, escapeHtml, t } from './base_chart.js';
+import { followDashboard, watchAttributes, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 
 const CSS = `
@@ -52,6 +52,9 @@ class FilterElement extends HTMLElement {
       });
       this.reload();
     });
+    // An attribute changed by a script or a framework: the control is built again (its values too)
+    this.stop_watching?.();
+    this.stop_watching = watchAttributes(this, () => this.dashboard && this.reload());
   }
 
   // (Re)builds the control. The latest call wins when several overlap.
@@ -64,6 +67,7 @@ class FilterElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
   }

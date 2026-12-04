@@ -19,13 +19,18 @@ class BarChartGrid extends ChartElement {
           chart.setAttribute('breakdown-by', breakdown);
         }
         chart.toggleAttribute('stacked', Boolean(breakdown) && chart.localName === 'bar-chart');
-        chart.render();
+        // (each chart follows its attributes: no render to call)
       });
     });
   }
 
   get rerender_when_filter_changes() {
     return false;
+  }
+
+  // The charts of the grid come from its attributes (`by`, `measure`...), not from its query: build them again
+  on_attributes_change() {
+    this.render({ force: true });
   }
 
   get css() {

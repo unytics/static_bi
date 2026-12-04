@@ -49,6 +49,14 @@ class DataTable extends ChartElement {
     return { ...super.build_spec(), ...(this.sort || {}) };
   }
 
+  on_attributes_change(names) {
+    // A new order given by the page replaces the one chosen by clicking a column
+    if (names.some((name) => /sort|order/.test(name))) {
+      this.sort = undefined;
+    }
+    super.on_attributes_change(names);
+  }
+
   generate_html({ rows, meta = {} }, spec) {
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
     const columns = declared.length ? declared : Object.keys(rows[0]);

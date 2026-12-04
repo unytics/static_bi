@@ -14,7 +14,7 @@
       
       
       
-        <link rel="next" href="get_started/">
+        <link rel="next" href="examples/">
       
       
         
@@ -231,52 +231,12 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="get_started/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Get Started
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="generative_ai/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Generative AI
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
     
     
       <li class="md-tabs__item">
         <a href="examples/" class="md-tabs__link">
           
   
-  
-    
   
   Examples
 
@@ -292,7 +252,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="bi_components/" class="md-tabs__link">
+      <a href="components/" class="md-tabs__link">
         
   
   
@@ -313,11 +273,9 @@
     
     
       <li class="md-tabs__item">
-        <a href="integrations/" class="md-tabs__link">
+        <a href="guides/" class="md-tabs__link">
           
   
-  
-    
   
   Guides
 
@@ -459,6 +417,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#three-ways-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three ways to use it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#made-for-generated-dashboards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -470,10 +439,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#two-ways-to-run-the-same-components" class="md-nav__link">
+  <a href="#where-to-go-next" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Two ways to run the same components
+        Where to go next
       
     </span>
   </a>
@@ -505,77 +474,7 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="get_started/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
     
-  
-    Get Started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="generative_ai/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
     
     
     
@@ -629,7 +528,7 @@
   
   
     <li class="md-nav__item">
-      <a href="bi_components/" class="md-nav__link">
+      <a href="components/" class="md-nav__link">
         
   
   
@@ -657,16 +556,6 @@
   
     
     
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
     
     
       
@@ -686,7 +575,7 @@
   
   
   
-    <a href="integrations/" class="md-nav__link">
+    <a href="guides/" class="md-nav__link">
       
   
   
@@ -738,10 +627,10 @@
 <div>
 <p><span class="hero__eyebrow">Open source · no build step</span></p>
 <h1 id="ai-generated-dashboards-safe-to-embed"><span class="hero__keep">AI-generated dashboards,</span> <span class="hero__keep"><em>safe</em> to embed</span><a class="headerlink" href="#ai-generated-dashboards-safe-to-embed" title="Permanent link">¶</a></h1>
-<p><strong>BI Components</strong> are HTML tags like <code>&lt;bar-chart&gt;</code> that a language model can write for your users, or that you can drop into a static page.</p>
+<p><strong>BI Components</strong> are HTML tags like <code>&lt;bar-chart&gt;</code>. Write a dashboard by hand, or let a language model write it for your users: it runs in a sandbox, on your data, with the rights of the person looking at it.</p>
 <div class="hero__actions">
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open the playground</a>
-<a class="md-button" href="get_started/">Get started</a></p>
+<a class="md-button" href="guides/">Get started</a></p>
 </div>
 </div>
 <p><a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a></p>
@@ -757,7 +646,7 @@
   url="examples/data/orders.csv"
   date-column="date">
 </source-table></p>
-<div class="grid cards" markdown>
+<div class="grid cards kpis" markdown>
 <ul>
 <li>
 <p><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></p>
@@ -771,7 +660,7 @@
 </ul>
 </div>
 <div class="grid" markdown>
-<p><bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur" height="300px"></bar-chart></p>
+<p><bar-chart table="orders" measure="sum(revenue)" by="country" sort-by="sum(revenue) desc" format="eur" height="300px"></bar-chart></p>
 <p><line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)" breakdown-by="channel" format="eur" height="300px"></line-chart></p>
 </div>
 </div>
@@ -782,7 +671,7 @@
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Orders"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Average order"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">order_by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -790,26 +679,62 @@
 </div>
 </div>
 </div>
-<p>No build step, no framework: the page above queries a CSV file with <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> inside your browser.</p>
+<p>No build step, no framework, nothing to install. The tags describe <em>what</em> to show; where the data comes from is a separate choice, and there are three.</p>
+<p><br></p>
+<h2 id="three-ways-to-use-it">Three ways to use it<a class="headerlink" href="#three-ways-to-use-it" title="Permanent link">¶</a></h2>
+<p>The same tags work in three setups. Which one you need depends on <strong>who writes the dashboard</strong> and <strong>where the data is</strong>.</p>
+<div class="grid cards setups">
+<ul>
+<li>
+<p><span class="setup__tag">1 · Static page</span></p>
+<p><strong>You write the dashboard. The data is a file.</strong></p>
+<p>The browser downloads a CSV, Parquet or JSON file and queries it locally with DuckDB-WASM. The file can be public, or served to each viewer with their own rows. No query server.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>For reports, documentation, prototypes, a dashboard per customer. The dashboard above works this way.</p>
+<p><a href="guides/static-page/">Guide</a> · <a href="https://unytics.io/bi-components/examples/sales-dashboard/">Example</a></p>
+</li>
+<li>
+<p><span class="setup__tag">2 · Your backend</span></p>
+<p><strong>You write the dashboard. The data stays on your server.</strong></p>
+<p>The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user. Named measures, SQL expressions or named queries: it accepts those you choose.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>For the dashboards of your own product, on your own engine and access rules.</p>
+<p><a href="guides/backend/">Guide</a> · <a href="examples/fastapi-direct/">Example</a></p>
+</li>
+<li>
+<p><span class="setup__tag setup__tag--accent">3 · Sandbox</span></p>
+<p><strong>A model or your users write the dashboard.</strong></p>
+<p>Untrusted HTML runs in an isolated frame with no network access. Your application checks and answers every query.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<p>For generative BI, "chat with your data", dashboards your customers build and share.</p>
+<p><a href="guides/sandbox/">Guide</a> · <a href="https://unytics.io/bi-components/examples/playground/">Example</a></p>
+</li>
+</ul>
+</div>
+<p><a class="md-button" href="guides/">Compare the three setups and pick yours</a></p>
 <p><br></p>
 <h2 id="made-for-generated-dashboards">Made for generated dashboards<a class="headerlink" href="#made-for-generated-dashboards" title="Permanent link">¶</a></h2>
+<p>Letting a model write what your users will run is first a security question. The third setup is where most of the work went.</p>
 <div class="grid cards">
 <ul>
 <li>
 <p><strong>A grammar a model gets right</strong></p>
-<p>A dozen declarative tags and a handful of attributes. The <a href="generative_ai/#the-system-prompt">system prompt</a> that teaches them fits on one screen.</p>
+<p>A dozen declarative tags and a handful of attributes. The <a href="guides/generative-ai/#the-system-prompt">system prompt</a> that teaches them fits on one screen.</p>
 </li>
 <li>
 <p><strong>A sandbox for what it writes</strong></p>
 <p>Generated HTML and JavaScript run in an isolated frame with no network access. They cannot read your application, its cookies or its tokens.</p>
 </li>
 <li>
-<p><strong>A semantic layer, or direct queries</strong></p>
+<p><strong>A semantic layer, or SQL expressions</strong></p>
 <p>Give the model the names of your measures (<code>revenue</code>, <code>margin_rate</code>), or let it write SQL expressions on tables you expose. Either way your application checks every request before it runs.</p>
 </li>
 <li>
 <p><strong>The viewer's rights, always</strong></p>
-<p>Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard.</p>
+<p>Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard, whoever wrote it.</p>
 </li>
 <li>
 <p><strong>Custom charts, contained</strong></p>
@@ -821,35 +746,25 @@
 </li>
 </ul>
 </div>
-<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> shows the result: a chat on the left, the dashboards it produced on the right, and the HTML behind each of them.</p>
+<p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> shows the result: a chat on the left, the dashboards it produced on the right, the HTML behind each of them, and a hostile dashboard being stopped. The <a href="guides/generative-ai/">Generative AI guide</a> explains how to build it on your data.</p>
 <p><br></p>
-<h2 id="two-ways-to-run-the-same-components">Two ways to run the same components<a class="headerlink" href="#two-ways-to-run-the-same-components" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Where queries run</th>
-<th>Use it for</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Standalone</strong></td>
-<td>In the browser, with DuckDB-WASM, on Parquet / CSV / JSON files</td>
-<td>Static sites, documentation, reports, data apps without a backend. <a href="get_started/">Get started</a></td>
-</tr>
-<tr>
-<td><strong>Standalone, with your backend</strong></td>
-<td>In your backend, one <code>POST</code> per batch of queries</td>
-<td>Your own dashboards on data that stays on your server. <a href="integrations/#with-your-backend">With your backend</a></td>
-</tr>
-<tr>
-<td><strong>Embedded in your application</strong></td>
-<td>In your backend, through a sandboxed frame and a small Host</td>
-<td>Dashboards generated or written by your users, on your own engine and access rules. <a href="integrations/">Embed in your app</a></td>
-</tr>
-</tbody>
-</table>
+<h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">¶</a></h2>
+<div class="grid cards">
+<ul>
+<li>
+<p><strong><a href="guides/">Get started</a></strong></p>
+<p>The three setups side by side, and a first dashboard in five minutes.</p>
+</li>
+<li>
+<p><strong><a href="components/">Components</a></strong></p>
+<p>Every tag and its attributes, with live examples.</p>
+</li>
+<li>
+<p><strong><a href="examples/">Examples</a></strong></p>
+<p>Working pages for each setup, with their source.</p>
+</li>
+</ul>
+</div>
 <p><br></p>
 <h2 id="open-source">Open source<a class="headerlink" href="#open-source" title="Permanent link">¶</a></h2>
 <p>BI Components is MIT licensed, on <a href="https://github.com/unytics/bi-components">GitHub</a>, and made by <a href="https://unytics.io">Unytics</a>. It is built on <a href="https://echarts.apache.org/">Apache ECharts</a>, <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> and standard <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Components">Web Components</a>.</p>
@@ -940,7 +855,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.indexes", "navigation.prune", "navigation.sections"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>

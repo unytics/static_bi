@@ -1,0 +1,1777 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/guides/api/">
+      
+      
+        <link rel="prev" href="../security/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>JavaScript API - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="JavaScript API · BI Components">
+  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/guides/api/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JavaScript API · BI Components">
+  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#javascript-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              JavaScript API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The three setups
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The three setups
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../static-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Static page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · Your backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go further
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Go further
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../query-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Answer the queries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom charts and scripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../customization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theme, formats, language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-pieces-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the pieces fit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#windowdashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        window.dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-query" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The query
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#source-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &lt;source-api&gt;
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#embeddashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        embedDashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages-between-a-frame-and-its-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages between a frame and its Host
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#another-engine-your-own-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Another engine: your own connector
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="javascript-api">JavaScript API<a class="headerlink" href="#javascript-api" title="Permanent link">¶</a></h1>
+<p>The reference of what scripts can call: <code>window.dashboard</code> in a dashboard, <code>&lt;source-api&gt;</code> in a page of your own, <code>embedDashboard</code> in a Host. The tags and their attributes are in <a href="../../components/">Components</a>.</p>
+<h2 id="how-the-pieces-fit">How the pieces fit<a class="headerlink" href="#how-the-pieces-fit" title="Permanent link">¶</a></h2>
+<p>BI Components are <strong>decoupled from the way queries are executed</strong>. A component only knows one thing: <code>window.dashboard</code>. A <em>connector</em> installs it, and each <a href="../">setup</a> has its own.</p>
+<div class="highlight"><pre><span></span><code> &lt;score-card&gt;  &lt;bar-chart&gt;  &lt;line-chart&gt;  &lt;data-table&gt;  &lt;ui-filter&gt;   custom scripts
+        \            |            |             |            |            /
+         +-------------------- window.dashboard ---------------------+
+                |                         |                          |
+       1 · Static page            2 · Your backend             3 · Sandbox
+       duckdb-wasm.js             http-api.js                  iframe-bridge.js, in the frame
+       DuckDB-WASM in the         fetch: one POST per          postMessage to the Host
+       browser                    batch of queries             (host-bridge.js, in your page)
+</code></pre></div>
+<p><code>npm run build</code> makes two files from <a href="https://github.com/unytics/bi-components/tree/main/src"><code>src/</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Where it runs</th>
+<th>Connector it installs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bi-components.js</code></td>
+<td>In your page, with <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code></td>
+<td><code>duckdb-wasm.js</code></td>
+</tr>
+<tr>
+<td></td>
+<td>In your page, with <code>&lt;source-api url="..."&gt;</code></td>
+<td><code>http-api.js</code></td>
+</tr>
+<tr>
+<td></td>
+<td>In a frame of <code>embedDashboard</code>, which marks its document with <code>&lt;meta name="bi-components" content="embedded"&gt;</code></td>
+<td><code>iframe-bridge.js</code></td>
+</tr>
+<tr>
+<td><code>bi-components-host.js</code></td>
+<td>In your page, the Host of sandboxed frames</td>
+<td><code>host-bridge.js</code>: the other end of <code>iframe-bridge.js</code></td>
+</tr>
+</tbody>
+</table>
+<p>In a page, <code>&lt;source-api&gt;</code> installs <code>http-api.js</code> and <code>&lt;source-table&gt;</code> DuckDB-WASM, each time one is added: a site that changes pages without reloading them gets the right connector on every page.</p>
+<h2 id="windowdashboard"><code>window.dashboard</code><a class="headerlink" href="#windowdashboard" title="Permanent link">¶</a></h2>
+<p>The same members in every setup. See <a href="../custom-charts/">Custom charts and scripts</a> for how to use them.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query(specOrName, { timeoutMs = 30000 })</code></td>
+<td>Returns <code>Promise&lt;{ rows, meta }&gt;</code>. Takes a <a href="#the-query">query</a> object, or the name (string) of a named query: a <code>&lt;source-view&gt;</code> of a static page, or a query your server or Host defines (<code>'region_profile'</code> is short for <code>{ mode: 'named', name: 'region_profile' }</code>). When <code>filters</code> / <code>date_range</code> are omitted, the current selection is used.</td>
+</tr>
+<tr>
+<td><code>filters.get(dimension)</code> / <code>filters.getAll()</code></td>
+<td>Current selection: <code>string</code>, <code>string[]</code> or <code>undefined</code>.</td>
+</tr>
+<tr>
+<td><code>filters.set(dimension, value)</code></td>
+<td>Sets a filter, or removes it with <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>filters.toggle(dimension, value, { multi })</code></td>
+<td>What a click does. Simple click: select / unselect the value. <code>multi: true</code> (<code>Ctrl</code> / <code>Cmd</code> + click): add / remove the value of a multi-selection.</td>
+</tr>
+<tr>
+<td><code>filters.clear()</code></td>
+<td>Removes every dimension filter.</td>
+</tr>
+<tr>
+<td><code>filters.getDateRange()</code> / <code>filters.setDateRange([start, end] \| null)</code></td>
+<td>The period (<code>"YYYY-MM-DD"</code> strings), kept apart from dimension filters.</td>
+</tr>
+<tr>
+<td><code>filters.getOptions()</code> / <code>filters.setOption(key, value)</code></td>
+<td>Options of the page (<code>period_comparison_method</code>, <code>date_granularity</code>, or any key of your own).</td>
+</tr>
+<tr>
+<td><code>variables</code></td>
+<td>Read-only values given by the Host, such as <code>locale</code>.</td>
+</tr>
+<tr>
+<td><code>theme</code></td>
+<td><code>{ mode: "light" \| "dark", palette: string[] }</code>.</td>
+</tr>
+<tr>
+<td><code>subscribe(callback)</code></td>
+<td><code>callback({ type })</code> is called on every change: <code>filters</code>, <code>dateRange</code>, <code>options</code>, <code>variables</code>, <code>theme</code>, <code>sourcesReady</code>. Returns <code>unsubscribe()</code>.</td>
+</tr>
+<tr>
+<td><code>sync({ theme, variables, filters, dateRange, options })</code></td>
+<td>Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's <code>setState</code> does in a frame.</td>
+</tr>
+<tr>
+<td><code>registerSource(config)</code></td>
+<td>Static page only. Used by <code>&lt;source-table&gt;</code> / <code>&lt;source-view&gt;</code>: <code>{ name, url \| data \| sql, columns, dateColumn }</code>.</td>
+</tr>
+<tr>
+<td><code>sql(query)</code></td>
+<td>Static page only. Runs raw SQL on the local database and returns the rows.</td>
+</tr>
+<tr>
+<td><code>refresh()</code></td>
+<td>With <code>&lt;source-api&gt;</code> only. Every component asks again.</td>
+</tr>
+<tr>
+<td><code>ready()</code></td>
+<td>Called automatically when every component has rendered once: a Host gets <code>onReady</code>, a page of your own the <code>dashboard-rendered</code> event on <code>document</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>.</p>
+<h2 id="the-query">The query<a class="headerlink" href="#the-query" title="Permanent link">¶</a></h2>
+<p>What a component sends, and what <code>query()</code> takes. The presence of the <code>table</code> attribute decides its mode.</p>
+<h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>HTML attribute</th>
+<th>Query field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td><code>mode: "semantic"</code></td>
+</tr>
+<tr>
+<td><code>measure</code> (charts, score cards) / <code>measures</code> (<code>&lt;data-table&gt;</code> only)</td>
+<td><code>metrics: string[]</code></td>
+</tr>
+<tr>
+<td><code>by</code> + <code>breakdown-by</code></td>
+<td><code>dimensions: string[] \| null</code></td>
+</tr>
+<tr>
+<td><code>attributes="store_name,city"</code></td>
+<td><code>attributes: string[] \| null</code></td>
+</tr>
+<tr>
+<td><code>granularity="day\|week\|month\|quarter\|year"</code></td>
+<td><code>date_granularity</code></td>
+</tr>
+<tr>
+<td><code>compare="yoy\|mom\|prev_period"</code></td>
+<td><code>period_comparison_method</code></td>
+</tr>
+<tr>
+<td><code>sort-by</code> (or <code>order_by</code>), <code>sort-asc</code>, <code>limit</code></td>
+<td><code>sort_by</code>, <code>sort_ascending</code>, <code>limit</code></td>
+</tr>
+<tr>
+<td><code>param-*</code></td>
+<td><code>params</code></td>
+</tr>
+<tr>
+<td>the filters of the page, minus the component's own dimension</td>
+<td><code>filters</code></td>
+</tr>
+<tr>
+<td>the period of the page</td>
+<td><code>date_range</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>granularity</code> and <code>compare</code> written without a value follow the option of the same meaning (<code>date_granularity</code>, <code>period_comparison_method</code>), so a <code>&lt;ui-filter option="date_granularity"&gt;</code> can drive them.</p>
+<p>What your code answers, field by field: <a href="../query-engine/">Answer the queries</a>.</p>
+<h3 id="sql-expressions-table">SQL expressions: <code>table="..."</code><a class="headerlink" href="#sql-expressions-table" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stocks"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"avg(stock_value)"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"company"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"breakdown"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sector"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"breakdown_limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"country"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"US"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FR"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"date_range"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2026-01-01"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2026-11-30"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"avg(stock_value)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"sort_ascending"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Measures and dimensions are SQL expressions; a trailing alias (<code>measures="sum(ca) as ca"</code>) is used as the displayed name. The SQL itself is only written by the connector (<a href="https://github.com/unytics/bi-components/blob/main/src/connectors/sql_compiler.js"><code>sql_compiler.js</code></a>): <code>WHERE</code> (with <code>IN (...)</code> for multi-selections and the period when the table has a <code>date-column</code>), <code>GROUP BY</code>, <code>ORDER BY</code>, <code>LIMIT</code>. Result rows are keyed by the exact strings of the query (<code>row["avg(stock_value)"]</code>).</p>
+<p>Optional fields: <code>where</code> (a condition, refused from a sandboxed frame), <code>date_column</code>, <code>normalized</code> (shares of the total instead of values).</p>
+<h3 id="params"><code>params</code><a class="headerlink" href="#params" title="Permanent link">¶</a></h3>
+<p><code>param-*</code> attributes travel as they are, in both modes:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">param-scope</span><span class="o">=</span><span class="s">"like_for_like"</span> <span class="na">param-with-tax</span><span class="p">&gt;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"semantic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"revenue"</span><span class="p">],</span><span class="w"> </span><span class="nt">"params"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"like_for_like"</span><span class="p">,</span><span class="w"> </span><span class="nt">"with_tax"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). A Host <strong>drops them unless it validates them</strong>, with <code>sanitizeParams</code>.</p>
+<h3 id="meta"><code>meta</code><a class="headerlink" href="#meta" title="Permanent link">¶</a></h3>
+<p>Optional help for the display, in the answer <code>{ rows, meta }</code>:</p>
+<ul>
+<li><code>time_col</code>: name of the time column of a time series (<code>&lt;line-chart measure="revenue" granularity="month"&gt;</code> has no <code>by</code>).</li>
+<li><code>formats</code>: <code>{ column: "eur" | "pct" | "int" | "dec" }</code>, used by axes, tooltips, score cards and tables. An explicit <code>format</code> / <code>formats="revenue:eur"</code> attribute wins.</li>
+<li><code>comparisons</code>: <code>{ metric: column holding the comparison value }</code>. Score cards show a colored variation badge, line and bar charts draw the comparison period.</li>
+<li><code>labels</code>: <code>{ column: display name }</code>.</li>
+</ul>
+<p>In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
+<h2 id="source-api"><code>&lt;source-api&gt;</code><a class="headerlink" href="#source-api" title="Permanent link">¶</a></h2>
+<p>Sends the queries of a page to your server: the <a href="../backend/">backend setup</a>.</p>
+<div class="highlight"><pre><span></span><code>POST &lt;url&gt;   { ...body, "queries": { "q1": query, "q2": query } }
+         -&gt;  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown metrics: margin" } } }
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code> attribute</td>
+<td>Where the queries go, relative to the page.</td>
+</tr>
+<tr>
+<td><code>body</code> attribute</td>
+<td>A JSON object added to every request: <code>body='{"profile": "global_hq"}'</code>.</td>
+</tr>
+<tr>
+<td><code>credentials</code> attribute</td>
+<td><code>same-origin</code> by default: a request to the same site carries its cookies. <code>include</code> for an API on another site, which must then allow it with CORS.</td>
+</tr>
+<tr>
+<td><code>body</code> and <code>headers</code> properties</td>
+<td>An object, or a function of the dashboard called for each request: <code>api.headers = () =&gt; ({ authorization: `Bearer ${getToken()}` })</code>. A <code>body</code> property replaces the attribute.</td>
+</tr>
+<tr>
+<td><code>dashboard</code> property</td>
+<td>The dashboard it installed.</td>
+</tr>
+<tr>
+<td><code>refresh()</code></td>
+<td>Every component asks again. Changing an attribute or a property does it too.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The queries a render asks within 10 ms leave together, as one request. A batch of more than 100 queries is split.</li>
+<li>An error of one query goes to the component that asked; a refused request (HTTP 4xx / 5xx) to every query it held, with the <code>detail</code> or <code>error</code> of its body.</li>
+<li>A new query of a component replaces its previous one, whose answer is ignored. A query times out after 30 s.</li>
+<li>Each <code>&lt;source-api&gt;</code> added to the page installs a new <code>window.dashboard</code>, with a fresh selection; the components move to it, wherever the element is in the page.</li>
+</ul>
+<h2 id="embeddashboard"><code>embedDashboard</code><a class="headerlink" href="#embeddashboard" title="Permanent link">¶</a></h2>
+<p>Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: the <a href="../sandbox/">sandbox setup</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">,</span><span class="w"> </span><span class="nx">validateTableSpec</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="p">);</span>
+</code></pre></div>
+<p><code>container</code> is the element the iframe goes in; the iframe takes its width and height.</p>
+<h3 id="options">Options<a class="headerlink" href="#options" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resolveQuery(query)</code></td>
+<td><strong>Required.</strong> Gets every query once validated, and answers it: <code>{ rows, meta }</code>, or a promise of it. <code>query.mode</code> is <code>'semantic'</code>, <code>'table'</code> or <code>'named'</code>. Throw for what you do not accept: the message is shown in the component that asked.</td>
+</tr>
+<tr>
+<td><code>html</code></td>
+<td>The dashboard: a string of HTML. Without it, nothing is shown until <code>load(html)</code>.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td><code>{ filters, dateRange, options, variables, theme }</code> at start.</td>
+</tr>
+<tr>
+<td><code>components</code></td>
+<td>The address of <code>bi-components.js</code>, which each frame loads. By default the file next to <code>bi-components-host.js</code>.</td>
+</tr>
+<tr>
+<td><code>resources</code></td>
+<td>A list of addresses, stylesheets (<code>.css</code>) and classic scripts (<code>.js</code>), every dashboard gets, in this order, before the components. Anything else is refused.</td>
+</tr>
+<tr>
+<td><code>css</code></td>
+<td>Your own rules, placed after the stylesheets.</td>
+</tr>
+<tr>
+<td><code>theme</code></td>
+<td><code>'light'</code> or <code>'dark'</code> at start.</td>
+</tr>
+<tr>
+<td><code>lang</code></td>
+<td>The language of the document (<code>'en'</code>).</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>The title of the iframe, read by screen readers (<code>'Dashboard'</code>).</td>
+</tr>
+<tr>
+<td><code>sanitizeParams(params)</code></td>
+<td>Returns the <code>params</code> you accept, or throws. Without it, <code>params</code> are dropped.</td>
+</tr>
+<tr>
+<td><code>valuesMetric</code></td>
+<td>The metric to add to a query that asks for the values of a dimension (from <code>&lt;ui-filter&gt;</code>), for engines that need one.</td>
+</tr>
+<tr>
+<td><code>timeColumn</code></td>
+<td>The name of the time column of your time series (<code>'date'</code>), which a query may sort on.</td>
+</tr>
+<tr>
+<td><code>comparisons</code></td>
+<td>The comparison methods you accept (<code>['yoy', 'mom', 'prev_period']</code>).</td>
+</tr>
+<tr>
+<td><code>maxLimit</code></td>
+<td>The highest <code>limit</code> a query may ask (10000).</td>
+</tr>
+<tr>
+<td><code>maxPendingQueries</code></td>
+<td>Queries running at the same time (200); the others are refused.</td>
+</tr>
+<tr>
+<td><code>onReady()</code></td>
+<td>The first render of the dashboard is done.</td>
+</tr>
+<tr>
+<td><code>onStateChange(state)</code></td>
+<td>The viewer changed a filter, the period or an option.</td>
+</tr>
+<tr>
+<td><code>onRuntimeError({ message, line, stack })</code></td>
+<td>A script of the dashboard failed. Text written by the dashboard: see the <a href="../security/#what-your-application-must-do">security model</a>.</td>
+</tr>
+<tr>
+<td><code>onLog({ direction, message })</code></td>
+<td>Every message between the frame and the Host, for debugging.</td>
+</tr>
+</tbody>
+</table>
+<p>An unknown option is refused, with the list of those that exist.</p>
+<h3 id="the-handle">The handle<a class="headerlink" href="#the-handle" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setState(partial)</code></td>
+<td>Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded.</td>
+</tr>
+<tr>
+<td><code>load(html, state)</code></td>
+<td>Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by <code>state</code>. Answers to the previous dashboard never reach the new one.</td>
+</tr>
+<tr>
+<td><code>configure(rules)</code></td>
+<td>Changes a rule for the next queries, for instance <code>{ maxLimit: 500 }</code> or another <code>resolveQuery</code>.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>The current state, including what the viewer selected.</td>
+</tr>
+<tr>
+<td><code>iframe</code></td>
+<td>The element it created.</td>
+</tr>
+<tr>
+<td><code>destroy()</code></td>
+<td>Removes the iframe and stops listening.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="restrictfiltersfilters-allowed"><code>restrictFilters(filters, allowed)</code><a class="headerlink" href="#restrictfiltersfilters-allowed" title="Permanent link">¶</a></h3>
+<p>Row-level security for <code>resolveQuery</code>: <strong>intersects</strong> what the frame asked with what the viewer may see, instead of overwriting it.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">query</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store_code</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'M001'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M002'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M003'</span><span class="p">]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span>
+</code></pre></div>
+<ul>
+<li>no filter asked on the dimension: the viewer's three stores;</li>
+<li>a click on <code>M001</code>: <code>M001</code> only, so cross-filtering keeps working on restricted dimensions;</li>
+<li>only values outside the viewer's scope (<code>M999</code>): the query is refused with an access error;</li>
+<li>a viewer whose allowed list is empty: refused as well. An empty list never means "no restriction".</li>
+</ul>
+<h3 id="validatetablespecquery-tables"><code>validateTableSpec(query, tables)</code><a class="headerlink" href="#validatetablespecquery-tables" title="Permanent link">¶</a></h3>
+<p>For queries with SQL expressions: throws unless the table and every column of every expression are in <code>tables</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nx">validateTableSpec</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sales</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'date'</span><span class="p">,</span><span class="w"> </span><span class="s1">'country'</span><span class="p">,</span><span class="w"> </span><span class="s1">'revenue'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
+<p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Direction</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BRIDGE_READY</code></td>
+<td>frame → Host</td>
+<td>the bridge is installed, waiting for the state</td>
+</tr>
+<tr>
+<td><code>STATE_SYNC</code></td>
+<td>Host → frame</td>
+<td><code>{ payload: { filters, dateRange, options, variables, theme } }</code></td>
+</tr>
+<tr>
+<td><code>QUERY_REQ</code></td>
+<td>frame → Host</td>
+<td><code>{ reqId, spec }</code></td>
+</tr>
+<tr>
+<td><code>QUERY_RES</code></td>
+<td>Host → frame</td>
+<td><code>{ reqId, rows, meta }</code> or <code>{ reqId, error }</code></td>
+</tr>
+<tr>
+<td><code>FILTER_SET</code></td>
+<td>frame → Host</td>
+<td><code>{ filters, dateRange, options }</code> after a user interaction</td>
+</tr>
+<tr>
+<td><code>DASHBOARD_READY</code></td>
+<td>frame → Host</td>
+<td>initial render done</td>
+</tr>
+<tr>
+<td><code>RUNTIME_ERROR</code></td>
+<td>frame → Host</td>
+<td><code>{ message, line, stack }</code> from <code>window.onerror</code> / unhandled rejections</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Batching</strong>: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one <code>QUERY_REQ</code> with all their metrics. Each caller gets back its own metric.</li>
+<li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
+<li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the frame is never reloaded.</li>
+</ul>
+<p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#every-query-is-checked">Security model</a>.</p>
+<h2 id="another-engine-your-own-connector">Another engine: your own connector<a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
+<p>A connector is a small script that installs <code>window.dashboard</code> with a function able to answer a query. For something else than DuckDB-WASM, an HTTP API with this protocol or a Host (a warehouse proxy, a WebSocket, another protocol):</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">installDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/src/dashboard.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDashboard</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeoutMs</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">askMyEngine</span><span class="p">(</span><span class="nx">spec</span><span class="p">),</span><span class="w"> </span><span class="nx">meta</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}),</span>
+<span class="p">});</span>
+<span class="nx">installDashboard</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">);</span>
+</code></pre></div>
+<p><a href="https://github.com/unytics/bi-components/blob/main/src/dashboard.js"><code>createDashboard</code></a> provides everything else: the filters, the period, the options, the theme and the subscriptions. The three <a href="https://github.com/unytics/bi-components/tree/main/src/connectors">existing connectors</a> are the examples to read. Load your connector with the modules of the components you use, instead of <code>bi-components.js</code>, which would install its own:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"my-connector.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

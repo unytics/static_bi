@@ -8,6 +8,11 @@
 .md-typeset .md-button:hover, .md-typeset .md-button:focus { background-color: rgba(8, 145, 178, .08); border-color: #0e7490; color: #0e7490; }
 .md-typeset .md-button--primary { background-color: #0891b2; border-color: #0891b2; color: #fff; }
 .md-typeset .md-button--primary:hover, .md-typeset .md-button--primary:focus { background-color: #0e7490; border-color: #0e7490; color: #fff; box-shadow: 0 .3rem .9rem rgba(14, 116, 144, .28); }
+/* Buttons next to each other: a gap between them; on phones, one per line, all the same width */
+.md-typeset .md-button { margin: .25rem .4rem .25rem 0; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .md-button { display: block; width: 100%; margin: .5rem 0 0; padding: .6em 1em; text-align: center; font-size: .75rem; }
+}
 .md-nav__link:hover, .md-tabs__link:hover { color: #0e7490; }
 .md-tabs__link:hover { color: #fff; }
 .md-copyright a { color: inherit; text-decoration: underline; }
@@ -49,3 +54,31 @@
   .md-typeset .hero__actions .md-button + .md-button { margin-top: .45rem; }
   .md-typeset .hero__actions .md-button { width: 100%; padding: .5em 1em; text-align: center; font-size: .72rem; }
 }
+
+/* ---- the three setups: their name, as a label above a card or a title */
+.md-typeset .setup__tag { display: inline-block; padding: .15rem .65rem; border-radius: 10rem; background: rgba(8, 145, 178, .12); color: #0e7490; font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.md-typeset .setup__tag--accent { background: #0891b2; color: #fff; }
+.md-typeset .grid.cards.setups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.md-typeset .grid.cards.setups > ul > li { display: flex; flex-direction: column; }
+.md-typeset .grid.cards.setups > ul > li > p:last-child { margin-top: auto; padding-top: .4rem; font-weight: 700; }
+.md-typeset .grid.cards.setups pre > code { font-size: .62rem; }
+
+/* ---- where a query goes: boxes and arrows, in a row (a column on phones) */
+.md-typeset .flow { display: flex; align-items: stretch; margin: 1.2em 0 1.4em; font-size: .68rem; line-height: 1.45; }
+.md-typeset .flow__box { flex: 1 1 0; min-width: 0; padding: .65rem .8rem; border: .05rem solid var(--md-default-fg-color--lighter); border-radius: .4rem; background: var(--md-default-bg-color); }
+.md-typeset .flow__box strong { display: block; margin-bottom: .1rem; font-size: .74rem; }
+.md-typeset .flow__box--yours { border-color: rgba(8, 145, 178, .55); background: rgba(8, 145, 178, .06); }
+.md-typeset .flow__box--untrusted { border-style: dashed; border-color: rgba(201, 100, 66, .8); background: rgba(201, 100, 66, .06); }
+.md-typeset .flow__arrow { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 7.5rem; padding: 0 .5rem; color: var(--md-default-fg-color--light); font-size: .6rem; line-height: 1.3; text-align: center; }
+.md-typeset .flow__arrow::after { content: "\2192"; color: #0891b2; font-size: 1.1rem; line-height: 1.1; }
+@media (max-width: 45em) {
+  .md-typeset .flow { flex-direction: column; }
+  .md-typeset .flow__arrow { max-width: none; padding: .3rem 0; }
+  .md-typeset .flow__arrow::after { content: "\2193"; }
+}
+
+/* ---- tables that compare the setups: the first column names the rows */
+.md-typeset .compare table td:first-child { font-weight: 700; white-space: nowrap; }
+
+/* ---- key figures side by side: narrower cards than the default grid */
+.md-typeset .grid.cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }

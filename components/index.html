@@ -1,0 +1,1425 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/components/">
+      
+      
+        <link rel="prev" href="../examples/sandbox-direct-queries/host.html">
+      
+      
+        <link rel="next" href="../guides/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Components - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Components · BI Components">
+  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/components/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Components · BI Components">
+  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#components" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Components
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#naming-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Naming data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key figures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#explore-a-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explore a table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-every-component-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What every component does
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="components">Components<a class="headerlink" href="#components" title="Permanent link">¶</a></h1>
+<p>Every tag, with its attributes. The tags are the same in the three <a href="../guides/">setups</a>; one script makes them work:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Tags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#charts">Charts</a></td>
+<td><code>&lt;bar-chart&gt;</code> <code>&lt;line-chart&gt;</code> <code>&lt;pie-chart&gt;</code> <code>&lt;doughnut-chart&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#key-figures">Key figures</a></td>
+<td><code>&lt;score-card&gt;</code> <code>&lt;simple-value&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#tables">Tables</a></td>
+<td><code>&lt;data-table&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#filters">Filters</a></td>
+<td><code>&lt;date-range-filter&gt;</code> <code>&lt;ui-filter&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#data-sources">Data sources</a></td>
+<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#explore-a-table">Explore a table</a></td>
+<td><code>&lt;bar-chart-grid&gt;</code> <code>&lt;tables-list-chart&gt;</code> <code>&lt;table-description-chart&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>The examples of this page are live. They form one dashboard, a <a href="../guides/static-page/">static page</a> on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered.</p>
+<p><source-table
+  name="orders"
+  url="../examples/data/orders.csv"
+  columns="*, date_trunc('month', date) as month"
+  date-column="date">
+</source-table></p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
+  <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">url</span><span class="o">=</span><span class="s">"orders.csv"</span>
+  <span class="na">columns</span><span class="o">=</span><span class="s">"*, date_trunc('month', date) as month"</span>
+  <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<h2 id="naming-data">Naming data<a class="headerlink" href="#naming-data" title="Permanent link">¶</a></h2>
+<p>A component names what it shows in one of two ways. The <code>table</code> attribute decides.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>With <code>table</code>: <strong>SQL expressions</strong></th>
+<th>Without <code>table</code>: <strong>named measures</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Example</td>
+<td><code>&lt;bar-chart table="orders" measure="sum(revenue)" by="country"&gt;</code></td>
+<td><code>&lt;bar-chart measure="revenue" by="country"&gt;</code></td>
+</tr>
+<tr>
+<td><code>measure</code> is</td>
+<td>Any SQL aggregate: <code>sum(revenue)</code>, <code>count(distinct customer)</code>, <code>sum(a) / sum(b)</code></td>
+<td>A name your server knows: <code>revenue</code></td>
+</tr>
+<tr>
+<td><code>by</code> is</td>
+<td>A column or a SQL expression: <code>country</code>, <code>date_trunc('month', date)</code></td>
+<td>A name your server knows: <code>country</code></td>
+</tr>
+<tr>
+<td>Who computes it</td>
+<td>The database named by <code>table</code></td>
+<td>Your server, its own way</td>
+</tr>
+<tr>
+<td>Used in</td>
+<td>Every setup: a <a href="../guides/static-page/">static page</a>; <a href="../guides/backend/">your backend</a> or a <a href="../guides/sandbox/">sandbox</a> whose server accepts them</td>
+<td><a href="../guides/backend/">Your backend</a>; a <a href="../guides/sandbox/">sandbox</a></td>
+</tr>
+</tbody>
+</table>
+<p>A script has a third way, for a custom chart: a query by its name, <code>dashboard.query('category_mix')</code>, whose definition is on your server, or a <code>&lt;source-view&gt;</code> of a static page. See <a href="../guides/query-engine/#three-kinds-of-queries">Answer the queries</a>.</p>
+<p>The examples below use SQL expressions, since this page has no server. With named measures the same tags are shorter, and get a few more attributes: see <a href="#common-attributes">the last column</a> and the <a href="../examples/fastapi-direct/">dashboard on a FastAPI backend</a>.</p>
+<h2 id="common-attributes">Common attributes<a class="headerlink" href="#common-attributes" title="Permanent link">¶</a></h2>
+<p>Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+<th style="text-align: center;">SQL expressions</th>
+<th style="text-align: center;">Named measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table</code></td>
+<td>The table to query: a <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of the page, or a table your Host exposes. Its presence selects SQL expressions.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>measure</code></td>
+<td>What to compute. One per chart or key figure.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>measures</code></td>
+<td>Several, separated by commas. <code>&lt;data-table&gt;</code> only.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>The dimension to split by. Clicking one of its values filters the other components.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>breakdown-by</code></td>
+<td>A second dimension: one series per value.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>sort-by</code></td>
+<td>A measure or a dimension, with an optional direction: <code>sort-by="sum(revenue) desc"</code>. Also written <code>order_by</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>The number of rows.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>eur</code>, <code>pct</code>, <code>int</code> or <code>dec</code>: see <a href="../guides/customization/#number-formats">number formats</a>. With named measures, your server can give it.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>A title above the component.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>where</code></td>
+<td>A SQL condition for this component only. Static page only.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>date-column</code></td>
+<td>The column the period applies to, when it is not the one of the table.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>breakdown-limit</code></td>
+<td>With <code>breakdown-by</code>: how many series to keep, the biggest first (6).</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td><code>granularity</code></td>
+<td>A time series: <code>day</code>, <code>week</code>, <code>month</code>, <code>quarter</code> or <code>year</code>, with no <code>by</code>.</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>A comparison with another period: <code>yoy</code>, <code>mom</code> or <code>prev_period</code>.</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>attributes</code></td>
+<td>Columns that describe a dimension, for a table: <code>attributes="city, manager"</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td><code>param-*</code></td>
+<td>Anything else your server understands: <code>param-scope="like_for_like"</code>.</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+</tbody>
+</table>
+<p>An alias gives the displayed name of an expression: <code>measure="sum(revenue) as Revenue"</code>.</p>
+<p><code>granularity</code> and <code>compare</code> written without a value follow the page: a <code>&lt;ui-filter option="date_granularity"&gt;</code> or <code>&lt;ui-filter option="period_comparison_method"&gt;</code> then drives every component at once.</p>
+<h2 id="charts">Charts<a class="headerlink" href="#charts" title="Permanent link">¶</a></h2>
+<p>Charts take <code>height</code> (<code>400px</code> by default) and <code>hide-axis-names</code>. Without <code>sort-by</code>, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.</p>
+<h3 id="bar-chart">Bar chart<a class="headerlink" href="#bar-chart" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Result</label><label for="__tabbed_1_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><bar-chart
+  table="orders"
+  measure="sum(revenue)"
+  by="country"
+  sort-by="sum(revenue) desc"
+  format="eur"
+  height="300px">
+</bar-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country"</span>
+  <span class="na">sort-by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"300px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>horizontal</code> makes a ranking, <code>limit</code> keeps the first rows:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Result</label><label for="__tabbed_2_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><bar-chart
+  table="orders"
+  measure="count(*)"
+  by="category"
+  limit="5"
+  format="int"
+  height="220px"
+  horizontal>
+</bar-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"category"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"5"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"int"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"220px"</span>
+  <span class="na">horizontal</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>breakdown-by</code> makes one series per value, side by side or <code>stacked</code>:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Result</label><label for="__tabbed_3_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><bar-chart
+  table="orders"
+  measure="sum(revenue)"
+  by="month"
+  breakdown-by="channel"
+  format="eur"
+  height="300px"
+  stacked>
+</bar-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"month"</span>
+  <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"300px"</span>
+  <span class="na">stacked</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="line-chart">Line chart<a class="headerlink" href="#line-chart" title="Permanent link">¶</a></h3>
+<p>A dimension holding dates gets a time axis.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Result</label><label for="__tabbed_4_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><line-chart
+  table="orders"
+  measure="sum(revenue)"
+  by="month"
+  breakdown-by="category"
+  format="eur"
+  height="300px">
+</line-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"month"</span>
+  <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"category"</span>
+  <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">height</span><span class="o">=</span><span class="s">"300px"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>stacked</code> adds the series up. With named measures, a time series needs no <code>by</code>, and <code>compare</code> draws the other period as a dashed line:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">granularity</span><span class="o">=</span><span class="s">"month"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<h3 id="pie-and-doughnut-chart">Pie and doughnut chart<a class="headerlink" href="#pie-and-doughnut-chart" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Result</label><label for="__tabbed_5_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid" markdown>
+<p><pie-chart table="orders" measure="count(*)" by="channel" height="260px"></pie-chart></p>
+<p><doughnut-chart table="orders" measure="sum(revenue)" by="customer_type" format="eur" height="260px"></doughnut-chart></p>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">pie-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">pie-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">doughnut-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"customer_type"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">height</span><span class="o">=</span><span class="s">"260px"</span><span class="p">&gt;&lt;/</span><span class="nt">doughnut-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="key-figures">Key figures<a class="headerlink" href="#key-figures" title="Permanent link">¶</a></h2>
+<h3 id="score-card">Score card<a class="headerlink" href="#score-card" title="Permanent link">¶</a></h3>
+<p>One figure with its title. Without <code>title</code>, the name of the measure is used, or the label your server gives.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Result</label><label for="__tabbed_6_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="grid cards kpis" markdown>
+<ul>
+<li>
+<p><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></p>
+</li>
+<li>
+<p><score-card title="Orders" table="orders" measure="count(*)" format="int"></score-card></p>
+</li>
+<li>
+<p><score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card></p>
+</li>
+</ul>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Revenue"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Orders"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">title</span><span class="o">=</span><span class="s">"Average order"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>With named measures, <code>compare</code> adds a colored badge with the variation against the other period:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>.</p>
+<h3 id="simple-value">Simple value<a class="headerlink" href="#simple-value" title="Permanent link">¶</a></h3>
+<p>The figure alone, to place in a sentence or a title.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Result</label><label for="__tabbed_7_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>The shop took <strong><simple-value table="orders" measure="count(*)" format="int"></simple-value></strong> orders from <strong><simple-value table="orders" measure="count(distinct country)"></simple-value></strong> countries.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code>The shop took <span class="p">&lt;</span><span class="nt">simple-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">simple-value</span><span class="p">&gt;</span> orders
+from <span class="p">&lt;</span><span class="nt">simple-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(distinct country)"</span><span class="p">&gt;&lt;/</span><span class="nt">simple-value</span><span class="p">&gt;</span> countries.
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="tables">Tables<a class="headerlink" href="#tables" title="Permanent link">¶</a></h2>
+<h3 id="data-table">Data table<a class="headerlink" href="#data-table" title="Permanent link">¶</a></h3>
+<p>Several measures, with columns always shown in the declared order: dimensions, attributes, measures. Click a column header to sort, click a row to filter the other components (<code>Ctrl</code> / <code>Cmd</code> + click to select several rows).</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Result</label><label for="__tabbed_8_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><data-table
+  table="orders"
+  by="country"
+  measures="sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"
+  formats="Revenue:eur, Orders:int, Average:eur"
+  sort-by="Revenue desc">
+</data-table></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">data-table</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country"</span>
+  <span class="na">measures</span><span class="o">=</span><span class="s">"sum(revenue) as Revenue, count(*) as Orders, round(avg(revenue), 2) as Average"</span>
+  <span class="na">formats</span><span class="o">=</span><span class="s">"Revenue:eur, Orders:int, Average:eur"</span>
+  <span class="na">sort-by</span><span class="o">=</span><span class="s">"Revenue desc"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>by</code></td>
+<td>One or several dimensions: <code>by="country, channel"</code>. A click on a row filters on the first.</td>
+</tr>
+<tr>
+<td><code>measures</code></td>
+<td>Several measures. Commas inside parentheses do not split: <code>round(avg(revenue), 2)</code> is one measure.</td>
+</tr>
+<tr>
+<td><code>formats</code></td>
+<td>A format per column: <code>formats="Revenue:eur, Orders:int"</code>.</td>
+</tr>
+<tr>
+<td><code>max-height</code></td>
+<td>The height from which the table scrolls, under a fixed header: <code>max-height="400px"</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">¶</a></h2>
+<p>Filters apply to the whole page: every component asks again with the new selection.</p>
+<h3 id="period">Period<a class="headerlink" href="#period" title="Permanent link">¶</a></h3>
+<p>Quick presets and two dates. It applies to the tables that declare a <code>date-column</code>, or is sent to your server.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:2"><input checked="checked" id="__tabbed_9_1" name="__tabbed_9" type="radio" /><input id="__tabbed_9_2" name="__tabbed_9" type="radio" /><div class="tabbed-labels"><label for="__tabbed_9_1">Result</label><label for="__tabbed_9_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><date-range-filter presets="all,30d,90d,365d,ytd" max="2026-11-30"></date-range-filter></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">date-range-filter</span> <span class="na">presets</span><span class="o">=</span><span class="s">"all,30d,90d,365d,ytd"</span> <span class="na">max</span><span class="o">=</span><span class="s">"2026-11-30"</span><span class="p">&gt;&lt;/</span><span class="nt">date-range-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>presets</code></td>
+<td>Among <code>all</code>, <code>7d</code>, <code>30d</code>, <code>90d</code>, <code>365d</code> (any number of days), <code>mtd</code> and <code>ytd</code>.</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>The last day of the presets, when it is not today: the last day of your data.</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>The period at start: a preset (<code>default="90d"</code>) or two dates (<code>default="2026-06-01, 2026-11-29"</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="10:2"><input checked="checked" id="__tabbed_10_1" name="__tabbed_10" type="radio" /><input id="__tabbed_10_2" name="__tabbed_10" type="radio" /><div class="tabbed-labels"><label for="__tabbed_10_1">Result</label><label for="__tabbed_10_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><ui-filter dimension="channel" type="segmented" table="orders" label="Channel"></ui-filter></p>
+<p><ui-filter dimension="category" type="select" table="orders" label="Category"></ui-filter></p>
+<p><ui-filter dimension="customer_type" value="Returning" type="toggle" label="Returning customers only"></ui-filter></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Channel"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"category"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Category"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"customer_type"</span> <span class="na">value</span><span class="o">=</span><span class="s">"Returning"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Returning customers only"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dimension</code></td>
+<td>The dimension to filter on.</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>select</code> (default), <code>segmented</code> (buttons) or <code>toggle</code> (a checkbox).</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>The choices: <code>options="Web, Store"</code>, or with labels <code>options="web:Online, store:In store"</code>. Without it, the values are read from the data: from <code>table</code>, or asked to your server.</td>
+</tr>
+<tr>
+<td><code>table</code></td>
+<td>Where to read the values, with SQL expressions.</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>The text before the control. <code>label=""</code> for none.</td>
+</tr>
+<tr>
+<td><code>multiple</code></td>
+<td>A select that takes several values.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>For a toggle on a dimension: the value it filters on.</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>The selection at start: <code>default="Web"</code>, <code>default="Web, Store"</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="option-of-the-page">Option of the page<a class="headerlink" href="#option-of-the-page" title="Permanent link">¶</a></h3>
+<p>With <code>option</code> instead of <code>dimension</code>, the control sets an option of the page rather than a filter. Two options are known to the components, and you can add your own:</p>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Drives every component written with `granularity` and no value --&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"date_granularity"</span> <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span> <span class="na">options</span><span class="o">=</span><span class="s">"week:Week, month:Month"</span> <span class="na">default</span><span class="o">=</span><span class="s">"month"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- Drives every component written with `compare` and no value --&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span>
+  <span class="na">option</span><span class="o">=</span><span class="s">"period_comparison_method"</span>
+  <span class="na">type</span><span class="o">=</span><span class="s">"segmented"</span>
+  <span class="na">options</span><span class="o">=</span><span class="s">"prev_period:vs previous period, yoy:vs last year"</span>
+  <span class="na">default</span><span class="o">=</span><span class="s">"yoy"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- A switch of your own, read by your server --&gt;</span>
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
+<h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
+<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers.</p>
+<h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
+<p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>The name components use in <code>table="..."</code>.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>A Parquet, CSV or JSON file, or an API that returns JSON.</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td>The columns to keep or compute, as in a SQL <code>select</code>. <code>*</code> by default.</td>
+</tr>
+<tr>
+<td><code>date-column</code></td>
+<td>The column the period of the page applies to.</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>parquet</code>, <code>csv</code>, <code>tsv</code> or <code>json</code>, when the address does not end with it.</td>
+</tr>
+</tbody>
+</table>
+<p>Without <code>url</code>: set <code>element.data = records</code>, then call <code>element.load(true)</code>. It emits <code>data-loaded</code> when its data is ready.</p>
+<h3 id="source-view">Source view<a class="headerlink" href="#source-view" title="Permanent link">¶</a></h3>
+<p>A SQL query over the tables of the page, used as a table.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-view</span> <span class="na">name</span><span class="o">=</span><span class="s">"top_days"</span><span class="p">&gt;</span>
+  select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
+<span class="p">&lt;/</span><span class="nt">source-view</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><code>name</code> and <code>date-column</code> as above. A script reads it with <code>window.dashboard.query('top_days')</code>.</p>
+<h3 id="source-api">Source API<a class="headerlink" href="#source-api" title="Permanent link">¶</a></h3>
+<p>Sends the queries of the page to your server, one <code>POST</code> per render: the <a href="../guides/backend/">backend setup</a>. The components then use named measures.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span> <span class="na">body</span><span class="o">=</span><span class="s">'{"workspace": "emea"}'</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>Where the queries go, relative to the page.</td>
+</tr>
+<tr>
+<td><code>body</code></td>
+<td>A JSON object added to every request.</td>
+</tr>
+<tr>
+<td><code>credentials</code></td>
+<td><code>same-origin</code> (default) or <code>include</code>, for an API on another site.</td>
+</tr>
+</tbody>
+</table>
+<p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/backend/#who-is-looking">Who is looking</a>.</p>
+<h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
+<p>Three components to look at a dataset before building its dashboard.</p>
+<h3 id="bar-chart-grid">Bar chart grid<a class="headerlink" href="#bar-chart-grid" title="Permanent link">¶</a></h3>
+<p>One small chart per dimension, all filtering each other. Without <code>by</code>, every text column of the table gets its chart.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="11:2"><input checked="checked" id="__tabbed_11_1" name="__tabbed_11" type="radio" /><input id="__tabbed_11_2" name="__tabbed_11" type="radio" /><div class="tabbed-labels"><label for="__tabbed_11_1">Result</label><label for="__tabbed_11_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><bar-chart-grid
+  table="orders"
+  measure="count(*)"
+  by="country, channel, category, customer_type"
+  limit="6"
+  horizontal>
+</bar-chart-grid></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart-grid</span>
+  <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span>
+  <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span>
+  <span class="na">by</span><span class="o">=</span><span class="s">"country, channel, category, customer_type"</span>
+  <span class="na">limit</span><span class="o">=</span><span class="s">"6"</span>
+  <span class="na">horizontal</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">bar-chart-grid</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.</p>
+<h3 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">¶</a></h3>
+<p>In a static page, <code>&lt;tables-list-chart&gt;</code> lists the tables of the page and <code>&lt;table-description-chart&gt;</code> the columns of one:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="12:2"><input checked="checked" id="__tabbed_12_1" name="__tabbed_12" type="radio" /><input id="__tabbed_12_2" name="__tabbed_12" type="radio" /><div class="tabbed-labels"><label for="__tabbed_12_1">Result</label><label for="__tabbed_12_2">HTML</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><table-description-chart table="orders"></table-description-chart></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">table-description-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span><span class="p">&gt;&lt;/</span><span class="nt">table-description-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="what-every-component-does">What every component does<a class="headerlink" href="#what-every-component-does" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>It waits.</strong> A grey placeholder is shown until the first answer, and the content is dimmed while a new one loads.</li>
+<li><strong>It says when there is nothing</strong>: "No data" for an empty answer.</li>
+<li><strong>It shows its error</strong>: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.</li>
+<li><strong>It filters the page</strong>: a click on a value of its <code>by</code> dimension selects it, <code>Ctrl</code> / <code>Cmd</code> + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.</li>
+<li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, formats, language</a>.</li>
+</ul>
+<p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
+<script type="module" src="../src/bi-components.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
