@@ -8,6 +8,11 @@
 .md-typeset .md-button:hover, .md-typeset .md-button:focus { background-color: rgba(8, 145, 178, .08); border-color: #0e7490; color: #0e7490; }
 .md-typeset .md-button--primary { background-color: #0891b2; border-color: #0891b2; color: #fff; }
 .md-typeset .md-button--primary:hover, .md-typeset .md-button--primary:focus { background-color: #0e7490; border-color: #0e7490; color: #fff; box-shadow: 0 .3rem .9rem rgba(14, 116, 144, .28); }
+/* Buttons next to each other: a gap between them; on phones, one per line, all the same width */
+.md-typeset .md-button { margin: .25rem .4rem .25rem 0; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .md-button { display: block; width: 100%; margin: .5rem 0 0; padding: .6em 1em; text-align: center; font-size: .75rem; }
+}
 .md-nav__link:hover, .md-tabs__link:hover { color: #0e7490; }
 .md-tabs__link:hover { color: #fff; }
 .md-copyright a { color: inherit; text-decoration: underline; }
