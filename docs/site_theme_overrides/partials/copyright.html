@@ -1,0 +1,16 @@
+{#- The footer: the comparison pages (extra.compare in mkdocs.yml), then the copyright -#}
+<div class="md-copyright">
+  {% if config.extra.compare %}
+    <div class="md-copyright__compare">
+      Compare:
+      {% for item in config.extra.compare %}
+        <a href="{{ item.path | url }}">{{ item.name }}</a>{% if not loop.last %} · {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if config.copyright %}
+    <div class="md-copyright__highlight">
+      {{ config.copyright }}
+    </div>
+  {% endif %}
+</div>

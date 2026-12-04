@@ -92,6 +92,10 @@ extra_css:
   - stylesheets/extra.css
 extra:
   generator: false
+  # Comparison pages, linked from the footer of every page (not in the menu)
+  compare:
+    - name: BI Components vs Evidence
+      path: compare/evidence.md
   social:
     - icon: fontawesome/solid/globe
       link: https://unytics.io

@@ -82,3 +82,12 @@
 
 /* ---- key figures side by side: narrower cards than the default grid */
 .md-typeset .grid.cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+
+/* On a phone the first column of a comparison wraps, to leave room for the others */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .compare table td:first-child { white-space: normal; }
+  .md-typeset .compare table th, .md-typeset .compare table td { padding: 0.6em 0.7em; min-width: 6.5em; }
+}
+
+/* ---- footer: links to the comparison pages */
+.md-copyright__compare { margin-bottom: 0.2em; }
