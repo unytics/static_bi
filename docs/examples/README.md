@@ -14,7 +14,9 @@ Working pages for each of the three [setups](../guides/index.md). Every example 
 
     It is not connected to a model; everything after the model is real: the sandboxed frame, queries answered by a DuckDB engine on the server, row-level security for the viewer, and a hostile dashboard being stopped.
 
-    [Open](https://unytics.io/bi-components/examples/playground/) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) · [Guide](../guides/generative-ai.md)
+    [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
+
+    [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) · [Guide](../guides/generative-ai.md)
 
 </div>
 
