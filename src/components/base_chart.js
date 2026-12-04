@@ -44,6 +44,30 @@ export function followDashboard(bind) {
   };
 }
 
+// Attributes that do not describe what a component shows: set by the component itself (data-state),
+// or by the page for its layout (class, style...).
+const IGNORED_ATTRIBUTES = /^(data-|aria-)|^(class|style|id|hidden|slot|role|tabindex)$/;
+
+// Calls `onChange(names)` when attributes of `element` change: once for the changes made together (a
+// framework re-rendering a component, a script setting several attributes), and only for a value that
+// differs from the previous one. Returns a function that stops.
+export function watchAttributes(element, onChange) {
+  const observer = new MutationObserver((records) => {
+    const previous = new Map();
+    for (const record of records) {
+      if (!previous.has(record.attributeName)) {
+        previous.set(record.attributeName, record.oldValue);
+      }
+    }
+    const names = [...previous].filter(([name, before]) => !IGNORED_ATTRIBUTES.test(name) && element.getAttribute(name) !== before).map(([name]) => name);
+    if (names.length) {
+      onChange(names);
+    }
+  });
+  observer.observe(element, { attributes: true, attributeOldValue: true });
+  return () => observer.disconnect();
+}
+
 // Labels are in English unless the page says <html lang="fr">
 const FRENCH = (document.documentElement.lang || '').toLowerCase().startsWith('fr');
 export const t = (french, english) => (FRENCH ? french : english);
@@ -160,9 +184,13 @@ class ChartElement extends HTMLElement {
       this.unsubscribe = dashboard.subscribe((change) => this.on_change(change));
       this.render({ force: true });
     });
+    // An attribute changed by a script or a framework (React, Vue, Svelte): the component follows it
+    this.stop_watching?.();
+    this.stop_watching = watchAttributes(this, (names) => this.on_attributes_change(names));
   }
 
   disconnectedCallback() {
+    this.stop_watching?.();
     this.stop_following?.();
     this.unsubscribe?.();
     this.render_token += 1;  // a render still running is abandoned
@@ -176,13 +204,15 @@ class ChartElement extends HTMLElement {
   init_html() {
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `
-      <style>${BASE_CSS}${this.css}</style>
+      <style></style>
       <div class="bic-title" hidden></div>
       <div class="bic-body">
         <div class="bic-content"></div>
         <div class="bic-overlay" hidden></div>
       </div>
     `;
+    this.styleElement = this.shadowRoot.querySelector('style');
+    this.styleElement.textContent = BASE_CSS + this.css;
     this.titleElement = this.shadowRoot.querySelector('.bic-title');
     this.contentElement = this.shadowRoot.querySelector('.bic-content');
     this.overlayElement = this.shadowRoot.querySelector('.bic-overlay');
@@ -226,6 +256,13 @@ class ChartElement extends HTMLElement {
   on_theme_change() {
   }
 
+  // Attributes changed after the first render: the style may depend on them (height), the query too.
+  // `render` asks the connector again only when the query changed; otherwise it draws the last answer again.
+  on_attributes_change(names) {
+    this.styleElement.textContent = BASE_CSS + this.css;
+    this.render();
+  }
+
   // states: loading (skeleton on first load, dimmed content afterwards) | ready | empty | error
   set_state(state, message = '') {
     this.state = state;
@@ -245,8 +282,9 @@ class ChartElement extends HTMLElement {
       ''
     );
     const title = this.getAttribute('title');
-    if (title && this.show_title !== false) {
-      this.titleElement.hidden = false;
+    const show_title = Boolean(title) && this.show_title !== false;
+    this.titleElement.hidden = !show_title;
+    if (show_title) {
       this.titleElement.textContent = title;
     }
   }
