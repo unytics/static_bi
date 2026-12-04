@@ -1,0 +1,920 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/compare/streamlit/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>BI Components vs Streamlit - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="BI Components vs Streamlit · BI Components">
+  <meta property="og:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta property="og:url" content="https://unytics.io/bi-components/compare/streamlit/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BI Components vs Streamlit · BI Components">
+  <meta name="twitter:description" content="AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script defer data-domain="unytics.io" src="https://plausible.io/js/script.js"></script>
+  <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#bi-components-vs-streamlit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              BI Components vs Streamlit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../components/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Components
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="bi-components-vs-streamlit">BI Components vs Streamlit<a class="headerlink" href="#bi-components-vs-streamlit" title="Permanent link">¶</a></h1>
+<p><a href="https://streamlit.io">Streamlit</a> turns a Python script into a web application: you call <code>st.bar_chart(df)</code> and a chart appears, with no HTML, no JavaScript and no API to write. It is the most used way to build a data app in Python, and it is open source (Apache 2.0, developed by Snowflake).</p>
+<p>BI Components and Streamlit both make dashboards, from opposite ends:</p>
+<ul>
+<li><strong>In Streamlit, a Python server builds the page.</strong> Your script runs on the server, from top to bottom, each time someone touches a widget. It loads the data, computes, and sends the browser what to draw. The application is the script.</li>
+<li><strong>With BI Components, the browser builds the page.</strong> The dashboard is HTML. Each tag asks for its data, and the page filters itself when someone clicks. A server, in any language, only answers queries. The dashboard is a text, which a person or a model can write, and which another application can display.</li>
+</ul>
+<p>They are not rivals as often as this page suggests: BI Components <a href="#together">runs inside a Streamlit app</a>, and that is one of its main uses.</p>
+<div class="compare">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Choose Streamlit</th>
+<th>Choose BI Components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You are building</td>
+<td>A data application in Python: dashboards, forms, what-if tools, chat</td>
+<td>Dashboards inside a product or a site that already exists</td>
+</tr>
+<tr>
+<td>Who writes it</td>
+<td>A Python developer or a data scientist, with a coding agent</td>
+<td>Anyone who writes HTML, or a model answering a user</td>
+</tr>
+<tr>
+<td>When it is written</td>
+<td>Before: code, reviewed and deployed</td>
+<td>Before, or at the moment a user asks</td>
+</tr>
+<tr>
+<td>Who reads it</td>
+<td>Colleagues, on the address of the app</td>
+<td>The users of your application, in your pages</td>
+</tr>
+<tr>
+<td>Logic between the charts</td>
+<td>Python: anything you can compute</td>
+<td>Queries: measures, dimensions, filters</td>
+</tr>
+<tr>
+<td>A click costs</td>
+<td>A round trip to the server and a run of the script</td>
+<td>A query, or nothing</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>This page was written in December 2026, from the source and the documentation of Streamlit 1.67. Streamlit releases every two or three weeks: check <a href="https://docs.streamlit.io">its documentation</a> for what changed since.</p>
+<h2 id="the-same-dashboard-twice">The same dashboard, twice<a class="headerlink" href="#the-same-dashboard-twice" title="Permanent link">¶</a></h2>
+<p>Revenue, and revenue by country, with a filter on the channel.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Streamlit</label><label for="__tabbed_1_2">BI Components</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">streamlit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">st</span>
+
+<span class="n">conn</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">connection</span><span class="p">(</span><span class="s2">"sql"</span><span class="p">)</span>
+<span class="n">channel</span> <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Channel"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"Web"</span><span class="p">,</span> <span class="s2">"Store"</span><span class="p">])</span>
+
+<span class="n">df</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
+    <span class="s2">"select country, sum(revenue) as revenue from orders"</span>
+    <span class="s2">" where channel = :channel group by country"</span><span class="p">,</span>
+    <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"channel"</span><span class="p">:</span> <span class="n">channel</span><span class="p">},</span>
+    <span class="n">ttl</span><span class="o">=</span><span class="s2">"10m"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">st</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Revenue"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">revenue</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2"> €"</span><span class="p">,</span> <span class="n">border</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">st</span><span class="o">.</span><span class="n">bar_chart</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"country"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"revenue"</span><span class="p">)</span>
+</code></pre></div>
+<p>The whole application: <code>streamlit run app.py</code>. To filter the page by a click on a bar, add <code>on_select="rerun"</code> to a chart and write the filtering in Python.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">ui-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span><span class="p">&gt;&lt;/</span><span class="nt">ui-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>A piece of a page. The endpoint <code>/api/queries</code> is yours to write, once for every dashboard: see <a href="../../guides/backend/">Your backend</a>. A click on a bar filters the rest.</p>
+</div>
+</div>
+</div>
+<p>Streamlit has less to set up: one file, and it runs. BI Components has less to write per dashboard, once the endpoint exists.</p>
+<h2 id="what-each-one-does">What each one does<a class="headerlink" href="#what-each-one-does" title="Permanent link">¶</a></h2>
+<div class="compare">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Streamlit</th>
+<th>BI Components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A dashboard is</td>
+<td>A Python script, run by a server</td>
+<td>HTML, with <a href="../../components/">custom elements</a></td>
+</tr>
+<tr>
+<td>Charts</td>
+<td>Simple ones (line, bar, area, scatter, map), and any chart of Altair, Vega-Lite, ECharts, Plotly, deck.gl or Matplotlib</td>
+<td>Bar, line, pie, doughnut. Others with <a href="../../guides/custom-charts/">your own ECharts code</a></td>
+</tr>
+<tr>
+<td>Key figures</td>
+<td><code>st.metric</code>: value, variation, sparkline</td>
+<td>Score card: value, comparison with another period computed by the query</td>
+</tr>
+<tr>
+<td>Tables</td>
+<td>A spreadsheet-like grid: search, column types (links, images, bars, sparklines), pinned columns, CSV, lazy loading. An editable version.</td>
+<td>One sortable table with several dimensions and measures</td>
+</tr>
+<tr>
+<td>Inputs</td>
+<td>Some 25 widgets: select, slider, date, text, pills, file upload, forms</td>
+<td>Period with presets, select, buttons, toggle</td>
+</tr>
+<tr>
+<td>More than dashboards</td>
+<td>Forms and write-back, file upload, chat, pages, dialogs, sign-in</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Click on a chart to filter the page</td>
+<td>With <code>on_select</code> and Python you write; each click runs the script</td>
+<td>Built in, on every chart and table</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Anything Python reaches: data frames, SQL connections, APIs</td>
+<td>Files in the browser (CSV, Parquet, JSON), or whatever your backend queries</td>
+</tr>
+<tr>
+<td>What the browser receives</td>
+<td>The data frames given to the charts and tables</td>
+<td>The rows each component asked for: aggregates</td>
+</tr>
+<tr>
+<td>Named measures</td>
+<td>None: you write the query or the pandas code</td>
+<td>Yes, <a href="../../guides/sandbox/#4-named-measures-sql-expressions-named-queries">defined on your server</a></td>
+</tr>
+<tr>
+<td>Sign-in and rights</td>
+<td><code>st.login</code> (OpenID Connect); what each user sees is your Python</td>
+<td>Those of your application</td>
+</tr>
+<tr>
+<td>Show it in a product</td>
+<td>An <code>&lt;iframe&gt;</code> on the whole application</td>
+<td>Tags in your page, or a <a href="../../guides/sandbox/">sandboxed frame</a></td>
+</tr>
+<tr>
+<td>Dashboards written by a model</td>
+<td>An agent writes the Python, a developer deploys it</td>
+<td>A model writes HTML, shown at once in a sandbox: <a href="../../guides/generative-ai/">Generative AI</a></td>
+</tr>
+<tr>
+<td>Look</td>
+<td>A theme (colors, fonts, radii). Custom CSS is discouraged.</td>
+<td>Your HTML and CSS</td>
+</tr>
+<tr>
+<td>To run it</td>
+<td>A Python server with a WebSocket per open tab</td>
+<td>A <code>&lt;script&gt;</code> tag, and one endpoint; or nothing, for a static page</td>
+</tr>
+<tr>
+<td>Hosting</td>
+<td>Yours, Snowflake, or Community Cloud (free, for public apps)</td>
+<td>Wherever your pages are</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="when-to-use-which">When to use which<a class="headerlink" href="#when-to-use-which" title="Permanent link">¶</a></h2>
+<p><strong>Your team writes Python, and nobody wants a frontend.</strong> Use Streamlit. Nothing else gets a data scientist from a notebook to an application as fast, and the result has forms, tabs, sign-in and a theme.</p>
+<p><strong>The application computes.</strong> Use Streamlit. A forecast that reruns when a slider moves, a model scored on an uploaded file, an approval written back to a table: the logic is Python, between two widgets. BI Components only displays the answers to queries.</p>
+<p><strong>You need a chart that BI Components does not have.</strong> Use Streamlit: it draws whatever Altair, Plotly, ECharts or deck.gl can draw, from a data frame.</p>
+<p><strong>Your data is in Snowflake and the readers are colleagues.</strong> Use Streamlit in Snowflake: the application runs next to the data, with the access rules of the warehouse.</p>
+<p><strong>You are adding dashboards to a product that exists.</strong> Use BI Components. A Streamlit application is a server and a page of its own: it enters another site as an iframe on the whole application, with its own sign-in. BI Components tags go in your pages, next to your interface, and their queries go to your API with the session of your user. Streamlit's own documentation points to a custom stack when the application is customer-facing at large scale or when the interface is the product.</p>
+<p><strong>Your users ask questions, and a model answers with a dashboard.</strong> Use BI Components. In Streamlit, a dashboard is Python that runs on your server: letting a model write it for each question means running generated code with the rights of the application. An HTML dashboard runs in the browser of the person who asked, in a <a href="../../guides/security/">sandbox</a>, and can only ask for what that person may see. If your chat is a Streamlit app, keep it: <a href="#together">the sandbox goes inside</a>.</p>
+<p><strong>Many people read the same dashboard.</strong> Use BI Components. A Streamlit server keeps a connection, a thread and a state for each open tab, and several replicas need sticky sessions. A page of tags is static, and its endpoint is stateless: it scales like any API, and caches like one.</p>
+<p><strong>The page must react at once.</strong> Use BI Components. A click on a bar highlights it immediately, and the other charts ask only for their own data. In Streamlit the click goes to the server, the script (or a fragment of it) runs, and the page is sent again.</p>
+<p><strong>You have a file and no server.</strong> Use BI Components: a <a href="../../guides/static-page/">static page</a> queries a CSV or Parquet file in the browser.</p>
+<h2 id="technical-choices">Technical choices<a class="headerlink" href="#technical-choices" title="Permanent link">¶</a></h2>
+<h3 id="who-builds-the-page">Who builds the page<a class="headerlink" href="#who-builds-the-page" title="Permanent link">¶</a></h3>
+<p>Streamlit's model is its best idea and its main limit. The script is the application: no callbacks to wire, no state to synchronize, no API between a front and a back. To make this work, the server keeps a session for each browser tab and runs the script again at every interaction. The browser sends the state of the widgets over a WebSocket; the server sends back the elements to draw, as a stream of differences.</p>
+<p>What it costs is known, and Streamlit has an answer to each part:</p>
+<ul>
+<li>slow code runs again, so results are cached (<code>st.cache_data</code>), by default for all users at once;</li>
+<li>the whole script runs for one click, so a part can be isolated (<code>st.fragment</code>);</li>
+<li>several inputs make several runs, so they can be grouped (<code>st.form</code>);</li>
+<li>state lives in the memory of one process, so replicas need session affinity.</li>
+</ul>
+<p>BI Components has no script. A page is a set of components that each know what they show. The state of the page (the selection, the period) lives in the browser, in <code>window.dashboard</code>. When it changes, each component sends its query again, and the server that answers knows nothing of the page: it gets a batch of queries, and returns rows.</p>
+<p>The first model can express anything. The second can only express a dashboard, and that is why a dashboard can be handed over: stored as text, written by a model, shown by another application.</p>
+<h3 id="what-travels">What travels<a class="headerlink" href="#what-travels" title="Permanent link">¶</a></h3>
+<p>In Streamlit, data goes to the browser as data frames: the one you give to <code>st.bar_chart</code> or <code>st.dataframe</code> is serialized in Arrow and sent whole. Aggregating first is your code, in SQL or pandas. The documentation gives the limits: every row of a chart is sent to the browser, and a table loads lazily above 150,000 rows.</p>
+<p>In BI Components a tag is a query: <code>measure="revenue" by="country"</code> asks for one row per country. The aggregation is done by the database, for every component, and nothing else can be asked. There is no table of raw data in the page to begin with. On the other hand, a page cannot compute anything: what is not a measure of your server or a SQL expression does not exist.</p>
+<h3 id="filtering-by-a-click">Filtering by a click<a class="headerlink" href="#filtering-by-a-click" title="Permanent link">¶</a></h3>
+<p>Streamlit's charts can return a selection: <code>on_select="rerun"</code> on an Altair, Vega-Lite, ECharts, Plotly or deck.gl chart, or on a table. The selection is a value in Python, and the script filters the other charts with it. It is flexible (a click can do anything) and it is code: for each chart, read the selection, filter the data, draw again. Each click is a run on the server. Charts of the same Altair specification can be linked in the browser; separate elements cannot.</p>
+<p>In BI Components this is the default behavior and not a feature to build: a click on a value of any chart or table filters every other component, the clicked chart keeps showing all its values, and no attribute is needed. It does nothing else.</p>
+<h3 id="code-from-someone-else">Code from someone else<a class="headerlink" href="#code-from-someone-else" title="Permanent link">¶</a></h3>
+<p>Streamlit trusts the author of an application completely, and says so. The script runs on the server with the rights of the process. Its ways to add HTML or JavaScript run with the rights of the page:</p>
+<ul>
+<li><code>st.html</code> removes scripts unless you allow them; allowed, they run in the page of the application;</li>
+<li>a custom component of the first generation, and <code>st.iframe</code>, run in a frame whose sandbox allows <code>allow-same-origin</code> with <code>allow-scripts</code>. The source explains the choice: it "basically un-sandboxes" the frame, and makes nothing less secure, since the Python of a component is not sandboxed either;</li>
+<li>a custom component of the second generation is mounted in the page itself. The source calls it "trusted code execution".</li>
+</ul>
+<p>This is consistent: a Streamlit application is written by its team, and its components are libraries that team installs.</p>
+<p>BI Components was designed for the other case, a dashboard written by a model or by a customer. It runs in a frame with <code>allow-scripts</code> only: no access to the page, to cookies, or to the network. Its queries are rebuilt from a strict schema by the page that holds it, then checked by your server, which applies the rights of the viewer. See the <a href="../../guides/security/">security model</a>.</p>
+<h3 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">¶</a></h3>
+<p>Both projects were shaped by language models, in two different places.</p>
+<p>Streamlit calls itself "the agent-native data app framework". The agent it has in mind is a <strong>coding agent</strong>: it writes the Python of the application, with skills installed by <code>streamlit skills</code>, and a developer reviews and deploys. Streamlit's page on the subject says it plainly: a report made in a chat is a snapshot, an application is what a team relies on. Since 1.67 an application can also be <strong>read</strong> by an agent, over HTTP or MCP: its elements as data, its widgets as inputs.</p>
+<p>BI Components is about the snapshot. A user asks a question, a model answers with a dashboard, and it is on screen at once, on live data, with the rights of that user. Nothing is deployed, so nothing can be reviewed: the format has to be safe by itself.</p>
+<p>A team can want both. The dashboards that matter become applications; the questions of the day get an answer in the chat.</p>
+<h2 id="together">Together<a class="headerlink" href="#together" title="Permanent link">¶</a></h2>
+<p>A Streamlit application can show BI Components dashboards. The dashboard is one custom component whose JavaScript calls <code>embedDashboard</code>: Streamlit draws the chat, the sidebar and the widgets, and the component shows the HTML written by the model, in its sandbox. The queries of the dashboard come back to Python as the value of the component, and Python answers them with the rights of the signed-in user.</p>
+<ul>
+<li><a href="https://unytics.io/bi-components/examples/streamlit-basic/">A dashboard in a Streamlit app</a>: native widgets and one sandboxed dashboard. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic">Source</a>.</li>
+<li><a href="https://unytics.io/bi-components/examples/playground-streamlit/">The playground, served by Streamlit</a>: a whole chat interface as one component.</li>
+<li><a href="../../guides/python/#streamlit">How it works</a>, and the one thing to know: the queries of a render travel together, because a component has one value and each value is a run of the script.</li>
+</ul>
+<p>This is the setup to choose when the application is in Python and the dashboards are not written by its developers.</p>
+<h2 id="what-streamlit-has-that-bi-components-does-not">What Streamlit has that BI Components does not<a class="headerlink" href="#what-streamlit-has-that-bi-components-does-not" title="Permanent link">¶</a></h2>
+<p>Not counting what makes Streamlit an application framework (the script model, forms, file upload, chat, pages, sign-in, hosting), which BI Components leaves to your application. The list below is what a library of dashboard components could take from it.</p>
+<p><strong>Python</strong></p>
+<ul>
+<li>A package to install. Streamlit is <code>pip install streamlit</code>; BI Components has examples to copy. A Python package could hold the endpoint (validation of the queries, compilation to SQL, rights per viewer) and the Streamlit component, ready to import.</li>
+<li>A cache for the answers, with a lifetime and a refresh in the background: <code>st.cache_data</code> in one line.</li>
+<li>Connections with their secrets (<code>st.connection</code>), so that an endpoint is a few lines for Postgres, Snowflake or BigQuery.</li>
+</ul>
+<p><strong>Tables</strong></p>
+<ul>
+<li>Search.</li>
+<li>Column types: a link, an image, a progress bar, a sparkline, a number format per column set in one place.</li>
+<li>Pinned columns, columns to hide and reorder.</li>
+<li>Statistics of a column.</li>
+<li>Rows loaded as you scroll, for a long table.</li>
+<li>Download as CSV, and a setting to forbid it.</li>
+<li>Selection of rows, columns or cells.</li>
+</ul>
+<p><strong>Key figures</strong></p>
+<ul>
+<li>A sparkline in the card.</li>
+<li>A text beside the variation ("vs last month"), and a choice of what is good: up or down.</li>
+</ul>
+<p><strong>Charts</strong></p>
+<ul>
+<li>Area, scatter, map.</li>
+<li>A chart from a JSON description, with the answer of a query as its data: <code>st.echarts_chart</code> takes any ECharts option and binds a data frame to it, with no JavaScript. BI Components needs a script for a chart of your own.</li>
+<li>Selections by a box or a lasso, not only by a click.</li>
+<li>A text alternative for each chart, for screen readers, and an accessibility audit.</li>
+</ul>
+<p><strong>Inputs</strong></p>
+<ul>
+<li>A slider, a text field, a date with allowed and forbidden days, pills.</li>
+<li>A search in a long select.</li>
+<li>Inputs tied to the address of the page, to share a filtered view (<code>bind="query-params"</code>).</li>
+<li>Several inputs applied together by a button, to make one query.</li>
+</ul>
+<p><strong>Layout</strong></p>
+<ul>
+<li>Tabs, an expander, a popover, a dialog, a grid, as elements with one line each. In BI Components these are HTML and CSS.</li>
+<li>A skeleton with the shape of what is loading.</li>
+</ul>
+<p><strong>Refresh</strong></p>
+<ul>
+<li>A part of the page that asks again every N seconds.</li>
+</ul>
+<p><strong>Agents and tests</strong></p>
+<ul>
+<li>Skills for coding agents, installed by a command, that match the installed version.</li>
+<li>The documentation as <code>llms.txt</code>.</li>
+<li>A dashboard an agent can read: its figures as data, over HTTP or MCP, with no more access than the viewer.</li>
+<li>Tests without a browser: load a dashboard, set a filter, check what a component shows (<code>AppTest</code>).</li>
+</ul>
+<p><strong>Theme</strong></p>
+<ul>
+<li>A theme in one file: fonts, radii, three palettes for charts (categories, sequences, diverging).</li>
+</ul>
+<h2 id="what-bi-components-has-that-streamlit-does-not">What BI Components has that Streamlit does not<a class="headerlink" href="#what-bi-components-has-that-streamlit-does-not" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>A dashboard is a text</strong>, not a program: it can be stored, written by a model, and shown by another application.</li>
+<li><strong>It lives in your page.</strong> Any page, any framework, any backend language; no second application to host.</li>
+<li><strong>A sandbox</strong> for dashboards written by someone else, and queries that can be checked.</li>
+<li><strong>Filtering by a click, with nothing to write.</strong></li>
+<li><strong>Queries, not data frames.</strong> Each component asks for its aggregates; named measures are defined once on your server.</li>
+<li><strong>Comparisons with another period</strong>, computed by the query: <code>compare="yoy"</code>.</li>
+<li><strong>No state on the server.</strong> One stateless endpoint, one request per render; nothing is kept per reader.</li>
+<li><strong>No server at all</strong>, for a static page on a file.</li>
+<li><strong>Your HTML and CSS</strong> around the charts.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__compare">
+      Compare BI Components with:
+      
+        <a href="/bi-components/compare/evidence/">Evidence</a> · 
+      
+        <a href="/bi-components/compare/mosaic/">Mosaic</a> · 
+      
+        <a href="/bi-components/compare/nao/">nao</a> · 
+      
+        <a href="/bi-components/compare/streamlit/">Streamlit</a>
+      
+    </div>
+  
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "toc.integrate", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.prune", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
