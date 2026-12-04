@@ -143,9 +143,8 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sales-dashboard/>: static page, DuckDB-WASM in the browser
 - <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
-- <http://localhost:8000/docs/examples/fastapi-direct/?api=http://localhost:8001/api/queries>: static page whose queries go to the playground's FastAPI server (run it on port 8001 with `CORS_ORIGINS=http://localhost:8000`, see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally))
 
-The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
+The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 
 Tests:
 

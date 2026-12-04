@@ -11,10 +11,10 @@ Each query was already checked in the page by embedDashboard. It is checked agai
 the visitor's browser), then answered by DuckDB with the rights of the viewer.
 
 `POST api/queries` also answers pages that call it directly, without a frame: the example
-docs/examples/fastapi-direct uses it through the http-api connector. On unytics.io that page and this
-server share the same address (a Cloudflare Worker forwards this path), so no CORS is needed. To call it
-from a page served elsewhere, for instance `python3 -m http.server 8000` during development, list that
-page's origin: CORS_ORIGINS=http://localhost:8000
+docs/examples/fastapi-direct.md, a page of the documentation site, uses it through <source-api>. On
+unytics.io that page and this server share the same address (a Cloudflare Worker forwards this path), so
+no CORS is needed. To call it from a page served elsewhere, for instance `mkdocs serve` during
+development, list that page's origin: CORS_ORIGINS=http://127.0.0.1:8000
 """
 
 from __future__ import annotations

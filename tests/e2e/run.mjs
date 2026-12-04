@@ -460,6 +460,10 @@ await check('source-api: one POST per batch, and the right connector after each 
   assert.equal(requests.length, 1);  // the score card, the chart and the values of the filter: one request
   assert.equal(Object.keys(requests[0].queries).length, 3);
   assert.equal(requests[0].profile, 'hq');
+  // The defaults of the filters apply before the first request leaves
+  const first = Object.values(requests[0].queries).find((spec) => spec.metrics?.[0] === 'revenue' && !spec.dimensions);
+  assert.deepEqual(first.date_range, ['2026-06-01', '2026-11-29']);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getOptions()), { period_comparison_method: 'yoy' });
   assert.match(await text(page, 'score-card'), /Revenue 300/);
 
   step('body changed');
@@ -481,10 +485,12 @@ await check('source-api: one POST per batch, and the right connector after each 
 
   step('to another API page');
   const sent = requests.length;
-  await navigate(`<score-card title="Revenue" measure="revenue"></score-card><source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>`);
+  await navigate(`<score-card title="Revenue" measure="revenue"></score-card><date-range-filter default="90d" max="2026-11-30"></date-range-filter>
+    <source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>`);
   await settle(page);
   assert.equal(await page.evaluate(() => typeof window.dashboard.sql), 'undefined');
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});  // a fresh state: no filter of the first page
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getDateRange()), ['2026-09-02', '2026-11-30']);  // and its own defaults
   assert.equal(requests.length, sent + 1);
   assert.match(await text(page, 'score-card'), /Revenue 300/);
 

@@ -21,7 +21,7 @@ nav:
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
     - With your backend:
-      - FastAPI, without a frame: https://unytics.io/bi-components/examples/fastapi-direct/
+      - FastAPI, without a frame: examples/fastapi-direct.md
     - Embedded in an application:
       - Semantic layer: examples/sandbox-semantic-layer/host.html
       - Direct queries: examples/sandbox-direct-queries/host.html

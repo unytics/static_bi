@@ -386,7 +386,7 @@ Sends the queries of the page to your backend, one `POST` per batch, instead of 
 
 ### Date Range
 
-Quick presets and start / end dates. Applies to the tables declaring a `date-column` on their `<source-table>`.
+Quick presets and start / end dates. Applies to the tables declaring a `date-column` on their `<source-table>`. `default` gives the period at start: a preset (`default="90d"`) or two dates (`default="2026-06-01, 2026-11-29"`).
 
 === "UI"
     <date-range-filter presets="all,30d,90d,365d,ytd"></date-range-filter>
@@ -407,7 +407,10 @@ Quick presets and start / end dates. Applies to the tables declaring a `date-col
     <ui-filter dimension="company" type="segmented" options="AAPL, AMZN, GOOG"></ui-filter>
     <ui-filter dimension="region"></ui-filter>  <!-- semantic mode: the values are asked to the Host -->
     <ui-filter option="date_granularity" type="segmented" options="week:Week, month:Month"></ui-filter>
+    <ui-filter option="period_comparison_method" type="segmented" options="yoy, prev_period" default="yoy"></ui-filter>
     ```
+
+`default` gives the value at start: an option (`"true"` / `"false"` for a toggle), or the selected values of a dimension (`default="Web"`, `default="Web, Store"`). A default applies when the dashboard has no value yet: on each page with a `<source-api>`, which starts a new dashboard, including after an instant navigation.
 
 
 
