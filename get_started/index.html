@@ -837,9 +837,9 @@
 </ul>
 <h2 id="pin-a-version">Pin a version<a class="headerlink" href="#pin-a-version" title="Permanent link">¶</a></h2>
 <p>The address above always serves the latest version. For a page that must keep working as it is, load a fixed version instead, from npm through the jsDelivr CDN:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>; a change that could break a dashboard only happens in a new major version (<code>3.0.0</code>).</p>
+<p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>. Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.</p>
 <h2 id="your-own-script">Your own script<a class="headerlink" href="#your-own-script" title="Permanent link">¶</a></h2>
 <p>The components put <a href="../architecture/#windowdashboard"><code>window.dashboard</code></a> and <code>window.echarts</code> in the page. A <code>&lt;script type="module"&gt;</code> runs after the deferred script above, so both are there:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
@@ -851,7 +851,7 @@
 <p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v2.0.0/src/bi-components.js</code>.</p>
+<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.3.0/src/bi-components.js</code>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../bi_components/">All the components</a> and their attributes.</li>

@@ -1130,9 +1130,8 @@ A global filter only applies to the tables that have the filtered column.
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">dictionary</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="nx">attributes</span><span class="o">:</span><span class="w"> </span><span class="p">[...]</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// white lists</span>
 <span class="w">  </span><span class="nx">allowTableMode</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">                                                   </span><span class="c1">// reject mode "table" and raw SQL</span>
-<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w">                                 </span><span class="c1">// every validated query -&gt; { rows, meta }</span>
+<span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w">                                 </span><span class="c1">// every validated query -&gt; { rows, meta }; unknown names: throw</span>
 <span class="w">    </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span>
 <span class="w">    </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">regions</span><span class="w"> </span><span class="p">}),</span><span class="w">      </span><span class="c1">// your rules: row-level security</span>
 <span class="w">  </span><span class="p">}),</span>
@@ -1166,7 +1165,7 @@ A global filter only applies to the tables that have the filtered column.
 <td>Required. Gets every query once validated, and answers it: <code>{ rows, meta }</code>. Your rules go here: row-level security, cache keys. <code>spec</code> is a <code>QuerySpec</code>, or the id of a named query when <code>namedQueries</code> is a list of ids.</td>
 </tr>
 <tr>
-<td><code>dictionary</code>, <code>allowTableMode</code>, <code>tables</code>, <code>namedQueries</code>, <code>valuesMetric</code>, <code>timeColumn</code>, <code>comparisons</code>, <code>maxLimit</code>, <code>sanitizeParams</code></td>
+<td><code>allowTableMode</code>, <code>tables</code>, <code>namedQueries</code>, <code>valuesMetric</code>, <code>timeColumn</code>, <code>comparisons</code>, <code>maxLimit</code>, <code>sanitizeParams</code></td>
 <td>What a query may contain.</td>
 </tr>
 <tr>
@@ -1221,7 +1220,7 @@ A global filter only applies to the tables that have the filtered column.
 <p>Every query of the dashboard is checked before <code>resolveQuery</code> sees it:</p>
 <ul>
 <li>a message is accepted only if <code>event.source</code> is the iframe it created (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
-<li>every spec is rebuilt from a strict schema: names from the dictionary, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
+<li>every spec is rebuilt from a strict schema: names as lists of strings, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
 <li>a query with a dimension and no metric is "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
 <li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).</li>
 </ul>
@@ -1250,7 +1249,7 @@ A global filter only applies to the tables that have the filtered column.
 <p>The case to design for: a malicious author writes a dashboard (HTML <strong>and JavaScript</strong>, both allowed), and another person opens it. The dashboard then runs with the rights of the person looking at it.</p>
 <p><strong>What the author's code can do, by design</strong></p>
 <ul>
-<li>Query anything the viewer is allowed to see (dictionary and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.</li>
+<li>Query anything the viewer is allowed to see (your engine and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.</li>
 <li>Send messages to the Host: queries, filter changes, error reports.</li>
 </ul>
 <p><strong>What it cannot do</strong></p>
@@ -1280,7 +1279,7 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
-<td>The validation of every query; table mode is off by default.</td>
+<td>The validation of every query (table mode is off by default), then your engine, which refuses the names it does not know.</td>
 </tr>
 <tr>
 <td>See more than the viewer</td>

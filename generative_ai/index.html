@@ -806,15 +806,15 @@
               sandboxed frame: BI Components, custom scripts
                                │  "revenue by country, last 90 days"   (never SQL)
                                ▼
-              Host (your page): checks every request against your dictionary
+              Host (your page): checks the shape of every request
                                │
                                ▼
-              your backend: applies the viewer's rights, computes, answers
+              your backend: refuses unknown names, applies the viewer's rights, answers
 </code></pre></div>
 <ol>
 <li>Your chat sends the conversation to a model, with a <strong>system prompt</strong> that describes the components and your data dictionary.</li>
 <li>The model answers with HTML. Your application puts it in a <strong>sandboxed frame</strong> (<code>embedDashboard</code>), which can only load the files you chose, or none.</li>
-<li>Components ask for data: names of your dictionary, or expressions on the tables you expose. The <strong>Host</strong> (<code>embedDashboard</code>) rejects anything else.</li>
+<li>Components ask for data: names of your dictionary, or expressions on the tables you expose. The <strong>Host</strong> (<code>embedDashboard</code>) rejects anything else than plain names and values, and your engine, in <code>resolveQuery</code>, rejects the names it does not know.</li>
 <li>Your <strong>backend</strong> adds what depends on the person (row-level security) and computes the answer.</li>
 </ol>
 <p>Steps 2 to 4 are what this project provides. See <a href="../integrations/">Embed in your app</a> for the code, and <a href="../architecture/#security-model-a-dashboard-written-by-someone-else">Architecture and security</a> for what the sandbox guarantees.</p>
