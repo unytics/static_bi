@@ -127,6 +127,17 @@ class ChartElement extends HTMLElement {
     return splitList(this.attr('by'))[0];
   }
 
+  // React 19 gives a prop as a property when the element has one of that name: `<bar-chart by="country">`
+  // then sets `element.by`. The attribute stays what the component reads.
+  set by(value) {
+    if (value === null || value === undefined) {
+      this.removeAttribute('by');
+    }
+    else {
+      this.setAttribute('by', value);
+    }
+  }
+
   get is_table_mode() {
     return this.hasAttribute('table');
   }

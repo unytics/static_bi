@@ -16,6 +16,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 - The documentation site is organized around the three setups, named the same way everywhere: a static page (`<source-table>`), your backend (`<source-api>`) and the sandbox (`embedDashboard`). Its menu is Home, Examples, Components, Guides. [Get started](https://unytics.io/bi-components/guides/) compares the setups, each has its guide, and new pages cover what a server receives and returns ([Answer the queries](https://unytics.io/bi-components/guides/query-engine/)), [custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/), [Python](https://unytics.io/bi-components/guides/python/), [install and versions](https://unytics.io/bi-components/guides/install/) and the [security model](https://unytics.io/bi-components/guides/security/). [Components](https://unytics.io/bi-components/components/) lists the attributes of every tag. The previous addresses (`get_started/`, `integrations/`, `architecture/`...) redirect to the new pages.
 
+### Fixed
+
+- In React 19, a component with a `by` attribute (`<bar-chart by="country">`) threw `Cannot set property by ... which has only a getter`: React 19 gives a prop as a property when the element has one of that name. `by` can now be set, and writes the attribute. A test checks that no other property of a component is named like one of its attributes without accepting a value.
+
 ## 1.3.0
 
 Two files, each with one job. A static page needs one script tag and no code. A Host imports `embedDashboard` from a small file, and its frames load the components by their address, so a page with many dashboards downloads them once. Dashboards are not affected; pages of your own and Hosts written for 1.2 have a few lines to change (see Removed).
