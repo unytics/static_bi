@@ -51,7 +51,7 @@ The examples below use SQL expressions, since this page has no server. With name
 
 ## Common attributes
 
-Shared by charts, key figures and tables.
+Shared by charts, key figures and tables. An attribute changed after the first render, by a script or a framework, is followed: the component asks again if its query changed, and draws again otherwise.
 
 | Attribute | | SQL expressions | Named measures |
 |---|---|:-:|:-:|

@@ -95,7 +95,7 @@ The dashboard is interactive without any code:
 <source-table name="stars" url="https://example.com/api/stars" format="json"></source-table>
 ```
 
-**From a script**, for data you fetch or compute yourself: leave `url` out, give the records, then load. Calling `load(true)` again replaces the data and refreshes every component.
+**From a script**, for data you fetch or compute yourself: leave `url` out, give the records, then load. Calling `load(true)` again replaces the data and refreshes every component. A `<source-table>` given another `url` or other `columns` loads again by itself.
 
 ``` html
 <source-table name="stars"></source-table>

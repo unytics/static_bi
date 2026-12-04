@@ -39,14 +39,14 @@ export function Sales({ measure }) {
       <source-table name="orders" url="/orders.csv" date-column="date"></source-table>
 
       <ui-filter table="orders" dimension="channel" type="segmented"></ui-filter>
-      <score-card key={measure} title="Revenue" table="orders" measure={measure} format="eur"></score-card>
+      <score-card title="Revenue" table="orders" measure={measure} format="eur"></score-card>
       <bar-chart table="orders" measure="sum(revenue)" by="country" height="300px"></bar-chart>
     </>
   );
 }
 ```
 
-Write the attributes as in HTML: `measure`, `by`, `breakdown-by`, `date-column`.
+Write the attributes as in HTML: `measure`, `by`, `breakdown-by`, `date-column`. When a value changes, the component follows: it asks again if its query changed, and draws again otherwise.
 
 **Data from your state.** Give the records to the element, through a ref:
 
@@ -137,7 +137,7 @@ watchEffect(() => {
 
 <template>
   <source-table name="orders" url="/orders.csv" date-column="date"></source-table>
-  <score-card :key="measure" table="orders" :measure="measure"></score-card>
+  <score-card table="orders" :measure="measure"></score-card>
   <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
 
   <source-table ref="teams" name="teams"></source-table>
@@ -161,9 +161,7 @@ Svelte needs no setting.
 </script>
 
 <source-table name="orders" url="/orders.csv" date-column="date"></source-table>
-{#key measure}
-  <score-card table="orders" {measure}></score-card>
-{/key}
+<score-card table="orders" {measure}></score-card>
 <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
 
 <source-table bind:this={table} name="teams"></source-table>
@@ -240,7 +238,7 @@ To show another dashboard in the same frame, call `dashboard.load(otherHtml)` in
 
 ## What to know
 
-- **A changed attribute is not followed yet.** A component reads its attributes when it is added to the page. To change `measure`, `by` or `title` afterwards, give the component a `key` (`:key` in Vue, `{#key}` in Svelte): the framework replaces it, and it asks again.
+- **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<ui-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
 - **One dashboard per page.** All the components of a page share `window.dashboard`: a click on a bar filters every component, in every framework component. A page has either `<source-table>` elements or one `<source-api>`.
 - **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](backend.md#in-a-single-page-application-or-a-markdown-site).
 - **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](custom-charts.md).

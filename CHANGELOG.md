@@ -11,6 +11,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - Pages changed without reloading (mkdocs-material's instant navigation, single-page applications): each `<source-api>` added to the page installs a new `window.dashboard`, each `<source-table>` or `<source-view>` puts DuckDB-WASM back, and the components move to the new dashboard whenever one is installed, wherever the element is in the page.
 - Example: [a dashboard with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/), a Markdown page of this site, on the FastAPI server of the playground, used as it is.
 - The FastAPI server of the playground allows the origins listed in `CORS_ORIGINS` (none by default), for a page served elsewhere during development.
+- Components follow their attributes after the first render: a script or a framework (React, Vue, Svelte) that changes `measure`, `by`, `title`, `height`... gets the component updated, with no `key` to give. A component asks again only when its query changed, once for attributes changed together; otherwise it draws its last answer again. A `<ui-filter>` reads its values again, a `<source-table>` or `<source-view>` whose attributes change loads again and refreshes its components.
 - A documentation page for [React, Vue and Svelte](https://unytics.io/bi-components/guides/frameworks/): the tags in a component, data from the state of the application, `<source-api>` with a token, a sandboxed dashboard in a component, TypeScript.
 
 ### Changed
