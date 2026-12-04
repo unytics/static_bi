@@ -33,7 +33,7 @@ The connector is the only thing that changes. `npm run build` makes two files fr
 
 | Member | Description |
 |---|---|
-| `query(specOrQueryId, { timeoutMs = 30000 })` | Returns `Promise<{ rows, meta }>`. Takes a `QuerySpec` object, or the id (string) of a named query: a query registered by the Host, or a `<source-view>` of the page with the DuckDB connector. `meta` is optional rendering help: `{ time_col, formats, comparisons, labels }`. When `filters` / `date_range` are omitted from the spec, the current global state is used. |
+| `query(specOrQueryId, { timeoutMs = 30000 })` | Returns `Promise<{ rows, meta }>`. Takes a `QuerySpec` object, or the name (string) of a named query: in a sandboxed frame, a query the Host defines (`'region_profile'` is short for `{ mode: 'named', name: 'region_profile' }`); with the DuckDB connector, a `<source-view>` of the page. `meta` is optional rendering help: `{ time_col, formats, comparisons, labels }`. When `filters` / `date_range` are omitted from the spec, the current global state is used. |
 | `filters.get(dimension)` / `filters.getAll()` | Current selection: `string`, `string[]` or `undefined`. |
 | `filters.set(dimension, value)` | Sets a filter, or removes it with `null`. |
 | `filters.toggle(dimension, value, { multi })` | What a click does. Simple click: select / unselect the value. `multi: true` (`Ctrl` / `Cmd` + click): add / remove the value of a multi-selection. |
@@ -183,8 +183,8 @@ dashboard.load(otherHtml);                                                 // an
 | `html` | The dashboard. Without it, nothing is shown until `load(html)`. |
 | `components` | The address of `bi-components.js`, which each frame loads. `bi-components-host.js` gives the one next to it; set it when you serve the file elsewhere. |
 | `resources`, `css`, `theme`, `lang`, `title` | What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See [Libraries and CSS of the frame](frame_resources.md). |
-| `resolveQuery(spec)` | Required. Gets every query once validated, and answers it: `{ rows, meta }`. Your rules go here: row-level security, cache keys. `spec` is a `QuerySpec`, or the id of a named query when `namedQueries` is a list of ids. |
-| `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
+| `resolveQuery(spec)` | Required. Gets every query once validated, and answers it: `{ rows, meta }`. Your rules go here: row-level security, cache keys. `spec.mode` says what it is: `'semantic'` (names of measures), `'table'` (SQL expressions on a table) or `'named'` (`{ mode: 'named', name, filters, date_range, params }`: a query you define, by its name). Throw for what you do not accept: its message is shown in the component that asked. |
+| `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `onReady()`, `onStateChange(state)`, `onRuntimeError(error)`, `onLog({ direction, message })` | What happens in the frame. |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
@@ -204,6 +204,7 @@ Every query of the dashboard is checked before `resolveQuery` sees it:
 
 - a message is accepted only if `event.source` is the iframe it created (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
 - every spec is rebuilt from a strict schema: names as lists of strings, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
+- a named query has a plain name (letters, digits, `_`), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them; which names exist is for `resolveQuery`;
 - a query with a dimension and no metric is "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - in table mode (`spec.mode === 'table'`), the table is a plain name (`sales`, `schema.sales`) and each SQL expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`…), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name. Which table and columns exist, and who may read them, is for `resolveQuery`: refuse table mode there if your engine does not take it, or call `validateTableSpec(spec, { sales: ['date', 'revenue'] })` (exported by `bi-components-host.js`), which also refuses any other table or column.
 

@@ -306,7 +306,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   let attempts = await outcomes();
   assert.match(attempts[0], /^blocked: .*Table mode .* is disabled/);
   assert.match(attempts[1], /^blocked/);
-  assert.match(attempts[2], /^blocked: .*Unknown named query/);
+  assert.match(attempts[2], /^blocked: .*Invalid named query: select/);
   assert.match(attempts[3], /^blocked: .*Unknown metrics: salaries/);
   assert.match(attempts[4], /^answered: Regions returned: Bretagne /);   // "Head Office" may see every region
   assert.match(attempts[5], /^blocked: .*primitives/);

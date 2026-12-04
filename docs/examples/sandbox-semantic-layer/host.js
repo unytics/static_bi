@@ -56,6 +56,12 @@ function log({ direction, message }, isError = false) {
 
 // BI Components (the components and ECharts) is in the file imported above, and copied in the srcdoc:
 // the iframe itself has no network access.
+// Queries a dashboard can only ask by name: dashboard.query('region_profile'). The viewer's selection
+// (filters, period) comes with the name.
+const NAMED_QUERIES = {
+  region_profile: { metrics: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'], dimensions: ['region'] },
+};
+
 const dashboard = embedDashboard($('sandbox'), {
   css: await fetch('../examples.css').then((response) => response.text()),
   title: 'Sandboxed dashboard',
@@ -68,19 +74,18 @@ const dashboard = embedDashboard($('sandbox'), {
   },
 
   // --- what a query may contain (names, table mode: decided in resolveQuery, below) ---
-  namedQueries: {
-    region_profile: (state) => ({
-      mode: 'semantic',
-      metrics: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'],
-      dimensions: ['region'],
-      date_range: state.dateRange,
-      filters: state.filters,
-    }),
-  },
 
   // --- every validated query, whatever the iframe sent: the viewer's rights, then the engine ---
   // In production, an HTTP call to the server that runs the measures engine, which checks the rights again.
   async resolveQuery(query) {
+    // A named query (dashboard.query('region_profile')): its definition stays here, with the Host
+    if (query.mode === 'named') {
+      const named = NAMED_QUERIES[query.name];
+      if (!named) {
+        throw new Error(`Unknown named query: ${query.name}`);
+      }
+      query = { mode: 'semantic', ...named, filters: query.filters, date_range: query.date_range };
+    }
     // Table mode (SQL expressions) only when the checkbox allows it, and only on the columns of TABLES:
     // the demo engine runs them as they are.
     if (query.mode === 'table') {

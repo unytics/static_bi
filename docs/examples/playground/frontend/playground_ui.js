@@ -168,16 +168,13 @@ function create(root, data, send) {
     css: data.dashboard_css,
     lang: "en",
     valuesMetric: "orders",
-    namedQueries: data.named_queries,
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: data.date_range, theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, locale: "en-GB" } },
     // One round trip answers many queries: they are gathered, then sent together.
     resolveQuery(spec) {
       const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
       const params = excludeDiscounts ? { exclude_discounts: true } : {};
-      const payload = typeof spec === "string"
-        ? { named: spec, filters: inst.dashboard.state.filters, date_range: inst.dashboard.state.dateRange, params }
-        : { ...spec, params };
+      const payload = { ...spec, params };  // a named query comes with the filters and period of the viewer
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
       inst.unsettledSpecs.set(rpcId, payload);

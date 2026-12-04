@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))  # the bundler and the engine are shared with the playground
 
 from core.bundler import REPO_ROOT, build_host_component_js, components_url  # noqa: E402
-from core.semantic_engine import NAMED_QUERIES, SemanticEngine  # noqa: E402
+from core.semantic_engine import SemanticEngine  # noqa: E402
 
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
 
@@ -133,7 +133,6 @@ with dashboard_tab:
             "theme": {"mode": "dark" if dark else "light"},
             "profile_id": profile,
             "date_range": ["2026-06-01", "2026-11-29"],
-            "named_queries": list(NAMED_QUERIES),
             "settled_queries": settled,
         },
         on_pending_queries_change=lambda: None,

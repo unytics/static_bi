@@ -253,14 +253,14 @@ class EngineTest(unittest.TestCase):
 
     def test_named_queries_stay_on_the_server(self):
         self.assertEqual(list(NAMED_QUERIES), ["category_mix"])
-        result = self.engine.query({"named": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}})
+        result = self.engine.query({"mode": "named", "name": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}})
         self.assertEqual({row["category"] for row in result["rows"]}, {"Glasses", "Sunglasses", "Lenses", "Accessories"})
         self.assertEqual(set(result["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
-        for hostile in ({"named": "users"}, {"named": ["category_mix"]}, {"named": "category_mix", "filters": {"password": "x"}}):
+        for hostile in ({"mode": "named", "name": "users"}, {"mode": "named", "name": ["category_mix"]}, {"mode": "named", "name": "category_mix", "filters": {"password": "x"}}):
             with self.subTest(payload=hostile), self.assertRaises(ValueError):
                 self.engine.query(hostile)
         # The stored definition wins over anything sent next to the name
-        overridden = self.engine.query({"named": "category_mix", "metrics": ["units"], "dimensions": ["country"]})
+        overridden = self.engine.query({"mode": "named", "name": "category_mix", "metrics": ["units"], "dimensions": ["country"]})
         self.assertEqual(set(overridden["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
 
     def test_row_level_security_in_queries(self):
@@ -275,7 +275,7 @@ class EngineTest(unittest.TestCase):
             with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(PermissionError, "Access denied"):
                 self.engine.query(semantic(filters=filters) if filters else semantic(), allowed)
         with self.assertRaisesRegex(PermissionError, "Access denied"):
-            self.engine.query({"named": "category_mix"}, {"country": []})
+            self.engine.query({"mode": "named", "name": "category_mix"}, {"country": []})
 
 
 class ConversationsTest(unittest.TestCase):
@@ -334,7 +334,7 @@ class ServersTest(unittest.TestCase):
     BATCH = {
         "by_country": {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["country"]},
         "unknown": {"mode": "semantic", "metrics": ["salary"]},
-        "named": {"named": "category_mix"},
+        "named": {"mode": "named", "name": "category_mix"},
     }
 
     def test_batches_are_answered_for_the_viewer(self):

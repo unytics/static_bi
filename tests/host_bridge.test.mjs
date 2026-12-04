@@ -56,7 +56,7 @@ test('SQL is never sent as a string, and an unknown mode is refused', async () =
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'select * from users' });
   await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'sql', sql: 'select 1' } });
   assert.equal(resolved.length, 0);
-  assert.match(sent[0].error, /Unknown named query/);
+  assert.match(sent[0].error, /Invalid named query: select \* from users/);  // a string is only ever a name
   assert.match(sent[1].error, /Unsupported query mode/);
   assert.equal(sent[0].rows, undefined);
 });
@@ -223,15 +223,38 @@ test('a time series can be sorted on its time column', () => {
   assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' }), config), /Invalid sort_by/);  // no time column without granularity
 });
 
-test('named queries are defined by the Host and reach resolveQuery as specs', async () => {
-  const { sent, resolved, receive, bridge } = setup({
-    namedQueries: { top: (state) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: state.filters }) },
+test('named queries reach resolveQuery with the selection the Host holds; it decides which names exist', async () => {
+  const QUERIES = { top: (spec) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: spec.filters }) };
+  const seen = [];
+  const { sent, receive, bridge } = setup({
+    sanitizeParams: (params) => (params.scope === 'all' ? { scope: 'all' } : {}),
+    resolveQuery: async (spec) => {
+      seen.push(spec);
+      if (spec.mode === 'named' && !Object.hasOwn(QUERIES, spec.name)) {
+        throw new Error(`Unknown named query: ${spec.name}`);
+      }
+      return { rows: [spec.mode === 'named' ? QUERIES[spec.name](spec) : spec] };
+    },
   });
   bridge.state.filters = { channel: 'Web' };
+  bridge.state.dateRange = ['2026-01-01', '2026-11-30'];
+  // dashboard.query('top') and its long form; filters sent by the dashboard are not taken
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'top' });
-  assert.deepEqual(resolved[0], { mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: 'constructor' });
-  assert.match(sent.at(-1).error, /Unknown named query/);
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'named', name: 'top', filters: { channel: 'Store' }, params: { scope: 'all' }, sql: 'x' } });
+  const expected = { mode: 'named', name: 'top', filters: { channel: 'Web' }, date_range: ['2026-01-01', '2026-11-30'] };
+  assert.deepEqual(seen[0], expected);
+  assert.deepEqual(seen[1], { ...expected, params: { scope: 'all' } });
+  assert.deepEqual(sent[0].rows, [{ mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } }]);
+  // Changing the copy does not change the state of the Host
+  seen[0].filters.channel = 'changed';
+  assert.deepEqual(bridge.state.filters, { channel: 'Web' });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: 'constructor' });
+  assert.match(sent.at(-1).error, /Unknown named query: constructor/);
+  for (const name of ['a b', '', 'x'.repeat(101), ['top'], undefined]) {
+    await receive({ type: 'QUERY_REQ', reqId: 'bad', spec: { mode: 'named', name } });
+    assert.match(sent.at(-1).error, /Invalid named query/);
+  }
+  assert.equal(seen.length, 3);
 });
 
 test('engine errors are sent back, not thrown', async () => {
@@ -507,6 +530,7 @@ test('embedDashboard refuses what it does not know, before showing anything', ()
     [{ resolveQuery, dictionary: { metrics: ['revenue'] } }, /has no "dictionary" option: check the names/],
     [{ resolveQuery, allowTableMode: false }, /has no "allowTableMode" option/],
     [{ resolveQuery, tables: { sales: ['revenue'] } }, /has no "tables" option/],
+    [{ resolveQuery, namedQueries: ['top'] }, /has no "namedQueries" option: named queries reach resolveQuery as \{ mode: "named"/],
     [{ html: 'x' }, /needs resolveQuery/],
     [{ resolveQuery, components: BIC, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
     [{ resolveQuery }, /needs components: the address of bi-components\.js/],

@@ -170,9 +170,9 @@ class SemanticEngine:
         return {"metrics": list(METRICS), "dimensions": list(DIMENSIONS), "attributes": list(ATTRIBUTES)}
 
     def resolve(self, payload: Any) -> dict[str, Any]:
-        """A named query (`{"named": id, ...context}`) becomes the spec stored on the server."""
-        if isinstance(payload, dict) and "named" in payload:
-            named = NAMED_QUERIES.get(payload["named"]) if isinstance(payload["named"], str) else None
+        """A named query (`{"mode": "named", "name": id, ...context}`) becomes the spec stored on the server."""
+        if isinstance(payload, dict) and payload.get("mode") == "named":
+            named = NAMED_QUERIES.get(payload.get("name")) if isinstance(payload.get("name"), str) else None
             if named is None:
                 raise ValueError("Unknown named query")
             context = {key: payload[key] for key in ("filters", "date_range", "params") if payload.get(key) is not None}
