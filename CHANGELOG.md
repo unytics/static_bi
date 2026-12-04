@@ -4,7 +4,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## 1.3.0
 
-Two files, each with one job. A static page needs one script tag and no code. A Host imports `embedDashboard` from a small file, and its frames load the components by their address, so a page with many dashboards downloads them once. Dashboards are not affected; pages of your own and Hosts written for 1.2 have a line to change (see Removed).
+Two files, each with one job. A static page needs one script tag and no code. A Host imports `embedDashboard` from a small file, and its frames load the components by their address, so a page with many dashboards downloads them once. Dashboards are not affected; pages of your own and Hosts written for 1.2 have a few lines to change (see Removed).
 
 ### Added
 
@@ -23,6 +23,7 @@ Two files, each with one job. A static page needs one script tag and no code. A 
 
 - `defineComponents()`. `import { defineComponents } from '.../bi-components.js'; defineComponents();` becomes `<script src=".../bi-components.js" defer></script>`; a custom script that awaited it reads `window.dashboard` in a `<script type="module">` placed after.
 - `embedDashboard` and `restrictFilters` are no longer in `bi-components.js`: import them from `bi-components-host.js`.
+- The `dictionary` option of `embedDashboard`. The Host still checks the shape of every query (lists of plain names, plain filter values, bounded limits, no SQL unless allowed); which names exist is for your engine to say, as it has to anyway. Refuse an unknown name in `resolveQuery` or in your server: the message of the error it throws is shown in the component that asked, and can be given back to the model. Passing `dictionary` is now an error, so no Host believes it still applies.
 
 ## 1.2.1
 

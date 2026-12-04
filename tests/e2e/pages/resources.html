@@ -28,7 +28,6 @@
         'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css',
         'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js',
       ],
-      dictionary: { metrics: ['revenue'], dimensions: [] },
       resolveQuery: async () => ({ rows: [{ revenue: 42 }], meta: { labels: { revenue: 'Revenue' }, formats: { revenue: 'int' } } }),
     });
   </script>

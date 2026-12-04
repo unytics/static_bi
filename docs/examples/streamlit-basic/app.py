@@ -133,7 +133,6 @@ with dashboard_tab:
             "theme": {"mode": "dark" if dark else "light"},
             "profile_id": profile,
             "date_range": ["2026-06-01", "2026-11-29"],
-            "dictionary": engine.dictionary,
             "named_queries": list(NAMED_QUERIES),
             "settled_queries": settled,
         },

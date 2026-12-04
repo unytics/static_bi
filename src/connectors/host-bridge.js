@@ -6,8 +6,7 @@
 //   const dashboard = embedDashboard(container, {
 //     components: 'https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js',  // what each frame loads
 //     html: dashboardHtml,                      // untrusted
-//     dictionary: { metrics: [...], dimensions: [...], attributes: [...] },
-//     // a validated query -> { rows, meta }; your rules go here, and your server checks them again
+//     // a validated query -> { rows, meta }; your rules go here, and your server checks the names it knows
 //     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
 //
@@ -72,7 +71,7 @@ function oneOf(value, allowed, label) {
   return typeof value === 'string' && allowed.includes(value) ? value : fail(`Invalid ${label}: ${String(value).slice(0, 50)}`);
 }
 
-export function sanitizeFilters(filters, allowedDimensions) {
+export function sanitizeFilters(filters) {
   if (filters === null || filters === undefined) {
     return null;
   }
@@ -84,8 +83,8 @@ export function sanitizeFilters(filters, allowedDimensions) {
     fail('Too many filters');
   }
   for (const [dimension, value] of Object.entries(filters)) {
-    if (allowedDimensions ? !allowedDimensions.includes(dimension) : dimension.length > 200) {
-      fail(`Unknown filter dimension: ${dimension.slice(0, 50)}`);
+    if (!dimension || dimension.length > 200) {
+      fail(`Invalid filter dimension: ${dimension.slice(0, 50)}`);
     }
     const values = Array.isArray(value) ? value : [value];
     if (values.length > 1000 || !values.every(isPrimitive)) {
@@ -157,7 +156,7 @@ function sanitizeParams(params, config) {
 // add arguments to the query. What depends on the user (rights, cache keys...) is added by
 // `resolveQuery`, which is Host code.
 //
-// config: { dictionary: { metrics, dimensions, attributes }, valuesMetric, timeColumn, allowTableMode, tables: { name: [columns] },
+// config: { valuesMetric, timeColumn, allowTableMode, tables: { name: [columns] },
 //           namedQueries: [ids] or { id: spec }, comparisons, sanitizeParams, maxLimit }
 export function sanitizeSpec(raw, config = {}) {
   const maxLimit = config.maxLimit || 10000;
@@ -204,9 +203,9 @@ export function sanitizeSpec(raw, config = {}) {
   if (raw.mode !== 'semantic') {
     fail(`Unsupported query mode: ${String(raw.mode).slice(0, 50)}`);
   }
-  const dictionary = config.dictionary || {};
-  const dimensions = names(raw.dimensions, dictionary.dimensions, 'dimensions');
-  let metrics = names(raw.metrics, dictionary.metrics, 'metrics') || [];
+  // Names are checked for their shape only: which ones exist is for `resolveQuery` (your engine) to say.
+  const dimensions = names(raw.dimensions, null, 'dimensions');
+  let metrics = names(raw.metrics, null, 'metrics') || [];
   if (!metrics.length) {
     // No metric but a dimension: "which values does this dimension have?" (asked by <ui-filter>).
     // `valuesMetric` names the metric to use for engines that cannot run a query without one.
@@ -215,7 +214,7 @@ export function sanitizeSpec(raw, config = {}) {
     }
     metrics = config.valuesMetric ? [config.valuesMetric] : [];
   }
-  const attributes = names(raw.attributes, dictionary.attributes, 'attributes');
+  const attributes = names(raw.attributes, null, 'attributes');
   const date_granularity = oneOf(raw.date_granularity, GRANULARITIES, 'date_granularity');
   // A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
   const sortable = [...metrics, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [config.timeColumn || 'date'] : [])];
@@ -226,7 +225,7 @@ export function sanitizeSpec(raw, config = {}) {
     attributes,
     date_granularity,
     date_range: sanitizeDateRange(raw.date_range),
-    filters: sanitizeFilters(raw.filters, dictionary.dimensions),
+    filters: sanitizeFilters(raw.filters),
     period_comparison_method: oneOf(raw.period_comparison_method, config.comparisons || COMPARISONS, 'period_comparison_method'),
     sort_by: oneOf(raw.sort_by, sortable, 'sort_by'),
     sort_ascending: raw.sort_ascending === true,
@@ -236,10 +235,18 @@ export function sanitizeSpec(raw, config = {}) {
 }
 
 
-// Removed in 1.2.0: a Host that kept it would believe its rules apply, while they would be ignored.
-function refuseEnforce(options, where) {
-  if (options && 'enforce' in options) {
-    fail(`${where} has no "enforce" option: apply your rules in resolveQuery, which gets every validated query`);
+// Removed options: a Host that kept one would believe its rules apply, while they would be ignored.
+// `enforce` (1.2.0) and `dictionary` (1.3.0): both belong in resolveQuery, which gets every validated query.
+const REMOVED = {
+  enforce: 'apply your rules in resolveQuery, which gets every validated query',
+  dictionary: 'check the names of metrics, dimensions and attributes in resolveQuery (or your server): throw an Error, its message is shown in the component that asked',
+};
+
+function refuseRemoved(options, where) {
+  for (const [name, instead] of Object.entries(REMOVED)) {
+    if (options && name in options) {
+      fail(`${where} has no "${name}" option: ${instead}`);
+    }
   }
 }
 
@@ -252,9 +259,9 @@ export class HostBridge {
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
-  // - every `sanitizeSpec` config key (dictionary, allowTableMode, tables, namedQueries, ...)
+  // - every `sanitizeSpec` config key (allowTableMode, tables, namedQueries, ...)
   constructor(options) {
-    refuseEnforce(options, 'HostBridge');
+    refuseRemoved(options, 'HostBridge');
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -352,7 +359,7 @@ export class HostBridge {
   handleFilterSet({ filters, dateRange, options }) {
     try {
       const clean = {
-        filters: sanitizeFilters(filters, this.allowTableMode ? null : this.dictionary?.dimensions) || {},
+        filters: sanitizeFilters(filters) || {},
         dateRange: sanitizeDateRange(dateRange),
         options: Object.fromEntries(Object.entries(options || {}).filter(([key, value]) => IDENTIFIER.test(key) && isPrimitive(value))),
       };
@@ -517,7 +524,7 @@ export function buildSrcdoc(options = {}) {
 
 const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
 const BRIDGE_OPTIONS = [
-  'resolveQuery', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
+  'resolveQuery', 'state', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
 ];
@@ -534,7 +541,7 @@ export function embedDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {
     fail('embedDashboard needs the element the dashboard goes in');
   }
-  refuseEnforce(options, 'embedDashboard');
+  refuseRemoved(options, 'embedDashboard');
   for (const name of Object.keys(options)) {
     if (!DOCUMENT_OPTIONS.includes(name) && !BRIDGE_OPTIONS.includes(name)) {
       fail(`embedDashboard has no "${name}" option. It takes ${[...DOCUMENT_OPTIONS, ...BRIDGE_OPTIONS].join(', ')}`);
@@ -575,6 +582,7 @@ export function embedDashboard(container, options = {}) {
       bridge.setState(partial);
     },
     configure(rules = {}) {
+      refuseRemoved(rules, 'configure');
       for (const name of Object.keys(rules)) {
         if (!BRIDGE_OPTIONS.includes(name) || name === 'state') {
           fail(`configure takes the rules of embedDashboard (${BRIDGE_OPTIONS.filter((option) => option !== 'state').join(', ')}), not "${name}"`);

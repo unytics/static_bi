@@ -90,7 +90,6 @@ def static_data(server: str) -> dict:
         },
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
-        "dictionary": engine().dictionary,
         "named_queries": list(NAMED_QUERIES),
     }
 

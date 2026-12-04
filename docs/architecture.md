@@ -168,9 +168,8 @@ import { embedDashboard, restrictFilters } from './dist/bi-components-host.js'; 
 
 const dashboard = embedDashboard(container, {
   html: dashboardHtml,
-  dictionary: { metrics: [...], dimensions: [...], attributes: [...] },   // white lists
   allowTableMode: false,                                                   // reject mode "table" and raw SQL
-  resolveQuery: (spec) => callYourEngine({                                 // every validated query -> { rows, meta }
+  resolveQuery: (spec) => callYourEngine({                                 // every validated query -> { rows, meta }; unknown names: throw
     ...spec,
     filters: restrictFilters(spec.filters, { region: user.regions }),      // your rules: row-level security
   }),
@@ -186,7 +185,7 @@ dashboard.load(otherHtml);                                                 // an
 | `components` | The address of `bi-components.js`, which each frame loads. `bi-components-host.js` gives the one next to it; set it when you serve the file elsewhere. |
 | `resources`, `css`, `theme`, `lang`, `title` | What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See [Libraries and CSS of the frame](frame_resources.md). |
 | `resolveQuery(spec)` | Required. Gets every query once validated, and answers it: `{ rows, meta }`. Your rules go here: row-level security, cache keys. `spec` is a `QuerySpec`, or the id of a named query when `namedQueries` is a list of ids. |
-| `dictionary`, `allowTableMode`, `tables`, `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
+| `allowTableMode`, `tables`, `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `onReady()`, `onStateChange(state)`, `onRuntimeError(error)`, `onLog({ direction, message })` | What happens in the frame. |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
@@ -205,7 +204,7 @@ An unknown option is refused. The handle it returns:
 Every query of the dashboard is checked before `resolveQuery` sees it:
 
 - a message is accepted only if `event.source` is the iframe it created (the origin of a sandboxed iframe is `"null"`, so it proves nothing);
-- every spec is rebuilt from a strict schema: names from the dictionary, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
+- every spec is rebuilt from a strict schema: names as lists of strings, primitives only in `filters`, bounded `limit`, `sort_by` among the returned columns (including the time column of a time series, `timeColumn`, `"date"` by default); unknown keys are dropped;
 - a query with a dimension and no metric is "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).
 
@@ -243,7 +242,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 
 **What the author's code can do, by design**
 
-- Query anything the viewer is allowed to see (dictionary and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.
+- Query anything the viewer is allowed to see (your engine and row-level security apply to the viewer, not to the author), and display whatever it wants inside its frame, including wrong numbers or a fake form.
 - Send messages to the Host: queries, filter changes, error reports.
 
 **What it cannot do**
@@ -254,7 +253,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 | Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js` and the [files the Host gives it](frame_resources.md#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
-| Run SQL or ask for anything outside the dictionary | The validation of every query; table mode is off by default. |
+| Run SQL or ask for anything outside the dictionary | The validation of every query (table mode is off by default), then your engine, which refuses the names it does not know. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
 

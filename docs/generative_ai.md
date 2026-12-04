@@ -41,15 +41,15 @@ In both cases the model never sends a full SQL statement: it sends a description
               sandboxed frame: BI Components, custom scripts
                                │  "revenue by country, last 90 days"   (never SQL)
                                ▼
-              Host (your page): checks every request against your dictionary
+              Host (your page): checks the shape of every request
                                │
                                ▼
-              your backend: applies the viewer's rights, computes, answers
+              your backend: refuses unknown names, applies the viewer's rights, answers
 ```
 
 1. Your chat sends the conversation to a model, with a **system prompt** that describes the components and your data dictionary.
 2. The model answers with HTML. Your application puts it in a **sandboxed frame** (`embedDashboard`), which can only load the files you chose, or none.
-3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`embedDashboard`) rejects anything else.
+3. Components ask for data: names of your dictionary, or expressions on the tables you expose. The **Host** (`embedDashboard`) rejects anything else than plain names and values, and your engine, in `resolveQuery`, rejects the names it does not know.
 4. Your **backend** adds what depends on the person (row-level security) and computes the answer.
 
 Steps 2 to 4 are what this project provides. See [Embed in your app](integrations.md) for the code, and [Architecture and security](architecture.md#security-model-a-dashboard-written-by-someone-else) for what the sandbox guarantees.
