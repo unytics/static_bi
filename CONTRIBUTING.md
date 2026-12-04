@@ -46,7 +46,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 - Vanilla ES modules, no build step, no new runtime dependency without discussion.
 - A change in behaviour comes with a test, and a line in `CHANGELOG.md`.
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
-- Existing dashboards must keep working: no breaking change outside a major version.
+- Existing dashboards should keep working. Until 2.0.0 a minor version may break the API, with what to change in `CHANGELOG.md`; from 2.0.0, no breaking change outside a major version.
 
 ## Releases
 

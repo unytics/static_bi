@@ -261,7 +261,7 @@ const CDN = 'https://cdn.jsdelivr.net/npm';
 const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
 // What every frame loads: bi-components.js, by its address (bi-components-host.js gives the one next to it)
-const BIC = `${CDN}/bi-components@2.0.0/dist/bi-components.js`;
+const BIC = `${CDN}/bi-components@1.3.0/dist/bi-components.js`;
 const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
 
 // The document of the dashboard, read back from the frame in the frame
@@ -372,7 +372,7 @@ test('bi-components-host.js exports embedDashboard and restrictFilters; its fram
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
   published.embedDashboard(container, { html: 'x', components: BIC, resolveQuery: async () => ({}) });
-  assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@2\.0\.0/);
+  assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@1\.3\.0/);
 });
 
 // The tests below give the address of bi-components.js, as bi-components-host.js does

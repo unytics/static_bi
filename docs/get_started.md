@@ -78,10 +78,10 @@ Two things to know:
 The address above always serves the latest version. For a page that must keep working as it is, load a fixed version instead, from npm through the jsDelivr CDN:
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js" defer></script>
 ```
 
-Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md); a change that could break a dashboard only happens in a new major version (`3.0.0`).
+Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md). Until 2.0.0 the API is still settling, and a minor version may change it: its changelog says what to change. From 2.0.0, only a new major version will break a page.
 
 ## Your own script
 
@@ -103,7 +103,7 @@ See [Custom charts](customization.md#custom-charts).
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v2.0.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.3.0/src/bi-components.js`.
 
 ## Next steps
 

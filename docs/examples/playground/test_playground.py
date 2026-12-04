@@ -42,9 +42,9 @@ class BundlerTest(unittest.TestCase):
         return bundler.build_host_component_js(cache_dir=self.cache, fetch_bytes=lambda url: b"font", **options)
 
     def test_the_page_imports_the_host_file_next_to_bi_components(self):
-        pinned = "https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js"
+        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js"
         self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', self.build())
-        self.assertIn('import { embedDashboard } from "https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js";', self.build(url=pinned))
+        self.assertIn('import { embedDashboard } from "https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js";', self.build(url=pinned))
         self.assertIn('from "http://localhost:8000/dist/bi-components-host.js";', self.build(url="http://localhost:8000/dist/bi-components.js"))
         for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js", HOST, COMPONENTS + "?v=1"):
             with self.subTest(url=wrong), self.assertRaisesRegex(ValueError, "full address of bi-components.js"):

@@ -49,7 +49,7 @@ def interface_js() -> str:
 
     Both files come from the documentation site, which publishes the build of the main branch.
     `BI_COMPONENTS_URL` gives the address of another `bi-components.js`, for instance a released version
-    (https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js), or your own build served
+    (https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js), or your own build served
     locally (http://localhost:8000/dist/bi-components.js)."""
     return build_host_component_js(resources=DASHBOARD_RESOURCES, url=components_url())
 
