@@ -1,5 +1,5 @@
 import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
-import { ChartElement, whenDashboard, t } from './base_chart.js';
+import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue } from '../format.js';
 import { displayName } from '../query_spec.js';
@@ -73,9 +73,11 @@ export function registerAppTheme(theme = {}) {
 
 registerAppTheme();
 window.echarts = window.echarts || echarts;
-whenDashboard().then((dashboard) => {
+let unsubscribeTheme;
+followDashboard((dashboard) => {
   registerAppTheme(dashboard.theme);
-  dashboard.subscribe((change) => change.type === 'theme' && registerAppTheme(dashboard.theme));
+  unsubscribeTheme?.();
+  unsubscribeTheme = dashboard.subscribe((change) => change.type === 'theme' && registerAppTheme(dashboard.theme));
 });
 
 

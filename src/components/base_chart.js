@@ -13,12 +13,35 @@ import { escapeHtml, formatValue, slugify, titleify } from '../format.js';
 // Resolves with `window.dashboard` as soon as a connector has installed it.
 // (and, inside a sandboxed iframe, as soon as the Host has sent the initial state)
 export function whenDashboard() {
-  return new Promise((resolve) => {
+  // Read after the current DOM operation: an element inserted with the components (<source-api>,
+  // <source-table>) installs its connector first, wherever it is in the page.
+  return Promise.resolve().then(() => new Promise((resolve) => {
     if (typeof window.dashboard?.query === 'function') {
       return resolve(window.dashboard);
     }
     document.addEventListener('dashboard-ready', () => resolve(window.dashboard), { once: true });
-  }).then((dashboard) => Promise.resolve(dashboard.whenReady).then(() => dashboard));
+  })).then((dashboard) => Promise.resolve(dashboard.whenReady).then(() => dashboard));
+}
+
+// Calls `bind(dashboard)` with `window.dashboard`, then again each time another one is installed: a page
+// reached without reloading (instant navigation) may bring a <source-api> or a <source-table> whose
+// connector is defined after the components were given the previous one. Returns a function that stops.
+export function followDashboard(bind) {
+  let current;
+  let stopped = false;
+  const check = () => whenDashboard().then((dashboard) => {
+    // (an older check may finish after a newer one: only the dashboard of the page counts)
+    if (!stopped && dashboard !== current && dashboard === window.dashboard) {
+      current = dashboard;
+      bind(dashboard);
+    }
+  });
+  document.addEventListener('dashboard-ready', check);
+  check();
+  return () => {
+    stopped = true;
+    document.removeEventListener('dashboard-ready', check);
+  };
 }
 
 // Labels are in English unless the page says <html lang="fr">
@@ -116,7 +139,8 @@ class ChartElement extends HTMLElement {
       this.first_render_pending = true;
       pendingFirstRenders += 1;
     }
-    whenDashboard().then((dashboard) => {
+    this.stop_following?.();
+    this.stop_following = followDashboard((dashboard) => {
       if (!this.isConnected) {
         return;
       }
@@ -128,6 +152,7 @@ class ChartElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stop_following?.();
     this.unsubscribe?.();
     this.render_token += 1;  // a render still running is abandoned
     if (this.first_render_pending) {

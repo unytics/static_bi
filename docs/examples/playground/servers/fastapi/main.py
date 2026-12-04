@@ -9,6 +9,12 @@ The page is static; it calls two endpoints:
 
 Each query was already checked in the page by embedDashboard. It is checked again here (the page runs in
 the visitor's browser), then answered by DuckDB with the rights of the viewer.
+
+`POST api/queries` also answers pages that call it directly, without a frame: the example
+docs/examples/fastapi-direct.md, a page of the documentation site, uses it through <source-api>. On
+unytics.io that page and this server share the same address (a Cloudflare Worker forwards this path), so
+no CORS is needed. To call it from a page served elsewhere, for instance `mkdocs serve` during
+development, list that page's origin: CORS_ORIGINS=http://127.0.0.1:8000
 """
 
 from __future__ import annotations
@@ -22,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
@@ -90,6 +97,10 @@ class Batch(BaseModel):
 
 app = FastAPI(title="BI Components playground", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+# Pages of other origins allowed to call the API (none by default): "http://localhost:8000,https://example.com"
+CORS_ORIGINS = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "").split(",") if origin.strip()]
+if CORS_ORIGINS:
+    app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"])
 router = APIRouter(prefix=BASE)
 
 

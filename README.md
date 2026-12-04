@@ -35,7 +35,7 @@ Two files, one for each way to use BI Components:
 
 | You want | Add | Queries run |
 |---|---|---|
-| A dashboard in a page you write | `bi-components.js`, with a script tag | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files |
+| A dashboard in a page you write | `bi-components.js`, with a script tag | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files; or in your backend, with `<source-api url="/api/queries">` |
 | A dashboard written by a model or by your users, inside your application | `bi-components-host.js`, then `embedDashboard(element, options)` | In your backend, through your code, with the viewer's rights |
 
 ### In a static page
@@ -50,6 +50,8 @@ Two files, one for each way to use BI Components:
 ```
 
 Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write. → [Get started](https://unytics.io/bi-components/get_started/)
+
+When the data stays on your server, add `<source-api url="/api/queries"></source-api>` and drop `table`: the components send their queries to your API, one `POST` per batch. → [With your backend](https://unytics.io/bi-components/integrations/#with-your-backend)
 
 ### In your application, in a sandbox
 
@@ -142,7 +144,7 @@ python3 -m http.server 8000
 - <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
 - <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
 
-The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
+The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground). The documentation pages, including the dashboard answered by FastAPI, are served by `mkdocs serve`: see [the examples](https://github.com/unytics/bi-components/tree/main/docs/examples#run-them-locally).
 
 Tests:
 

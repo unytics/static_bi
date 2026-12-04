@@ -7,10 +7,12 @@ A component only knows one thing: **`window.dashboard`**.
  <score-card>  <bar-chart>  <line-chart>  <data-table>  <ui-filter>   custom scripts
         \            |            |             |            |            /
          +-------------------- window.dashboard ---------------------+
-                     |                                   |
-        connectors/duckdb-wasm.js            connectors/iframe-bridge.js
-        DuckDB-WASM in the browser           postMessage  <->  Host (connectors/host-bridge.js)
-        (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
+                |                         |                          |
+   connectors/duckdb-wasm.js   connectors/iframe-bridge.js     connectors/http-api.js
+   DuckDB-WASM in the browser  postMessage <-> Host            fetch  ->  your backend
+   (static files, no backend)  (connectors/host-bridge.js)     (one POST per batch of queries)
+                               (sandboxed iframe, queries
+                                run in the parent app)
 ```
 
 The connector is the only thing that changes. `npm run build` makes two files from `src/`:
@@ -19,14 +21,17 @@ The connector is the only thing that changes. `npm run build` makes two files fr
 |---|---|---|
 | `bi-components.js`: `<script src=".../bi-components.js" defer>` | In your page | `duckdb-wasm.js`, with `<source-table>` and `<source-view>` |
 | | In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">` | `iframe-bridge.js` |
+| | In your page, with `<source-api url="/api/queries">` | `http-api.js`: your backend answers the queries |
 | `bi-components-host.js`: `import { embedDashboard } from '.../bi-components-host.js'` | In your page, for dashboards in sandboxed frames | `host-bridge.js` |
 
-`bi-components.js` holds the components and ECharts, and picks its connector from the marker: the other one never runs. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
+`bi-components.js` holds the components and ECharts. In a frame it only runs `iframe-bridge.js`. In a page, `<source-api>` installs `http-api.js` and `<source-table>` DuckDB-WASM, each time one is added to the page: a site that changes pages without reloading them gets the right connector on every page. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
 <!-- or, inside a sandboxed iframe -->
 <script type="module" src="https://unytics.io/bi-components/src/connectors/iframe-bridge.js"></script>
+<!-- or, to send the queries to your backend: it defines <source-api url="/api/queries"> -->
+<script type="module" src="https://unytics.io/bi-components/src/connectors/http-api.js"></script>
 ```
 
 ## The `window.dashboard` contract
@@ -279,6 +284,50 @@ Checked in Chromium by the end-to-end tests (navigation, nested frames, WebRTC, 
 The frame downloads nothing by default: `embedDashboard` copies the components and ECharts into the `srcdoc`, from the file the Host imported. The Host can add files of its own to every dashboard (a CSS framework) with `resources`: the frame downloads those, and its policy names each file, never a domain.
 
 The options, how the document of the frame is written, and what the frame can reach are in [Libraries and CSS of the frame](frame_resources.md).
+
+## Connector 3: `http-api.js`
+
+For dashboards you write yourself, in a page of your own, whose data stays behind your backend: no frame, no DuckDB-WASM. One element says where the queries go:
+
+``` html
+<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
+
+<source-api url="/api/queries"></source-api>
+<score-card measure="revenue" compare="yoy"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+```
+
+The queries a render asks within 10 ms leave together, as one request:
+
+```
+POST /api/queries   { ...body, "queries": { "q1": QuerySpec, "q2": QuerySpec } }
+                ->  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown metrics: margin" } } }
+```
+
+- The address is relative to the page. A request to the same site carries its cookies (`credentials: 'same-origin'`): a backend that already knows the signed-in user needs nothing more.
+- An error of one query goes to the component that asked; a refused request (HTTP 4xx / 5xx) to every query it held, with the `detail` or `error` of its body.
+- A new query of a component replaces its previous one, whose answer is ignored. A batch of more than 100 queries is split. A query times out after 30 s.
+- A named query, `dashboard.query('category_mix')`, leaves as `{ mode: 'named', name: 'category_mix', filters, date_range }`, with the selection of the page.
+
+| `<source-api>` | |
+|---|---|
+| `url` attribute | Where the queries go, relative to the page. |
+| `body` attribute | A JSON object added to every request: `body='{"profile": "global_hq"}'`. |
+| `credentials` attribute | `same-origin` by default. `include` for an API on another site, which must then allow it with CORS. |
+| `body` and `headers` properties | An object, or a function of the dashboard called for each request: ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``. A `body` property replaces the attribute. |
+| `dashboard` property, `refresh()` | The dashboard it installed; ask every component again. |
+
+Changing any attribute or property makes every component ask again, for instance another profile:
+
+``` js
+document.querySelector('source-api').body = { profile: 'western_europe' };
+```
+
+Each `<source-api>` added to the page installs a new `window.dashboard`, with a fresh selection; the components move to it, wherever the element is in the page. A site that replaces its content without reloading (mkdocs-material's instant navigation, a single-page application) thus gets the connector and an empty selection on each page, and a `<source-table>` puts DuckDB-WASM back on the next page that has one. A page has one or the other, not both. Each page starts from the `default` of its filters (`<date-range-filter default="90d">`, `<ui-filter option="period_comparison_method" default="yoy">`): no script to run when the page is shown.
+
+The page runs in the viewer's browser and anyone can call the API with any spec: the server validates every query and applies the rights of the signed-in user, as it would for any API. The [FastAPI server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py) does (rebuilt specs, names from white lists, values as query parameters, row-level security that fails closed). Example: [a dashboard with a FastAPI backend](examples/fastapi-direct.md), a Markdown page of this site, which calls that server as it is.
+
+Never use it for a dashboard written by someone else: its scripts would run in your page, with your cookies. That is what the sandboxed frame is for.
 
 ## Theme
 

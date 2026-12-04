@@ -6,17 +6,23 @@
 // Where it runs decides where the data comes from:
 // - in a page of your own: DuckDB-WASM, in the browser, on the files of <source-table> (downloaded from
 //   jsDelivr when the first table or query needs it);
+// - in a page of your own with <source-api url="/api/queries">: your backend, one POST per batch of queries
+//   (http-api.js). Each <source-api> added to the page installs it, with a fresh state, and each
+//   <source-table> puts DuckDB-WASM back: a site that changes pages without reloading them (instant
+//   navigation) gets the right connector on every page;
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
-//   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access.
+//   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
+//   and the connectors of a page are never run there.
 //
-// The connector of the other case is never run. Without any build, this file also works as a module:
+// Without any build, this file also works as a module:
 // <script type="module" src=".../src/bi-components.js">.
 const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
 if (embedded) {
   import('./connectors/iframe-bridge.js');
 }
 else {
-  import('./connectors/duckdb-wasm.js');
+  import('./connectors/http-api.js');
+  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api>
   import('./components/source_tables.js');
 }
 

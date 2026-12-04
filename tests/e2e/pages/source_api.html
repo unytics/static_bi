@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Queries answered by an HTTP API, with pages changed without reloading</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The components come before <source-api>: they still get its connector -->
+  <score-card title="Revenue" measure="revenue"></score-card>
+  <bar-chart measure="revenue" by="country"></bar-chart>
+  <ui-filter dimension="country" type="select"></ui-filter>
+  <date-range-filter max="2026-11-30" default="2026-06-01, 2026-11-29"></date-range-filter>
+  <ui-filter option="period_comparison_method" type="segmented" options="yoy, prev_period" default="yoy"></ui-filter>
+  <source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>
+</body>
+</html>

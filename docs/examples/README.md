@@ -21,6 +21,14 @@ No backend: DuckDB-WASM runs in the browser. `<source-table>` loads the data int
 | [GitHub Stars](github-stars.md) | Data fetched from an API by a script, then pushed into a source table. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) |
 | [Conference-Hall Proposals](conference-proposals.md) | A nested JSON API flattened with a SQL view. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
 
+## In a page of your own, with your backend
+
+No frame and no DuckDB-WASM: `<source-api url="...">` makes the components send their queries to your server, one `POST` per batch (the [`http-api.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/http-api.js) connector). For dashboards you write yourself, on data and rules that stay on the server.
+
+| Example | What it shows | Source |
+|---|---|---|
+| [A dashboard with a FastAPI backend](fastapi-direct.md) | A Markdown page of this site. Semantic mode (no `table` attribute), answered by the FastAPI server of the playground, used as it is: no new service. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request, and the page keeps working when reached through the instant navigation of the site. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
+
 ## Embedded in an application
 
 For dashboards written by someone else (a model, another user). The dashboard lives in `<iframe sandbox="allow-scripts">` with no network access, and the application around it (the Host) answers its queries.
@@ -46,6 +54,18 @@ python3 -m http.server 8000
 ```
 
 Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> or <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>.
+
+The FastAPI example is a page of the documentation site, served by `mkdocs serve` (port 8000). It needs the playground's server on another port, allowing that origin:
+
+```bash
+pip install -r docs/examples/playground/servers/fastapi/requirements.txt
+```
+
+```bash
+CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+```
+
+Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>. On unytics.io the page and the server share one address, so neither is needed there.
 
 The Markdown examples are pages of the documentation site (`mkdocs serve` at the root of the repository). The playground and the Streamlit example are Python applications: see their READMEs.
 

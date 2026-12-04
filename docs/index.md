@@ -110,6 +110,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 | | Where queries run | Use it for |
 |---|---|---|
 | **Standalone** | In the browser, with DuckDB-WASM, on Parquet / CSV / JSON files | Static sites, documentation, reports, data apps without a backend. [Get started](get_started.md) |
+| **Standalone, with your backend** | In your backend, one `POST` per batch of queries | Your own dashboards on data that stays on your server. [With your backend](integrations.md#with-your-backend) |
 | **Embedded in your application** | In your backend, through a sandboxed frame and a small Host | Dashboards generated or written by your users, on your own engine and access rules. [Embed in your app](integrations.md) |
 
 <br>
