@@ -2,7 +2,7 @@
 <div class="md-copyright">
   {% if config.extra.compare %}
     <div class="md-copyright__compare">
-      Compare:
+      Compare BI Components with:
       {% for item in config.extra.compare %}
         <a href="{{ item.path | url }}">{{ item.name }}</a>{% if not loop.last %} · {% endif %}
       {% endfor %}

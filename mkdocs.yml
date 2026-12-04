@@ -94,8 +94,10 @@ extra:
   generator: false
   # Comparison pages, linked from the footer of every page (not in the menu)
   compare:
-    - name: BI Components vs Evidence
+    - name: Evidence
       path: compare/evidence.md
+    - name: Mosaic
+      path: compare/mosaic.md
   social:
     - icon: fontawesome/solid/globe
       link: https://unytics.io
