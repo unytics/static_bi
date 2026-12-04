@@ -6,12 +6,12 @@ Unit tests, the Python tests of the playground, a strict build of the site, and 
 
 ## `release.yml`: publish a version
 
-Releases are made on purpose, not on every push to `main`. Set the version in `package.json` (`npm version 1.2.1 --no-git-tag-version`), add its section to `CHANGELOG.md`, merge, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.2.1`).
+Releases are made on purpose, not on every push to `main`. Set the version in `package.json` (`npm version 2.0.1 --no-git-tag-version`), add its section to `CHANGELOG.md`, merge, then in the Actions tab: **Release > Run workflow**, with the version (for instance `1.2.1`).
 
-The workflow runs the unit tests and builds `dist/bi-components.js`, then:
+The workflow runs the unit tests and builds `dist/bi-components.js` and `dist/bi-components-host.js`, then:
 
-- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
-- creates the tag `v1.2.1` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.1/src/...`.
+- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
+- creates the tag `v2.0.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v2.0.0/src/...`.
 
 A version already on npm is skipped, so a run that failed after publishing can be run again.
 
@@ -19,13 +19,13 @@ A version already on npm is skipped, so a run that failed after publishing can b
 
 Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../docs)) and pushes it to the `gh-pages` branch, on every push to `main` that touches `mkdocs.yml`, `docs/`, `src/` or the build (`scripts/build.mjs`, `package.json`, `package-lock.json`). No setup is needed: GitHub Pages serves that branch at `https://unytics.io/bi-components/`.
 
-`docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built file at `/bi-components/dist/bi-components.js`.
+`docs/src` is a link to [`src/`](../../src) and `docs/dist` to `dist/`, built by the workflow: the modules are published with the site at `/bi-components/src/`, and the built files at `/bi-components/dist/` (`bi-components.js`, `bi-components-host.js`).
 
 Once GitHub Pages serves the new version, the workflow purges everything under `unytics.io/bi-components` from the Cloudflare cache, so visitors get it at once. This uses the `CLOUDFLARE_API_TOKEN` secret, which needs the **Cache Purge** permission on the `unytics.io` zone; without it the site is still published and the step only shows a warning.
 
 ## `deploy-playground.yml`: the Python examples on Cloud Run
 
-Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (BI Components bundled at build time, tests run during the build) and deploys it as three Cloud Run services, on every push to `main` that touches `src/` or the examples. It can also be started by hand from the Actions tab, on `main`.
+Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (the interface prepared at build time, tests run during the build; BI Components is imported from the site) and deploys it as three Cloud Run services, on every push to `main` that touches the examples. It can also be started by hand from the Actions tab, on `main`.
 
 | Service | Runs (`SERVER`) | Address on `unytics.io` |
 |---|---|---|

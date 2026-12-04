@@ -214,9 +214,11 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.equal(frame.parentFrame().parentFrame(), page.mainFrame());
   assert.equal(await frame.evaluate(() => document.head.firstElementChild.httpEquiv || document.querySelector('meta').httpEquiv), 'Content-Security-Policy');
   assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
-  // Libraries are inlined by the Host: the iframe is allowed no external origin and requests none
-  assert.doesNotMatch(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), /https?:/);
-  assert.deepEqual(iframeRequests, []);
+  // The frame may load bi-components.js (the one next to bi-components-host.js), and requests nothing else
+  const COMPONENTS = `${url}/docs/dist/bi-components.js`;  // the example imports docs/dist/bi-components-host.js
+  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${COMPONENTS.replace(/[.]/g, '\\.')};`));
+  assert.equal(await frame.evaluate(() => document.querySelector('meta[name="bi-components"]').content), 'embedded');
+  assert.deepEqual([...new Set(iframeRequests)], [COMPONENTS]);
 
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')));
   assert.match(await consoleText(), /batch ×5/);  // the 5 score cards made a single request
@@ -382,12 +384,12 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   });
   assert.deepEqual(seen, { origin: 'null', columns: 3, padding: '16px', button: 'pointer', echarts: 'function', card: 'ready' });
   const CDN = 'https://cdn.jsdelivr.net/npm';
-  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`];
+  const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`];
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-  assert.match(csp, new RegExp(`script-src 'unsafe-inline' data: ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js;`));
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js;`));
   assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
   const requests = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
-  assert.deepEqual(await requests(), ALLOWED);  // BI Components itself is carried by the srcdoc
+  assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, and bi-components.js
   // Any other file is refused, as a script, a module or a stylesheet: on the same CDN, and on the site of the Host
   const others = await frame.evaluate(async (origin) => {
     const outcome = (element) => new Promise((resolve) => {
@@ -397,7 +399,7 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
     });
     return [
       await import('https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js').then(() => 'loaded', () => 'blocked'),
-      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/dist/bi-components.js` })),
+      await outcome(Object.assign(document.createElement('script'), { src: `${origin}/dist/bi-components-host.js` })),
       await outcome(Object.assign(document.createElement('script'), { src: `${origin}/src/format.js` })),
       await outcome(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/daisyui@5.8.3/themes.css' })),
     ];
@@ -408,7 +410,7 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   await page.close();
 });
 
-await check('built file in a page: defineComponents() gives the components, DuckDB-WASM and ECharts', async () => {
+await check('built file in a page: one script tag gives the components, DuckDB-WASM and ECharts', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/built.html`);
   await page.waitForFunction(() => document.getElementById('custom').dataset.done === 'true');
   await settle(page);
@@ -422,10 +424,18 @@ await check('built file in a page: defineComponents() gives the components, Duck
   // Cross-filtering, as with the files of src/
   await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
   assert.match(await text(page, 'score-card', 1), /Orders 911/);
-  // A second call defines nothing more, and gives the same dashboard
-  assert.equal(await page.evaluate(async () => (await import('/dist/bi-components.js')).defineComponents().then((dashboard) => dashboard === window.dashboard)), true);
   assert.deepEqual(page.problems, []);
   await page.close();
+
+  // A page that has nothing to query (no <source-table>, no component) downloads none of DuckDB-WASM
+  const empty = await context.newPage();
+  const duckdb = [];
+  empty.on('request', (request) => /duckdb/.test(request.url()) && duckdb.push(request.url()));
+  await empty.goto(`${url}/tests/e2e/pages/empty.html`);
+  await empty.waitForFunction(() => customElements.get('score-card') && typeof window.dashboard?.query === 'function');
+  await empty.waitForTimeout(1000);
+  assert.deepEqual(duckdb, []);
+  await empty.close();
 });
 
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {

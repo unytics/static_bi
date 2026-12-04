@@ -5,8 +5,8 @@
 //
 // Only `mode: "table"` QuerySpecs are supported (components with a `table` attribute).
 
-// Loaded when the connector starts (this module, or defineComponents() of the built file): the built file
-// (dist/bi-components.js) does not carry it, and a Host page using embedDashboard never downloads it.
+// Downloaded when the first table or query needs it: the built file (dist/bi-components.js) does not carry
+// it, and neither a page without <source-table> nor a frame of embedDashboard downloads it.
 const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
@@ -87,8 +87,16 @@ class DuckDBEngine {
     this.sources = new Map();  // name -> { ready: Promise, resolve, loaded, error }
     this.dateColumns = {};
     this.columns = new Map();  // table -> column names (cache)
-    this.started = this.start();
-    this.started.catch((error) => console.error('DuckDB-WASM failed to start', error));
+  }
+
+  // DuckDB-WASM starts with the first table or query that needs it: a page with no <source-table>
+  // downloads none of it.
+  get started() {
+    if (!this.starting) {
+      this.starting = this.start();
+      this.starting.catch((error) => console.error('DuckDB-WASM failed to start', error));
+    }
+    return this.starting;
   }
 
   async start() {

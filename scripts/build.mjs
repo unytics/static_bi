@@ -1,14 +1,16 @@
-// Builds dist/bi-components.js, the one file a page imports: embedDashboard (dashboards in a sandboxed frame),
-// defineComponents (the components in the page itself) and restrictFilters. Every component, ECharts and ssf
-// are in it once.
+// Builds the two published files:
+//
+// - dist/bi-components.js: every component, ECharts and ssf, as a classic script that starts itself
+//   (src/bi-components.js). A page of your own loads it with a <script> tag; each frame of embedDashboard too.
+// - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/host.js). By default,
+//   its frames load the bi-components.js next to it.
 //
 //   npm run build
 //
 // The modules of src/ stay usable as they are, without any build, in a page of your own: they import
 // their libraries from jsDelivr. Here the same addresses are taken from node_modules, so the built file
 // holds exactly the versions written in the code.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,37 +49,25 @@ const banner = (what) => `/*! BI Components ${version} (${what}) | MIT | https:/
 const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'inline', logLevel: 'warning', absWorkingDir: ROOT };
 
 export async function buildAll(outdir = path.join(ROOT, 'dist')) {
-  // 1. What runs where the components are shown: a classic script with no import (src/frame.js)
-  const frame = await build({
+  await build({
     ...common,
-    entryPoints: ['src/frame.js'],
+    entryPoints: ['src/bi-components.js'],
+    outfile: path.join(outdir, 'bi-components.js'),
     format: 'iife',
     plugins: [libraries],
-    write: false,
+    banner: { js: banner('the components, with Apache ECharts (Apache-2.0) and SSF (Apache-2.0)') },
   });
-  // 2. What a page imports: embedDashboard, defineComponents and restrictFilters. (1) goes in it as a
-  //    function, __BI_COMPONENTS_FRAME__(__BIC_MODE__): defineComponents calls it, embedDashboard copies its
-  //    text into each frame. One copy of ECharts serves both.
-  const temporary = mkdtempSync(path.join(os.tmpdir(), 'bi-components-'));
-  try {
-    const injected = path.join(temporary, 'frame.js');
-    writeFileSync(injected, `export function __BI_COMPONENTS_FRAME__(__BIC_MODE__) {\n${frame.outputFiles[0].text}\n}\n`);
-    await build({
-      ...common,
-      entryPoints: ['src/host.js'],
-      outfile: path.join(outdir, 'bi-components.js'),
-      format: 'esm',
-      inject: [injected],
-      banner: { js: banner('embedDashboard, defineComponents, restrictFilters, and the components: Apache ECharts (Apache-2.0), SSF (Apache-2.0)') },
-    });
-  }
-  finally {
-    rmSync(temporary, { recursive: true, force: true });
-  }
+  await build({
+    ...common,
+    entryPoints: ['src/host.js'],
+    outfile: path.join(outdir, 'bi-components-host.js'),
+    format: 'esm',
+    banner: { js: banner('embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js') },
+  });
   return outdir;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outdir = await buildAll();
-  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js`);
+  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js and bi-components-host.js`);
 }

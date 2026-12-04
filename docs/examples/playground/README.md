@@ -78,18 +78,19 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 
 | File | Role | How it reaches the frame |
 |---|---|---|
-| `bi-components.js` | `embedDashboard`, and what the frame runs: the components and ECharts | imported by the page from `https://unytics.io/bi-components/dist/bi-components.js` (the build of the main branch), then copied into each frame |
+| `bi-components-host.js` | `embedDashboard`, in the page | imported by the page from `https://unytics.io/bi-components/dist/` (the build of the main branch) |
+| `bi-components.js` | what the frame runs: the components and ECharts | downloaded by each frame from the same folder (one download: the browser caches it) |
 | daisyUI 5 | the look: cards, tabs, badges, the light and dark themes | downloaded by the frame from jsDelivr |
 | Tailwind 4 browser runtime | layout classes, generated in the frame from the classes a dashboard uses | downloaded by the frame from jsDelivr |
 | `core/dashboard.css` | the colors of the playground, the spacing of the page | copied into each frame |
 
-The policy of the frame names the two jsDelivr files, with their exact version; the frame can request nothing else.
+The policy of the frame names these three files, with their exact address; the frame can request nothing else.
 
-`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js`.
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js`. The page imports `bi-components-host.js` from the same folder.
 
-Because `bi-components.js` comes from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, then start the server with `BI_COMPONENTS_URL=inline`: the interface then carries your build (`dist/bi-components.js`).
+Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 
-The [smaller Streamlit example](../streamlit-basic) always does that, and gives its dashboards no other file: its frames have no network access at all. Reference: [Libraries and CSS of the frame](../../frame_resources.md).
+The [smaller Streamlit example](../streamlit-basic) gives its dashboards no other file: its frames download `bi-components.js` and nothing else. Reference: [Libraries and CSS of the frame](../../frame_resources.md).
 
 ## Security
 
@@ -115,9 +116,9 @@ docker build -f docs/examples/playground/Dockerfile -t bi-components-playground 
 docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-playground
 ```
 
-The second command serves the FastAPI playground at <http://localhost:8080>; add `-e SERVER=streamlit` for the Streamlit one. `BASE_URL_PATH` is the path the application is published under. The bundling (and the download of ECharts and the fonts, read to list the files the frame may load) happens at build time, and the tests run during the build.
+The second command serves the FastAPI playground at <http://localhost:8080>; add `-e SERVER=streamlit` for the Streamlit one. `BASE_URL_PATH` is the path the application is published under. The interface code is prepared (and the fonts downloaded) at build time, and the tests run during the build. The image holds no copy of BI Components: the pages import it from the published site.
 
-[`.github/workflows/deploy-playground.yml`](../../../.github/workflows/deploy-playground.yml) builds and deploys on every push to `main` that touches `src/` or these folders, then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) that forwards each address of `unytics.io` to its service. The one-time Google Cloud setup is described in [`.github/workflows/README.md`](../../../.github/workflows/README.md).
+[`.github/workflows/deploy-playground.yml`](../../../.github/workflows/deploy-playground.yml) builds and deploys on every push to `main` that touches these folders, then deploys a Cloudflare Worker ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)) that forwards each address of `unytics.io` to its service. The one-time Google Cloud setup is described in [`.github/workflows/README.md`](../../../.github/workflows/README.md).
 
 ## Tests
 

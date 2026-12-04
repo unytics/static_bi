@@ -2,7 +2,7 @@
 //
 // It runs in the Streamlit page, with the privileges of the page, so it never puts dashboard HTML in
 // the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
-import { embedDashboard } from "__BI_COMPONENTS__";
+import { embedDashboard } from "__BI_COMPONENTS_HOST__";
 
 // What every dashboard gets besides BI Components (`resources` of embedDashboard): nothing here.
 const RESOURCES = __RESOURCES__;

@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <title>The built file in a page of your own</title>
+  <!-- One script tag: the components, and DuckDB-WASM for the data files -->
+  <script src="../../../dist/bi-components.js" defer></script>
 </head>
 <body>
-  <!-- One file, one call: the components and DuckDB-WASM, as in a static page that imports them from jsDelivr -->
   <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
   <source-table name="from_script"></source-table>
 
@@ -18,12 +19,10 @@
   <data-table table="orders" by="country" measures="sum(revenue), count(*)"></data-table>
   <div id="custom" style="height: 200px"></div>
 
+  <!-- A custom script: it runs after the deferred script above, window.dashboard and window.echarts are there -->
   <script type="module">
-    import { defineComponents } from '../../../dist/bi-components.js';
-
-    const dashboard = await defineComponents();
+    const { dashboard } = window;
     dashboard.registerSource({ name: 'from_script', data: [{ label: 'a', value: 1.5 }, { label: 'b', value: 2.5 }] });
-    // A custom chart with the ECharts of the components
     const { rows } = await dashboard.query({ table: 'orders', metrics: ['count(*)'], dimensions: ['channel'] });
     window.echarts.init(document.getElementById('custom')).setOption({
       xAxis: { type: 'category', data: rows.map((row) => row.channel) }, yAxis: {}, series: [{ type: 'bar', data: rows.map((row) => row['count(*)']) }],

@@ -9,7 +9,7 @@
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
 // `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
 // servers/streamlit) are the two ways of plugging them.
-import { embedDashboard } from "__BI_COMPONENTS__";
+import { embedDashboard } from "__BI_COMPONENTS_HOST__";
 
 // What every dashboard gets besides BI Components (`resources` of embedDashboard): a CSS framework, which
 // the frame downloads. Part of the component code: sent once, not on every rerun.
