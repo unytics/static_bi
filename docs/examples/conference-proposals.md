@@ -1,6 +1,10 @@
 # <strong><simple-value table="proposals" value="conference_name"></simple-value></strong> Conference Proposals
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md)
+<span class="setup__tag">1 · Static page</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) · [Guide](../guides/static-page.md#load-your-data)
+
+Proposals sent to a conference, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
 
 
 <style>

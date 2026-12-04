@@ -401,7 +401,7 @@ function fileSource(url) {
 // - WebRTC ignores connect-src (the name of a STUN server leaks through DNS): its constructors are removed;
 // - a nested frame would get them back in a fresh window: frames are removed as soon as they are added,
 //   in the document and in every shadow root, and the APIs creating shadow roots from HTML text are disabled.
-// A dashboard has no use for any of these. See "What the sandbox does not cover" in docs/architecture.md.
+// A dashboard has no use for any of these. See "What your application must do" in docs/guides/security.md.
 const LOCKDOWN = `(() => {
   const remove = (object, name) => { try { Object.defineProperty(object, name, { value: undefined, writable: false, configurable: false }); } catch (error) {} };
   ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceTransport'].forEach((name) => remove(window, name));

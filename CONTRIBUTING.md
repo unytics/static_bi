@@ -27,7 +27,7 @@ pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs
 ```
 
 ```bash
-pip install mkdocs-material && mkdocs build --strict
+pip install mkdocs-material mkdocs-redirects && mkdocs build --strict
 ```
 
 The same checks run on every pull request, with the browser tests in Chromium, Firefox and WebKit (`BROWSER=firefox npm run test:e2e`).
@@ -37,7 +37,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | Folder | Content |
 |---|---|
 | `src/` | The library: `dashboard.js` (the `window.dashboard` contract), `connectors/`, `components/` |
-| `docs/` | The documentation site (mkdocs) and the examples |
+| `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (one page per setup, then topics and reference) and `examples/` |
 | `docs/examples/playground/` | The playground: one interface, two interchangeable servers (FastAPI, Streamlit), DuckDB |
 | `tests/` | Unit tests (`*.test.mjs`) and browser tests (`e2e/`) |
 

@@ -68,5 +68,5 @@ jobs:
           node-version: 22
       - name: Build dist/, which the site publishes (docs/dist)
         run: npm ci && npm run build
-      - run: pip install 'mkdocs>=1.6,<2' mkdocs-material
+      - run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
       - run: mkdocs build --strict

@@ -1,9 +1,10 @@
 # GitHub Stars
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md)
+<span class="setup__tag">1 · Static page</span>
 
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.md) · [Guide](../guides/static-page.md#load-your-data)
 
-Show the Stars History of any public GitHub repository.
+The stars history of any public GitHub repository. A script fetches the data from an API, gives it to a `<source-table>`, and the components query it in the browser.
 
 
 <div style="display: flex">
@@ -17,18 +18,18 @@ Show the Stars History of any public GitHub repository.
 <score-card
     table="stars_history"
     title="Nb Stars"
-    value="max(nb_stars)">
+    measure="max(nb_stars)">
 </score-card>
 
 <line-chart
     table="stars_history"
     by="date"
     measure="nb_stars"
-    order_by="date">
+    sort-by="date">
 </line-chart>
 
 
-> This example fetches data from GitHub API using javascript and then call `source_table.load` to load the data into the component.
+> The script sets `source_table.data` to the records it fetched, then calls `source_table.load(true)`: every component of the table is refreshed.
 
 
 ??? info "See the code"
@@ -49,14 +50,14 @@ Show the Stars History of any public GitHub repository.
     <score-card
         table="stars_history"
         title="Nb Stars"
-        value="max(nb_stars)">
+        measure="max(nb_stars)">
     </score-card>
 
     <line-chart
         table="stars_history"
         by="date"
         measure="nb_stars"
-        order_by="date">
+        sort-by="date">
     </line-chart>
 
 
@@ -75,10 +76,7 @@ Show the Stars History of any public GitHub repository.
         submit_button.onclick = load_data;
     </script>
 
-    <script type="module" src="../../src/connectors/duckdb.js"></script>
-    <script type="module" src="../../src/components/source_tables.js"></script>
-    <script type="module" src="../../src/components/score_cards.js"></script>
-    <script type="module" src="../../src/components/echarts.js"></script>
+    <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
     ```
 
 

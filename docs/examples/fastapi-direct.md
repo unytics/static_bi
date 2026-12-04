@@ -4,9 +4,11 @@ hide:
   - toc
 ---
 
-# A dashboard with a FastAPI backend
+# A dashboard on a FastAPI backend
 
-[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md)
+<span class="setup__tag">2 · Your backend</span>
+
+[Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [Guide](../guides/backend.md)
 
 No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one `POST` per batch, and draw its answers. They name measures and dimensions (no `table` attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is.
 
