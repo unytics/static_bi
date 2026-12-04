@@ -100,33 +100,34 @@ resolveQuery: (query) => callYourEngine({
 
 **Then check again on your server.** The Host runs in the viewer's browser: these rules stop a dashboard, not a viewer who opens the developer tools. Your endpoint applies the rights of the session to what it receives, as any API does.
 
-## 4. Named measures, or SQL expressions
+## 4. Named measures, SQL expressions, named queries
 
-A dashboard names data in one of two ways, and `query.mode` tells you which:
+A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` can accept all three, as one endpoint of [your backend](backend.md#3-sql-expressions-and-named-queries) does:
 
 | `query.mode` | The dashboard wrote | Your part |
 |---|---|---|
 | `'semantic'` | `measure="revenue" by="country"`: names of your dictionary | Refuse the names you do not know; compute each measure your way |
-| `'table'` | `table="orders" measure="sum(revenue)"`: SQL expressions on a table | Say which tables and columns exist, or refuse the mode |
+| `'table'` | `table="orders" measure="sum(revenue)"`: SQL expressions on a table | Say which tables and columns exist |
 | `'named'` | `dashboard.query('region_profile')` in a script: a query by its name | Hold its definition; refuse unknown names |
-
-Named measures are the usual choice: one definition of each figure, and nothing but names crosses the frame.
-
-SQL expressions let a dashboard explore a table freely. The Host checks each expression before `resolveQuery`: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist:
 
 ``` js
 import { embedDashboard, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
 
 resolveQuery: (query) => {
-  if (query.mode !== 'table') {
-    throw new Error('This application takes SQL expressions only');
+  if (query.mode === 'table') {
+    validateTableSpec(query, { orders: ['date', 'country', 'channel', 'revenue'] });   // throws for anything else
   }
-  validateTableSpec(query, { orders: ['date', 'country', 'channel', 'revenue'] });   // throws for anything else
-  return runOnYourEngine(query);
+  return callYourEndpoint(query);   // which checks again, whatever the mode
 },
 ```
 
-If your engine does not take them, refuse `query.mode === 'table'`.
+**Named measures** give one definition of each figure, and nothing but names crosses the frame: they are what a model handles best.
+
+**SQL expressions** let a dashboard explore a table freely. Before `resolveQuery`, the Host has checked each expression: one expression, no statement or sub-query, no comment, no function outside a list of safe ones. `validateTableSpec` adds which tables and columns exist. Your server checks again, as for any query: `compileSQL` does both checks and writes the SQL.
+
+**Named queries** keep a whole query on your side, for a custom chart that needs rows of a shape no component asks for.
+
+Refuse a mode you do not want: throw an `Error` with a message saying so.
 
 ## 5. Drive the dashboard
 

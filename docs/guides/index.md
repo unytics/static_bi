@@ -7,13 +7,13 @@ A dashboard is a few HTML tags: `<score-card>`, `<bar-chart>`, `<data-table>`, `
 Two questions decide:
 
 1. **Who writes the dashboard?** You, or someone you cannot trust with your page: a language model, another user.
-2. **Where is the data?** In files the browser may download, or behind your server.
+2. **Who answers the queries?** The browser, on a file it downloads, or your server, query by query.
 
-| | Who writes the dashboard | Where the data is | Setup |
+| | Who writes the dashboard | Who answers the queries | Setup |
 |---|---|---|---|
-| A report, a documentation page, a prototype | You | Files anyone opening the page may read | [**1 · Static page**](static-page.md) |
-| The dashboards of your product | You | Behind your server, with access rules | [**2 · Your backend**](backend.md) |
-| Generative BI, dashboards built by your users | A model, or your users | Behind your server, with access rules | [**3 · Sandbox**](sandbox.md) |
+| A report, a page of your site, a dashboard per customer | You | The browser, on a file: public, or served to each viewer with their own rows | [**1 · Static page**](static-page.md) |
+| The dashboards of your product | You | Your server, with access rules | [**2 · Your backend**](backend.md) |
+| Generative BI, dashboards built by your users | A model, or your users | Your server, with access rules | [**3 · Sandbox**](sandbox.md) |
 
 New to the project? Do the [static page](static-page.md) first: five minutes, no server, and every other setup uses the same tags.
 
@@ -37,8 +37,8 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 ```
 
 - **You add** `<source-table>`, and `table="..."` on each component. Measures are SQL expressions.
-- **Choose it when** the data fits in a file and may be read by everyone who opens the page.
-- **No backend**: any static host works, including a Markdown site such as this one.
+- **Choose it when** what a viewer may see fits in a file. The file is served as your page is: to anyone, to signed-in users only, or written for each viewer with only their rows.
+- **No query server**: any host works, from a Markdown site such as this one to your own application.
 
 [Static page guide](static-page.md){ .md-button } [Live example](https://unytics.io/bi-components/examples/sales-dashboard/){ .md-button }
 
@@ -61,8 +61,8 @@ New to the project? Do the [static page](static-page.md) first: five minutes, no
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-- **You add** `<source-api>`, and one endpoint on your server. Measures are names your server knows: no `table`, no SQL in the page.
-- **Choose it when** you write the dashboards yourself and the data must stay on your server.
+- **You add** `<source-api>`, and one endpoint on your server. The components send named measures, SQL expressions or named queries: your endpoint accepts those you choose.
+- **Choose it when** you write the dashboards yourself and the data must stay on your server: too large to download, or computed by your own engine.
 - **Not for** a dashboard written by someone else: its scripts would run in your page. That is setup 3.
 
 [Backend guide](backend.md){ .md-button } [Live example](../examples/fastapi-direct.md){ .md-button }
@@ -102,26 +102,27 @@ embedDashboard(document.getElementById('dashboard'), {
 | Queries answered by | DuckDB-WASM, in the browser | Your server | Your server, through your page |
 | What you add | `<source-table>` | `<source-api>` and one endpoint | `embedDashboard()` and `resolveQuery` |
 | File to load | `bi-components.js` | `bi-components.js` | `bi-components-host.js` |
-| Measures are | SQL expressions | Names your server knows | Names, or SQL expressions you allow |
-| Access rules | None: the file is public | Your server | Your server |
+| Queries name data with | SQL expressions, and the views of the page by their names | Named measures, SQL expressions, named queries: those your server accepts | The same as your backend |
+| Access rules | Whoever may download the file: serve it to whom you choose, with the rows you choose | Your server, on every query | Your server, on every query |
 | Server code | None | One endpoint | Usually one endpoint |
 
 </div>
 
 An application often uses two of them: setup 2 for the dashboards its team writes, setup 3 for those its users generate. Both can call the same endpoint.
 
-## Two ways to name data
+## Three ways to ask for data
 
-The tags are the same everywhere. What changes is how a component names what it wants, and the `table` attribute decides:
+The tags are the same everywhere. What changes is how a query names what it wants:
 
-| | With `table`: **SQL expressions** | Without `table`: **named measures** |
-|---|---|---|
-| A component | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` |
-| Who knows what `revenue` means | The page: it is written there | Your server: a semantic layer, dbt metrics, SQL views |
-| Extras | Any SQL aggregate or expression, `where` | `compare="yoy"`, `granularity="month"`, formats and labels given by the server |
-| Works in | Static page; sandbox, if you allow it | Your backend; sandbox |
+| | **SQL expressions** | **Named measures** | **Named queries** |
+|---|---|---|---|
+| Written | `<bar-chart table="orders" measure="sum(revenue)" by="country">` | `<bar-chart measure="revenue" by="country">` | `dashboard.query('category_mix')`, in a script |
+| Who knows what it means | The page: the expression is written there | Your server: a semantic layer, dbt metrics, a dictionary in your code | Your server: it holds the whole query |
+| Extras | Any SQL aggregate or expression | `compare="yoy"`, `granularity="month"`, formats and labels given by the server | Rows of any shape, for a custom chart |
+| Static page | ✓ | | ✓ a `<source-view>` of the page |
+| Your backend, sandbox | ✓ checked by your server | ✓ | ✓ |
 
-Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. [Components](../components.md#naming-data-two-ways) lists the attributes of both.
+One endpoint can accept all three, and refuse what it does not want: a server that knows no measures refuses names, one that exposes no table refuses SQL expressions. Named measures give one definition of each figure, and they are what a language model handles best. SQL expressions need no definition at all. [Answer the queries](query-engine.md#three-kinds-of-queries) shows how a server handles each; [Components](../components.md#naming-data) lists the attributes of the tags.
 
 ## How it fits together
 

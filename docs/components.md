@@ -33,7 +33,7 @@ The examples of this page are live. They form one dashboard, a [static page](gui
 </source-table>
 ```
 
-## Naming data: two ways
+## Naming data
 
 A component names what it shows in one of two ways. The `table` attribute decides.
 
@@ -43,7 +43,9 @@ A component names what it shows in one of two ways. The `table` attribute decide
 | `measure` is | Any SQL aggregate: `sum(revenue)`, `count(distinct customer)`, `sum(a) / sum(b)` | A name your server knows: `revenue` |
 | `by` is | A column or a SQL expression: `country`, `date_trunc('month', date)` | A name your server knows: `country` |
 | Who computes it | The database named by `table` | Your server, its own way |
-| Used in | A [static page](guides/static-page.md); a [sandbox](guides/sandbox.md), if you allow it | [Your backend](guides/backend.md); a [sandbox](guides/sandbox.md) |
+| Used in | Every setup: a [static page](guides/static-page.md); [your backend](guides/backend.md) or a [sandbox](guides/sandbox.md) whose server accepts them | [Your backend](guides/backend.md); a [sandbox](guides/sandbox.md) |
+
+A script has a third way, for a custom chart: a query by its name, `dashboard.query('category_mix')`, whose definition is on your server, or a `<source-view>` of a static page. See [Answer the queries](guides/query-engine.md#three-kinds-of-queries).
 
 The examples below use SQL expressions, since this page has no server. With named measures the same tags are shorter, and get a few more attributes: see [the last column](#common-attributes) and the [dashboard on a FastAPI backend](examples/fastapi-direct.md).
 

@@ -18,7 +18,7 @@ You write the dashboard, the data stays on your server. The components send thei
 
 ## 1. The page
 
-Add `<source-api>` with the address of your endpoint, and name the measures and dimensions your server knows. There is no `table` attribute and no SQL in the page.
+Add `<source-api>` with the address of your endpoint. The components below name measures and dimensions your server knows:
 
 ``` html
 <source-api url="/api/queries"></source-api>
@@ -35,6 +35,20 @@ Add `<source-api>` with the address of your endpoint, and name the measures and 
 ```
 
 The script is the same file as in a static page. `<source-api>` is what sends the queries to your server instead of DuckDB-WASM, which is then never downloaded.
+
+A component can also ask with SQL expressions, as in a static page, and a script can ask for a query your server defines:
+
+``` html
+<!-- SQL expressions -->
+<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+
+<!-- A named query, for a custom chart -->
+<script type="module">
+  const { rows } = await window.dashboard.query('category_mix');
+</script>
+```
+
+Your endpoint accepts the kinds it wants, and refuses the others: see [step 3](#3-sql-expressions-and-named-queries).
 
 ## 2. The endpoint
 
@@ -58,11 +72,11 @@ POST /api/queries
 }
 ```
 
-- A query describes a chart: names of measures and dimensions, the filters and the period selected in the page. It is never SQL.
+- A query describes a chart: named measures and dimensions, or SQL expressions on a table, with the filters and the period selected in the page. It is never a SQL statement: your server writes it.
 - An answer is `{ rows, meta }`, or `{ error }`. The error text is shown in the component that asked, and nowhere else.
 - A refused request (HTTP 4xx or 5xx) fails every query it held, with the `detail` or `error` of its body.
 
-Here is a complete server, with FastAPI and DuckDB. It knows two measures and three dimensions, applies filters, the period and a time granularity, and restricts every query to the countries its viewer may see:
+Here is a complete server for named measures, with FastAPI and DuckDB. It knows two measures and three dimensions, applies filters, the period and a time granularity, and restricts every query to the countries its viewer may see:
 
 ``` python title="server.py"
 import duckdb
@@ -130,7 +144,62 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons with a previous period (`compare="yoy"`) and stricter checks of what it receives. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) is a complete version of the one above.
+It leaves out comparisons with a previous period (`compare="yoy"`), stricter checks of what it receives, and the two other kinds of queries, which step 3 adds. [Answer the queries](query-engine.md) describes every field of a query and of an answer, in any language; the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) is a complete version of the one above.
+
+## 3. SQL expressions and named queries
+
+`mode` says which kind of query arrives. One endpoint can take all three: rename `answer` of step 2 to `measures`, and dispatch.
+
+``` python
+def answer(spec: dict, countries: list[str]) -> dict:
+    match spec.get("mode"):
+        case "semantic": return measures(spec, countries)      # step 2
+        case "table": return expressions(spec, countries)      # SQL expressions
+        case "named": return named(spec, countries)            # a query your server holds
+    raise ValueError("Unsupported query")
+```
+
+**A named query** is the simplest: the page sends a name, with the filters and the period it selected (`spec["filters"]`, `spec["date_range"]`), and your server holds the SQL. Use the selection or not; answer rows of any shape; refuse a name you do not know.
+
+``` python
+NAMED = {
+    "category_mix": "select category, channel, sum(revenue) as revenue from orders where country in (select unnest(?)) group by all",
+}
+
+def named(spec: dict, countries: list[str]) -> dict:
+    if spec.get("name") not in NAMED:
+        raise ValueError(f"Unknown query: {spec.get('name')}")
+    cursor = db.cursor().execute(NAMED[spec["name"]], [countries])
+    names = [column[0] for column in cursor.description]
+    return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
+```
+
+**SQL expressions** let the page explore a table freely: `sum(revenue)`, `date_trunc('month', date)`. They are written in the page, so anyone can send any text: your server is the only check. Before any SQL is built, it makes sure that:
+
+- the table is one you expose, and every word of every expression is one of its columns or a safe function;
+- each expression is one expression: no statement, sub-query, comment or `;`;
+- the viewer's rights are added as filters, which apply to every row before any expression is computed.
+
+The library does exactly this, and builds the SQL (DuckDB dialect) from the query. Its functions are plain JavaScript, with no browser needed. In a Node server:
+
+``` js
+import { compileSQL } from 'bi-components/src/connectors/sql_compiler.js';
+import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+
+const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
+
+function expressions(spec, countries) {
+  const sql = compileSQL(
+    { ...spec, filters: restrictFilters(spec.filters, { country: countries }) },  // the viewer's rights
+    { tables: TABLES, dateColumns: { orders: 'date' } },                         // throws for anything else
+  );
+  return { rows: runOnYourDatabase(sql), meta: {} };   // keyed by the expressions: row['sum(revenue)']
+}
+```
+
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<ui-filter>` and clicks instead. `restrictFilters` keeps a click on an allowed country and refuses one outside the viewer's scope. In another language, apply the same rules with a SQL parser before writing the query, or let a small Node service answer this mode.
+
+**Refuse what you do not want.** A server with no dictionary of measures refuses `semantic`; one that exposes no table refuses `table`. The error text is shown in the component that asked.
 
 ## Who is looking
 
@@ -156,7 +225,6 @@ Never trust what the page sends to say what its user may see: the page runs in t
 - **One request per render.** The queries asked within 10 ms leave together: the score cards and the charts of a page are one `POST`, and so is what a click on a filter refreshes. A batch of more than 100 queries is split.
 - **The latest query of a component wins.** A new query replaces the previous one, whose answer is ignored.
 - **A query times out** after 30 seconds, with an error in its component.
-- **A named query**, asked by a script with `dashboard.query('category_mix')`, leaves as `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }`: your server holds its definition.
 
 ## In a single-page application or a Markdown site
 
@@ -174,7 +242,7 @@ A page has either a `<source-api>` or `<source-table>` elements, not both.
 ## Go further
 
 - [Answer the queries](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
-- [Components](../components.md): the attributes available with named measures (`compare`, `granularity`, `attributes`, `param-*`).
+- [Components](../components.md): the attributes of each kind of query (`compare` and `granularity` with named measures, any SQL with expressions).
 - [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
 - [Python, FastAPI, Streamlit](python.md).
 

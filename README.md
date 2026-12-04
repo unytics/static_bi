@@ -36,7 +36,7 @@ The tags say *what* to show. Where the data comes from is a separate choice, and
 
 | | Who writes the dashboard | Queries are answered by | You add |
 |---|---|---|---|
-| [**1 · Static page**](https://unytics.io/bi-components/guides/static-page/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files | `<source-table>` |
+| [**1 · Static page**](https://unytics.io/bi-components/guides/static-page/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files: public, or served to each viewer with their own rows | `<source-table>` |
 | [**2 · Your backend**](https://unytics.io/bi-components/guides/backend/) | You | Your server, one `POST` per render | `<source-api>` and one endpoint |
 | [**3 · Sandbox**](https://unytics.io/bi-components/guides/sandbox/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard()` and `resolveQuery` |
 
@@ -53,7 +53,7 @@ The tags are the same in the three. → [Get started: compare the setups and pic
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write, no server. Measures are SQL expressions on the table. → [Static page guide](https://unytics.io/bi-components/guides/static-page/)
+Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write, no server. Measures are SQL expressions on the table. The file can be served like any page of your application: behind its login, or written for each viewer with their own rows. → [Static page guide](https://unytics.io/bi-components/guides/static-page/)
 
 ### 2 · Your backend
 
@@ -66,7 +66,7 @@ Save it as an `.html` file and open it: a click on a bar filters the rest of the
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-When the data stays on your server: the components name measures your server knows (no `table`, no SQL in the page) and send their queries to your API, which applies the rights of the signed-in user. → [Backend guide](https://unytics.io/bi-components/guides/backend/), with a complete small server
+When the data stays on your server: the components send their queries to your API, which applies the rights of the signed-in user. They ask with measures your server knows, with SQL expressions it checks, or for queries it holds by their names: your endpoint accepts the kinds it wants. → [Backend guide](https://unytics.io/bi-components/guides/backend/), with a complete small server
 
 ### 3 · Sandbox
 

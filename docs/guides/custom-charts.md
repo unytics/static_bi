@@ -37,10 +37,10 @@ Write it as a `<script type="module">`: it runs after `bi-components.js`, loaded
 `dashboard.query` takes the same description a component sends, and returns `{ rows, meta }`:
 
 ``` js
-// Static page: SQL expressions on a table
+// SQL expressions on a table: a static page, or a server that accepts them
 await dashboard.query({ table: 'orders', metrics: ['sum(revenue)', 'count(*)'], dimensions: ['country'], limit: 10 });
 
-// Your backend, or a sandboxed frame: names your server knows
+// Named measures: names your server knows (your backend, a sandbox)
 await dashboard.query({ metrics: ['revenue', 'orders'], dimensions: ['country'], date_granularity: 'month' });
 
 // A query by its name: a <source-view> of a static page, or a query your server defines

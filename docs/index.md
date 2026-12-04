@@ -81,13 +81,13 @@ The same tags work in three setups. Which one you need depends on **who writes t
 
     **You write the dashboard. The data is a file.**
 
-    The browser downloads a CSV, Parquet or JSON file and queries it locally with DuckDB-WASM. No backend at all.
+    The browser downloads a CSV, Parquet or JSON file and queries it locally with DuckDB-WASM. The file can be public, or served to each viewer with their own rows. No query server.
 
     ``` html
     <source-table name="orders" url="orders.csv">
     ```
 
-    For reports, documentation, static sites, prototypes. The dashboard above works this way.
+    For reports, documentation, prototypes, a dashboard per customer. The dashboard above works this way.
 
     [Guide](guides/static-page.md) · [Example](https://unytics.io/bi-components/examples/sales-dashboard/)
 
@@ -95,7 +95,7 @@ The same tags work in three setups. Which one you need depends on **who writes t
 
     **You write the dashboard. The data stays on your server.**
 
-    The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user.
+    The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user. Named measures, SQL expressions or named queries: it accepts those you choose.
 
     ``` html
     <source-api url="/api/queries">

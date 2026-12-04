@@ -4,7 +4,7 @@ This page is about the [sandbox](sandbox.md): a dashboard written by someone els
 
 In the two other setups you write the dashboard, and there is no sandbox:
 
-- in a [static page](static-page.md), everything the page loads is public to whoever opens it;
+- in a [static page](static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](static-page.md#data-for-each-viewer));
 - with [your backend](backend.md), your endpoint is the only guard, as for any API: see [What your server must check](query-engine.md#what-your-server-must-check).
 
 ## The case to design for
@@ -56,7 +56,7 @@ Before `resolveQuery` sees a query:
 - with SQL expressions (`mode: 'table'`), the table is a plain name and each expression is one expression: no statement or sub-query (`select`, `union`, `attach`, `pragma`...), no comment, no `;`, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no `current_user` and the like. Any other word is a column name;
 - `params` are dropped unless your `sanitizeParams` accepts them.
 
-Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, or SQL expressions](sandbox.md#4-named-measures-or-sql-expressions). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
+Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
 
 ## How the frame is written
 

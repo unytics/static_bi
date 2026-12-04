@@ -12,9 +12,9 @@ You write the dashboard, the data is a file. The browser downloads the file and 
   <div class="flow__box"><strong>Data files</strong>CSV, Parquet, JSON, or records pushed by a script</div>
 </div>
 
-**Choose it when** the data fits in a file a browser can reasonably download, and everyone who opens the page may read all of it: reports, documentation, public data, prototypes.
+**Choose it when** what a viewer may see fits in a file a browser can reasonably download: reports, documentation, public data, prototypes, and also the dashboard of each customer of your application, from a file written for them. The file is served as your page is: to anyone, to signed-in users only, or [with each viewer's own rows](#data-for-each-viewer).
 
-**Choose another setup when** people must not see the same rows, or the data is too large to download: [your backend](backend.md) answers the queries instead. For a dashboard written by a model or by a user, see the [sandbox](sandbox.md).
+**Choose another setup when** the data is too large to download, or must be computed by your own engine at each query: [your backend](backend.md) answers the queries instead. For a dashboard written by a model or by a user, see the [sandbox](sandbox.md).
 
 ## Your first dashboard
 
@@ -119,11 +119,35 @@ The dashboard is interactive without any code:
 
 Things to know:
 
-- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS).
+- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see below to serve each viewer their own.
 - **Several tables** can live in one page. A click filters the components of every table that has the clicked column.
 - **Parquet and JSON files** make DuckDB-WASM download a reader from `extensions.duckdb.org` the first time; CSV files and records pushed by a script need nothing more.
 
 All the attributes: [Data sources](../components.md#data-sources).
+
+## Data for each viewer
+
+The file is downloaded by the viewer's browser, as the page is: it can be protected the same way, and hold only what this viewer may see.
+
+- **Behind your login.** An address on the same site as the page is requested with its cookies: `url="/data/orders.parquet"` is answered by your application, which knows who is asking.
+- **One file per viewer.** That address can return a file written for this viewer, with their rows only: a Parquet file exported by your server for each customer, or the answer of an endpoint that runs one query for the signed-in user. The components then filter, group and compute in the browser, on what they were given.
+- **On another site**, such as a bucket: give a signed address that expires, written into the page by your server for this viewer. Cookies are not sent to another site.
+- **With a token**, load the data from a script: fetch it with your headers, then give the records to the table.
+
+``` html
+<source-table name="orders" date-column="date"></source-table>
+
+<script type="module">
+  const response = await fetch('/api/my-orders', { headers: { authorization: `Bearer ${token}` } });
+  const table = document.querySelector('source-table[name="orders"]');
+  table.data = await response.json();   // only this viewer's rows
+  await table.load(true);
+</script>
+```
+
+The browser keeps a file it has downloaded. When the same address serves different viewers, answer it with `Cache-Control: private, no-store`, or put the viewer in the address (`/data/orders.parquet?customer=42`), so that a second account in the same browser never gets the file of the first.
+
+What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is [your backend](backend.md).
 
 ## Measures are SQL
 
