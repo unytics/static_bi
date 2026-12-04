@@ -81,7 +81,7 @@ Two things to know:
 The address above always serves the latest version. For a page that must keep working as it is, load a fixed version instead, from npm through the jsDelivr CDN:
 
 ``` js
-import { defineComponents } from 'https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js';
+import { defineComponents } from 'https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js';
 ```
 
 Versions and their changes are listed in the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md); a change that could break a dashboard only happens in a new major version (`2.0.0`).
@@ -98,7 +98,7 @@ Each component is also a plain ES module in `src/`, used as it is, without any b
 <script type="module" src="https://unytics.io/bi-components/src/components/filters.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.0/src/...`, the same version for every script of a page.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.1/src/...`, the same version for every script of a page.
 
 ## Next steps
 

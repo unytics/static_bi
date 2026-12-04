@@ -30,7 +30,7 @@ REPO_ROOT = PLAYGROUND.parents[2]
 VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
 COMPONENTS_FILE = REPO_ROOT / "dist" / "bi-components.js"  # what `npm run build` writes
 # The build of the main branch, published with the documentation. A released version is on npm, so also at
-# https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js
+# https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js
 COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 
 

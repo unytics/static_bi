@@ -54,7 +54,7 @@ class BundlerTest(unittest.TestCase):
         return bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", **options)
 
     def test_bi_components_is_imported_by_its_address(self):
-        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js"
+        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js"
         self.assertIn(f'import {{ embedDashboard }} from "{COMPONENTS}";', self.build())
         self.assertIn(f'import {{ embedDashboard }} from "{pinned}";', self.build(url=pinned))
         self.assertEqual(self.fetched, [], "the server reads nothing: the page downloads the file")
