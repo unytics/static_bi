@@ -32,7 +32,7 @@ Every push to `dev` builds the site as `publish-docs.yml` does, and deploys it t
 - The Python examples (playground, Streamlit) are not deployed: their links lead to the published ones, and the page that calls the playground's API ([`fastapi-direct`](../../docs/examples/fastapi-direct.md)) is answered by the published server. This is the job of [`cloudflare/preview/_worker.js`](cloudflare/preview/_worker.js).
 - Search engines are told not to index the preview.
 
-It uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets described below. The token needs the **Cloudflare Pages: Edit** permission on the account, which the template *Edit Cloudflare Workers* includes.
+It uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets described below. The token needs one more permission than for the Worker: **Account > Cloudflare Pages > Edit** (Cloudflare dashboard: My Profile > API Tokens > edit the token). Without it, the run stops with a message that says so.
 
 ## `deploy-playground.yml`: the Python examples on Cloud Run
 
