@@ -910,7 +910,7 @@
 <p>In an application built with npm: <code>npm install bi-components</code>, then <code>import { embedDashboard } from 'bi-components'</code>. The frames need the address of <code>bi-components.js</code> where your application serves it: give it with the <code>components</code> option, for instance <code>components: new URL('bi-components/components', import.meta.url)</code> with bundlers that copy assets (Vite, webpack 5), or the address where you copied <code>node_modules/bi-components/dist/bi-components.js</code>.</p>
 <p>What the Host does for you:</p>
 <ul>
-<li><strong>Validates every query</strong>: lists of plain names, bounded limits, plain values in filters, no SQL unless you allow it. Anything else is refused and shown in the component that asked. Which names exist is for your backend to say, in <code>resolveQuery</code>.</li>
+<li><strong>Validates every query</strong>: lists of plain names, bounded limits, plain values in filters, and in table mode SQL expressions without statements, sub-queries or unsafe functions. Anything else is refused and shown in the component that asked. Which tables, columns and names exist is for your backend to say, in <code>resolveQuery</code>; refuse table mode there (<code>spec.mode === 'table'</code>) if your engine does not take it.</li>
 <li><strong>Sends every query through <code>resolveQuery</code>, and only once validated</strong>: your rules go there, such as row-level security with <code>restrictFilters</code>, which narrows what was asked and refuses when nothing is allowed.</li>
 <li><strong>Keeps the frame closed</strong>: content security policy, no network, no access to the parent page.</li>
 </ul>

@@ -920,7 +920,7 @@ A component only knows one thing: <strong><code>window.dashboard</code></strong>
 <tbody>
 <tr>
 <td><code>query(specOrQueryId, { timeoutMs = 30000 })</code></td>
-<td>Returns <code>Promise&lt;{ rows, meta }&gt;</code>. Takes a <code>QuerySpec</code> object, or the id (string) of a named query: a query registered by the Host, or a <code>&lt;source-view&gt;</code> of the page with the DuckDB connector. <code>meta</code> is optional rendering help: <code>{ time_col, formats, comparisons, labels }</code>. When <code>filters</code> / <code>date_range</code> are omitted from the spec, the current global state is used.</td>
+<td>Returns <code>Promise&lt;{ rows, meta }&gt;</code>. Takes a <code>QuerySpec</code> object, or the name (string) of a named query: in a sandboxed frame, a query the Host defines (<code>'region_profile'</code> is short for <code>{ mode: 'named', name: 'region_profile' }</code>); with the DuckDB connector, a <code>&lt;source-view&gt;</code> of the page. <code>meta</code> is optional rendering help: <code>{ time_col, formats, comparisons, labels }</code>. When <code>filters</code> / <code>date_range</code> are omitted from the spec, the current global state is used.</td>
 </tr>
 <tr>
 <td><code>filters.get(dimension)</code> / <code>filters.getAll()</code></td>
@@ -1130,7 +1130,6 @@ A global filter only applies to the tables that have the filtered column.
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">allowTableMode</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">                                                   </span><span class="c1">// reject mode "table" and raw SQL</span>
 <span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w">                                 </span><span class="c1">// every validated query -&gt; { rows, meta }; unknown names: throw</span>
 <span class="w">    </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span>
 <span class="w">    </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">regions</span><span class="w"> </span><span class="p">}),</span><span class="w">      </span><span class="c1">// your rules: row-level security</span>
@@ -1162,10 +1161,10 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td><code>resolveQuery(spec)</code></td>
-<td>Required. Gets every query once validated, and answers it: <code>{ rows, meta }</code>. Your rules go here: row-level security, cache keys. <code>spec</code> is a <code>QuerySpec</code>, or the id of a named query when <code>namedQueries</code> is a list of ids.</td>
+<td>Required. Gets every query once validated, and answers it: <code>{ rows, meta }</code>. Your rules go here: row-level security, cache keys. <code>spec.mode</code> says what it is: <code>'semantic'</code> (names of measures), <code>'table'</code> (SQL expressions on a table) or <code>'named'</code> (<code>{ mode: 'named', name, filters, date_range, params }</code>: a query you define, by its name). Throw for what you do not accept: its message is shown in the component that asked.</td>
 </tr>
 <tr>
-<td><code>allowTableMode</code>, <code>tables</code>, <code>namedQueries</code>, <code>valuesMetric</code>, <code>timeColumn</code>, <code>comparisons</code>, <code>maxLimit</code>, <code>sanitizeParams</code></td>
+<td><code>valuesMetric</code>, <code>timeColumn</code>, <code>comparisons</code>, <code>maxLimit</code>, <code>sanitizeParams</code></td>
 <td>What a query may contain.</td>
 </tr>
 <tr>
@@ -1201,7 +1200,7 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td><code>configure(rules)</code></td>
-<td>Changes a rule for the next queries, for instance <code>{ allowTableMode: true }</code>.</td>
+<td>Changes a rule for the next queries, for instance <code>{ maxLimit: 500 }</code> or another <code>resolveQuery</code>.</td>
 </tr>
 <tr>
 <td><code>state</code></td>
@@ -1221,8 +1220,9 @@ A global filter only applies to the tables that have the filtered column.
 <ul>
 <li>a message is accepted only if <code>event.source</code> is the iframe it created (the origin of a sandboxed iframe is <code>"null"</code>, so it proves nothing);</li>
 <li>every spec is rebuilt from a strict schema: names as lists of strings, primitives only in <code>filters</code>, bounded <code>limit</code>, <code>sort_by</code> among the returned columns (including the time column of a time series, <code>timeColumn</code>, <code>"date"</code> by default); unknown keys are dropped;</li>
+<li>a named query has a plain name (letters, digits, <code>_</code>), and comes with the filters and period of the viewer as the Host holds them, not as the dashboard describes them; which names exist is for <code>resolveQuery</code>;</li>
 <li>a query with a dimension and no metric is "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
-<li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).</li>
+<li>in table mode (<code>spec.mode === 'table'</code>), the table is a plain name (<code>sales</code>, <code>schema.sales</code>) and each SQL expression is one expression: no statement or sub-query (<code>select</code>, <code>union</code>, <code>attach</code>, <code>pragma</code>…), no comment, no <code>;</code>, no quote outside string literals, no call to a function outside a list of safe ones (aggregates, dates, text, math), no <code>current_user</code> and the like. Any other word is a column name. Which table and columns exist, and who may read them, is for <code>resolveQuery</code>: refuse table mode there if your engine does not take it, or call <code>validateTableSpec(spec, { sales: ['date', 'revenue'] })</code> (exported by <code>bi-components-host.js</code>), which also refuses any other table or column.</li>
 </ul>
 <p>The document of the frame starts with its CSP, which names each file it may download, then the marker of the frame, <code>bi-components.js</code> (the components and ECharts, one classic script, downloaded once by the browser for every frame), then <a href="../frame_resources/">what else you give every dashboard</a>.</p>
 <h3 id="calling-a-server-from-resolvequery">Calling a server from <code>resolveQuery</code><a class="headerlink" href="#calling-a-server-from-resolvequery" title="Permanent link">¶</a></h3>
@@ -1279,7 +1279,7 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td>Run SQL or ask for anything outside the dictionary</td>
-<td>The validation of every query (table mode is off by default), then your engine, which refuses the names it does not know.</td>
+<td>The validation of every query (no statement, sub-query or unsafe function), then your engine in <code>resolveQuery</code>, which refuses table mode, tables, columns or names it does not allow.</td>
 </tr>
 <tr>
 <td>See more than the viewer</td>

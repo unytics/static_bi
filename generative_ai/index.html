@@ -793,7 +793,7 @@
 <tr>
 <td><strong>Direct queries</strong></td>
 <td>SQL expressions on tables you expose: <code>table="orders" measure="sum(revenue)" by="country"</code></td>
-<td>That each expression only uses the columns you listed and a list of safe functions: no sub-query, no other table</td>
+<td>The Host refuses statements, sub-queries and unsafe functions; you check the table and the columns, with <code>validateTableSpec</code> or in your engine</td>
 <td>You want the model to explore tables freely, without defining measures first</td>
 </tr>
 </tbody>
@@ -895,8 +895,8 @@ Dimensions:
 </thead>
 <tbody>
 <tr>
-<td>Ask for what you allowed (measures of the dictionary, or expressions on exposed tables), within the viewer's rights</td>
-<td>Send a SQL statement, or name a measure, table or column you did not declare</td>
+<td>Ask for what your engine allows (measures of the dictionary, or expressions on exposed tables), within the viewer's rights</td>
+<td>Send a SQL statement or a sub-query, or get a measure, table or column your engine refuses</td>
 </tr>
 <tr>
 <td>Display anything inside its frame, including custom charts</td>
