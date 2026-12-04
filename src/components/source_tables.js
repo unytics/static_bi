@@ -1,6 +1,8 @@
-// Declares data sources to the connector through `window.dashboard.registerSource`.
-// (Used with the duckdb-wasm connector; in a sandboxed iframe the data lives on the Host.)
+// Declares data sources to the duckdb-wasm connector, which they install when the page has another one
+// (a page reached without reloading, after a page with <source-api>). In a sandboxed iframe the data lives
+// on the Host, and these elements are not defined.
 import { whenDashboard } from './base_chart.js';
+import { useDuckDB } from '../connectors/duckdb-wasm.js';
 
 
 // <source-table name="stocks" url="stocks.parquet" columns="*, Close as stock_value" date-column="Date">
@@ -8,6 +10,7 @@ import { whenDashboard } from './base_chart.js';
 class SourceTable extends HTMLElement {
 
   connectedCallback() {
+    useDuckDB();
     this.name = this.getAttribute('name');
     this.source_url = this.getAttribute('url');
     this.columns = this.getAttribute('columns');
@@ -41,6 +44,7 @@ class SourceTable extends HTMLElement {
 class SourceView extends HTMLElement {
 
   async connectedCallback() {
+    useDuckDB();
     if (this.sql === undefined) {
       this.sql = this.textContent;
       this.textContent = '';

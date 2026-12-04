@@ -438,6 +438,70 @@ await check('built file in a page: one script tag gives the components, DuckDB-W
   await empty.close();
 });
 
+await check('source-api: one POST per batch, and the right connector after each page change without reload', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  // A fake semantic API: revenue by country, for the profile given in the body
+  const requests = [];
+  await page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    const total = body.profile === 'hq' ? 300 : 100;
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, spec.dimensions?.length
+      ? { rows: [{ country: 'France', revenue: total / 2 }, { country: 'Spain', revenue: total / 2 }], meta: {} }
+      : { rows: [{ revenue: total }], meta: { formats: { revenue: 'int' } } }]));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/source_api.html`);
+  await settle(page);
+  step('first page');
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+  assert.equal(requests.length, 1);  // the score card, the chart and the values of the filter: one request
+  assert.equal(Object.keys(requests[0].queries).length, 3);
+  assert.equal(requests[0].profile, 'hq');
+  assert.match(await text(page, 'score-card'), /Revenue 300/);
+
+  step('body changed');
+  await page.evaluate(() => { document.querySelector('source-api').body = { profile: 'europe' }; });
+  await settle(page);
+  assert.equal(requests.at(-1).profile, 'europe');
+  assert.match(await text(page, 'score-card'), /Revenue 100/);
+  await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
+
+  // Instant navigation (mkdocs-material, single-page applications): the content is replaced, nothing is reloaded
+  const navigate = (html) => page.evaluate((content) => { document.body.innerHTML = content; }, html);
+
+  step('to a DuckDB page');
+  await navigate(`<source-table name="orders" url="../../../docs/examples/data/orders.csv"></source-table>
+    <score-card title="Orders" table="orders" measure="count(*)"></score-card>`);
+  await settle(page);
+  assert.equal(await page.evaluate(() => typeof window.dashboard.sql), 'function');
+  assert.match(await text(page, 'score-card'), /Orders 3,836/);
+
+  step('to another API page');
+  const sent = requests.length;
+  await navigate(`<score-card title="Revenue" measure="revenue"></score-card><source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>`);
+  await settle(page);
+  assert.equal(await page.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});  // a fresh state: no filter of the first page
+  assert.equal(requests.length, sent + 1);
+  assert.match(await text(page, 'score-card'), /Revenue 300/);
+
+  // A connector defined after the components got the previous one (a page whose script defines <source-api>
+  // comes later): they move to the new dashboard
+  step('a connector installed late');
+  await navigate(`<source-table name="orders" url="../../../docs/examples/data/orders.csv"></source-table><score-card title="Orders" table="orders" measure="count(*)"></score-card>`);
+  await settle(page);
+  await navigate('<score-card title="Revenue" measure="revenue"></score-card>');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', `<source-api url="/fake-api/queries" body='{"profile": "europe"}'></source-api>`));
+  await settle(page);
+  assert.match(await text(page, 'score-card'), /Revenue 100/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);
   await settle(page);

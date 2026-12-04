@@ -5,7 +5,7 @@ import { createHttpConnector } from '../src/connectors/http-api.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // A fake page and a fake server: records each request and answers with `reply(body)`.
-function setup({ reply = answerAll, status = 200, ...options } = {}) {
+function setup({ reply = answerAll, status = 200, settings = {}, ...options } = {}) {
   const requests = [];
   const win = { setTimeout, clearTimeout, document: { baseURI: 'https://example.com/examples/page/' } };
   const fetch = async (url, init) => {
@@ -14,8 +14,11 @@ function setup({ reply = answerAll, status = 200, ...options } = {}) {
     const payload = status === 200 ? reply(body) : { detail: 'Bad batch' };
     return { ok: status === 200, status, json: async () => payload };
   };
-  const dashboard = createHttpConnector({ url: '../api/queries', win, fetch, ...options });
-  return { dashboard, requests };
+  if (!('url' in settings)) {
+    settings.url = '../api/queries';  // the object is kept as given: its getters are read for each request
+  }
+  const dashboard = createHttpConnector(settings, { win, fetch, ...options });
+  return { dashboard, requests, settings };
 }
 
 function answerAll({ queries }) {
@@ -37,10 +40,10 @@ test('queries of the same render leave in one POST, each caller gets its own ans
   assert.deepEqual(orders.rows, [{ metrics: ['orders'] }]);
 });
 
-test('the global state fills the spec, and dashboard.api adds headers and body to every request', async () => {
-  const { dashboard, requests } = setup();
-  dashboard.api.headers = { authorization: 'Bearer abc' };
-  dashboard.api.body = ({ variables }) => ({ profile: variables.profile });
+test('the global state fills the spec, and the settings add headers and body to every request', async () => {
+  const { dashboard, requests, settings } = setup({ settings: { credentials: 'include' } });
+  settings.headers = { authorization: 'Bearer abc' };                 // read again for each request
+  settings.body = ({ variables }) => ({ profile: variables.profile }); // an object, or a function of the dashboard
   dashboard.sync({ variables: { profile: 'western_europe' } });
   dashboard.filters.set('channel', 'Web');
   dashboard.filters.setDateRange(['2026-01-01', '2026-03-31']);
@@ -50,6 +53,7 @@ test('the global state fills the spec, and dashboard.api adds headers and body t
   assert.deepEqual(spec.date_range, ['2026-01-01', '2026-03-31']);
   assert.equal(requests[0].body.profile, 'western_europe');
   assert.equal(requests[0].headers.authorization, 'Bearer abc');
+  assert.equal(requests[0].credentials, 'include');
 });
 
 test('a named query carries the selection of the page', async () => {
@@ -105,6 +109,13 @@ test('refresh asks every component again', () => {
   assert.deepEqual(changes, ['variables']);
 });
 
-test('the address of the API is required', () => {
-  assert.throws(() => createHttpConnector({ win: { setTimeout, clearTimeout }, fetch: () => {} }), /bi-components-api/);
+test('without an address, the queries fail and say why', async () => {
+  const { dashboard, requests } = setup({ settings: { url: null } });
+  await assert.rejects(dashboard.query(card('revenue')), /source-api url=/);
+  assert.equal(requests.length, 0);
+});
+
+test('a body that cannot be read fails the queries of the request with its message', async () => {
+  const { dashboard } = setup({ settings: { get body() { throw new Error('The body attribute of <source-api> is not a JSON object'); } } });
+  await assert.rejects(dashboard.query(card('revenue')), /not a JSON object/);
 });

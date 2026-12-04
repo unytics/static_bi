@@ -21,16 +21,16 @@ The connector is the only thing that changes. `npm run build` makes two files fr
 |---|---|---|
 | `bi-components.js`: `<script src=".../bi-components.js" defer>` | In your page | `duckdb-wasm.js`, with `<source-table>` and `<source-view>` |
 | | In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">` | `iframe-bridge.js` |
-| | In your page, with `<meta name="bi-components-api" content="/api/queries">` | `http-api.js`: your backend answers the queries |
+| | In your page, with `<source-api url="/api/queries">` | `http-api.js`: your backend answers the queries |
 | `bi-components-host.js`: `import { embedDashboard } from '.../bi-components-host.js'` | In your page, for dashboards in sandboxed frames | `host-bridge.js` |
 
-`bi-components.js` holds the components and ECharts, and picks its connector from these markers: the others never run. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
+`bi-components.js` holds the components and ECharts. In a frame it only runs `iframe-bridge.js`. In a page, `<source-api>` installs `http-api.js` and `<source-table>` DuckDB-WASM, each time one is added to the page: a site that changes pages without reloading them gets the right connector on every page. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
 <!-- or, inside a sandboxed iframe -->
 <script type="module" src="https://unytics.io/bi-components/src/connectors/iframe-bridge.js"></script>
-<!-- or, to send the queries to your backend (with <meta name="bi-components-api" content="/api/queries">) -->
+<!-- or, to send the queries to your backend: it defines <source-api url="/api/queries"> -->
 <script type="module" src="https://unytics.io/bi-components/src/connectors/http-api.js"></script>
 ```
 
@@ -287,12 +287,12 @@ The options, how the document of the frame is written, and what the frame can re
 
 ## Connector 3: `http-api.js`
 
-For dashboards you write yourself, in a page of your own, whose data stays behind your backend: no frame, no DuckDB-WASM. One tag tells `bi-components.js` where the queries go:
+For dashboards you write yourself, in a page of your own, whose data stays behind your backend: no frame, no DuckDB-WASM. One element says where the queries go:
 
 ``` html
-<meta name="bi-components-api" content="/api/queries">
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 
+<source-api url="/api/queries"></source-api>
 <score-card measure="revenue" compare="yoy"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
@@ -300,7 +300,7 @@ For dashboards you write yourself, in a page of your own, whose data stays behin
 The queries a render asks within 10 ms leave together, as one request:
 
 ```
-POST /api/queries   { ...dashboard.api.body, "queries": { "q1": QuerySpec, "q2": QuerySpec } }
+POST /api/queries   { ...body, "queries": { "q1": QuerySpec, "q2": QuerySpec } }
                 ->  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown metrics: margin" } } }
 ```
 
@@ -309,19 +309,21 @@ POST /api/queries   { ...dashboard.api.body, "queries": { "q1": QuerySpec, "q2":
 - A new query of a component replaces its previous one, whose answer is ignored. A batch of more than 100 queries is split. A query times out after 30 s.
 - A named query, `dashboard.query('category_mix')`, leaves as `{ mode: 'named', name: 'category_mix', filters, date_range }`, with the selection of the page.
 
-What the page adds to every request goes in `dashboard.api`, set when the connector installs `window.dashboard` (the `dashboard-ready` event), before the first query:
+| `<source-api>` | |
+|---|---|
+| `url` attribute | Where the queries go, relative to the page. |
+| `body` attribute | A JSON object added to every request: `body='{"profile": "global_hq"}'`. |
+| `credentials` attribute | `same-origin` by default. `include` for an API on another site, which must then allow it with CORS. |
+| `body` and `headers` properties | An object, or a function of the dashboard called for each request: ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``. A `body` property replaces the attribute. |
+| `dashboard` property, `refresh()` | The dashboard it installed; ask every component again. |
 
-``` html
-<script>
-  document.addEventListener('dashboard-ready', () => {
-    dashboard.api.headers = () => ({ authorization: `Bearer ${getToken()}` });   // an object, or a function called for each request
-    dashboard.api.body = ({ variables }) => ({ profile: variables.profile });    // the same, with the dashboard as argument
-    dashboard.sync({ variables: { profile: 'western_europe' } });
-  }, { once: true });
-</script>
+Changing any attribute or property makes every component ask again, for instance another profile:
+
+``` js
+document.querySelector('source-api').body = { profile: 'western_europe' };
 ```
 
-`dashboard.api` also has `url` and `credentials` (`'include'` for an API on another site, which must then allow it with CORS). `dashboard.sync({ variables })` makes every component ask again; `dashboard.refresh()` does too, without changing anything.
+Each `<source-api>` added to the page installs a new `window.dashboard`, with a fresh selection; the components move to it, wherever the element is in the page. A site that replaces its content without reloading (mkdocs-material's instant navigation, a single-page application) thus gets the connector and an empty selection on each page, and a `<source-table>` puts DuckDB-WASM back on the next page that has one. A page has one or the other, not both.
 
 The page runs in the viewer's browser and anyone can call the API with any spec: the server validates every query and applies the rights of the signed-in user, as it would for any API. The [FastAPI server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py) does (rebuilt specs, names from white lists, values as query parameters, row-level security that fails closed). Example: [a static page with a FastAPI backend](examples/fastapi-direct/index.html), which calls that server as it is.
 

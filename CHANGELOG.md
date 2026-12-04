@@ -6,7 +6,8 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Added
 
-- `src/connectors/http-api.js`: a page of your own whose queries are answered by your backend, without a frame or DuckDB-WASM. `<meta name="bi-components-api" content="/api/queries">` makes `bi-components.js` pick it. The queries of a render leave together, as one `POST { queries: { id: QuerySpec } }`, answered with `{ answers: { id: { rows, meta } | { error } } }`. The cookies of the site go with it; a token or a profile goes in `dashboard.api.headers` / `dashboard.api.body` (an object, or a function called for each request). `dashboard.refresh()` makes every component ask again.
+- `<source-api url="/api/queries">` (`src/connectors/http-api.js`, in `bi-components.js`): a page of your own whose queries are answered by your backend, without a frame or DuckDB-WASM. The queries of a render leave together, as one `POST { ...body, queries: { id: QuerySpec } }`, answered with `{ answers: { id: { rows, meta } | { error } } }`. The cookies of the site go with it; a profile or a token goes in its `body` attribute (JSON) or its `body` / `headers` properties (an object, or a function called for each request). Changing one makes every component ask again.
+- Pages changed without reloading (mkdocs-material's instant navigation, single-page applications): each `<source-api>` added to the page installs a new `window.dashboard`, each `<source-table>` or `<source-view>` puts DuckDB-WASM back, and the components move to the new dashboard whenever one is installed, wherever the element is in the page.
 - Example: [a static page with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/), on the FastAPI server of the playground, used as it is.
 - The FastAPI server of the playground allows the origins listed in `CORS_ORIGINS` (none by default), for a page served elsewhere during development.
 

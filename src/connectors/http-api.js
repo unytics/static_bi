@@ -1,28 +1,17 @@
 // HTTP connector: `window.dashboard` for a page of your own whose queries are answered by your backend
 // (FastAPI, Flask, Express...). No frame, no DuckDB-WASM: each batch of queries is one POST.
 //
-//   <meta name="bi-components-api" content="/api/queries">
+//   <source-api url="/api/queries"></source-api>
 //   <script src=".../bi-components.js" defer></script>
-//
-// or, as a module, without any build:
-//
-//   <meta name="bi-components-api" content="/api/queries">
-//   <script type="module" src=".../src/connectors/http-api.js"></script>
 //
 // The protocol, one request per batch:
 //
 //   POST <url>   { ...body, "queries": { id: QuerySpec } }
 //            ->  { "answers": { id: { rows, meta } | { error } } }
 //
-// What the page adds to every request (who is looking, a token...) goes in `dashboard.api`. Set it when
-// the connector installs `window.dashboard`, before the first query leaves:
-//
-//   document.addEventListener('dashboard-ready', () => {
-//     dashboard.api.headers = () => ({ authorization: `Bearer ${token}` });     // an object, or a function of the dashboard,
-//     dashboard.api.body = ({ variables }) => ({ profile: variables.profile }); // called for each request
-//   }, { once: true });
-//
-//   dashboard.sync({ variables: { profile: 'western_europe' } });   // later: every component asks again
+// Each time a <source-api> is added to the page, it installs a new `window.dashboard`: a site that changes
+// pages without reloading them (mkdocs-material's instant navigation, a single-page application) gets the
+// connector and a fresh state on every page.
 //
 // The page runs in the visitor's browser: the server validates every query and applies the rights of the
 // signed-in user itself. This connector decides nothing about security.
@@ -49,21 +38,14 @@ async function failure(response) {
 }
 
 
-// options: { url, headers, body, credentials, batchWindowMs, maxQueriesPerRequest, fetch, win }
-export function createHttpConnector(options = {}) {
+// settings: { url, headers, body, credentials }, read again for each request (headers and body: an object,
+// or a function of the dashboard returning one).
+// options: { batchWindowMs, maxQueriesPerRequest, fetch, win }
+export function createHttpConnector(settings, options = {}) {
   const win = options.win || globalThis.window;
   const fetchFn = options.fetch || globalThis.fetch.bind(globalThis);
   const batchWindowMs = options.batchWindowMs ?? BATCH_WINDOW_MS;
   const maxQueries = options.maxQueriesPerRequest || MAX_QUERIES_PER_REQUEST;
-  const api = {
-    url: options.url,
-    headers: options.headers || {},
-    body: options.body || {},
-    credentials: options.credentials || 'same-origin',  // cookies of the site go with a request to the same site
-  };
-  if (!api.url) {
-    throw new Error('The http-api connector needs the address of the API: <meta name="bi-components-api" content="/api/queries">');
-  }
 
   const latest = new Map();  // options.key (one per component) -> caller
   let waiting = [];          // callers of the next request
@@ -90,11 +72,14 @@ export function createHttpConnector(options = {}) {
   async function post(callers) {
     const queries = Object.fromEntries(callers.map((caller) => [caller.id, caller.spec]));
     try {
-      const response = await fetchFn(new URL(api.url, win.document?.baseURI).href, {
+      if (!settings.url) {
+        throw new Error('No address to send the queries to: <source-api url="/api/queries">');
+      }
+      const response = await fetchFn(new URL(settings.url, win.document?.baseURI).href, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...evaluate(api.headers, dashboard) },
-        credentials: api.credentials,
-        body: JSON.stringify({ ...evaluate(api.body, dashboard), queries }),
+        headers: { 'content-type': 'application/json', ...evaluate(settings.headers, dashboard) },
+        credentials: settings.credentials || 'same-origin',  // cookies of the site go with a request to the same site
+        body: JSON.stringify({ ...evaluate(settings.body, dashboard), queries }),
       });
       if (!response.ok) {
         throw await failure(response);
@@ -146,19 +131,95 @@ export function createHttpConnector(options = {}) {
     query,
     ready: () => win.document?.dispatchEvent(new CustomEvent('dashboard-rendered')),
   });
-  dashboard.api = api;
-  // Asks every component again, for instance with new credentials
+  // Every component asks again (as when the Host changes the variables)
   dashboard.refresh = () => emit('variables');
   return dashboard;
 }
 
 
-if (typeof window !== 'undefined' && typeof window.dashboard?.query !== 'function') {
-  const url = document.querySelector('meta[name="bi-components-api"]')?.content;
-  if (url) {
-    installDashboard(createHttpConnector({ url }));
+// <source-api url="/api/queries" body='{"profile": "global_hq"}' credentials="include">
+//
+// - url: where the queries go, relative to the page.
+// - body: a JSON object added to every request. The `body` property also takes an object, or a function
+//   of the dashboard called for each request.
+// - credentials: 'same-origin' (default: the cookies of the site go with a request to the same site), or
+//   'include' for an API on another site, which must then allow it with CORS.
+// - headers (property only): an object, or a function of the dashboard, e.g. () => ({ authorization: `Bearer ${token}` }).
+//
+// Changing any of them makes every component ask again. `element.dashboard` is the dashboard it installed.
+// (in a browser only: the connector itself also runs in Node, for the tests)
+if (typeof HTMLElement !== 'undefined' && !customElements.get('source-api')) {
+
+  class SourceApi extends HTMLElement {
+
+    static get observedAttributes() {
+      return ['url', 'body', 'credentials'];
+    }
+
+    connectedCallback() {
+      // A new element (a new page) gets a new dashboard; the same element moved in the page keeps its own
+      if (!this.dashboard || window.dashboard !== this.dashboard) {
+        this.dashboard = createHttpConnector(this);
+        installDashboard(this.dashboard);
+      }
+    }
+
+    attributeChangedCallback(name, before, after) {
+      if (before !== after) {
+        this.refresh();
+      }
+    }
+
+    refresh() {
+      if (this.dashboard && window.dashboard === this.dashboard) {
+        this.dashboard.refresh();
+      }
+    }
+
+    get url() {
+      return this.getAttribute('url');
+    }
+
+    set url(value) {
+      this.setAttribute('url', value);
+    }
+
+    get credentials() {
+      return this.getAttribute('credentials') || 'same-origin';
+    }
+
+    set credentials(value) {
+      this.setAttribute('credentials', value);
+    }
+
+    get body() {
+      if (this._body !== undefined) {
+        return this._body;
+      }
+      const text = this.getAttribute('body');
+      try {
+        return text ? JSON.parse(text) : {};
+      }
+      catch {
+        throw new Error('The body attribute of <source-api> is not a JSON object');
+      }
+    }
+
+    set body(value) {
+      this._body = value;
+      this.refresh();
+    }
+
+    get headers() {
+      return this._headers;
+    }
+
+    set headers(value) {
+      this._headers = value;
+      this.refresh();
+    }
+
   }
-  else {
-    console.error('The http-api connector needs <meta name="bi-components-api" content="/api/queries"> in the page');
-  }
+
+  customElements.define('source-api', SourceApi);
 }

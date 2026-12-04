@@ -6,24 +6,9 @@
   <title>BI Components · A static page with a FastAPI backend</title>
   <link rel="stylesheet" href="../examples.css">
 
-  <!-- Where the queries go: the FastAPI server of the playground (servers/fastapi/main.py), which on unytics.io
-       shares this page's address. Its presence makes bi-components.js pick the http-api connector. -->
-  <meta name="bi-components-api" content="../playground/api/queries">
-
   <script>
-    // Locally, the page and the API run on two ports: ?api=http://localhost:8001/api/queries
-    // (and CORS_ORIGINS=http://localhost:8000 for the server). Only on this machine.
-    const asked = new URLSearchParams(location.search).get('api');
-    if (asked && ['localhost', '127.0.0.1'].includes(location.hostname)) {
-      document.querySelector('meta[name="bi-components-api"]').content = asked;
-    }
-
-    // Runs when the connector installs window.dashboard, before the first query leaves.
+    // Runs when <source-api> installs window.dashboard, before the first query leaves: the initial period
     document.addEventListener('dashboard-ready', () => {
-      // Sent with every request. A real application identifies the viewer from its session (a cookie goes
-      // with requests to the same site) or a token in dashboard.api.headers; the server applies their rights.
-      dashboard.api.body = ({ variables }) => ({ profile: variables.profile });
-      dashboard.sync({ variables: { profile: document.getElementById('profile').value } });
       dashboard.filters.setDateRange(['2026-06-01', '2026-11-29']);
       dashboard.filters.setOption('period_comparison_method', 'yoy');  // what `compare` follows
     }, { once: true });
@@ -39,6 +24,20 @@
     row-level security for the viewer. It is the server of the <a href="../playground/">playground</a>, used as it is.
     <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-direct">Source on GitHub</a> · <a href="../">All examples</a>
   </p>
+
+  <!-- Where the queries go: the FastAPI server of the playground (servers/fastapi/main.py), which on unytics.io
+       shares this page's address. `body` is added to every request: here, who is looking. A real application
+       identifies the viewer from its session instead (the cookies of the site go with each request), and the
+       server applies their rights. -->
+  <source-api url="../playground/api/queries" body='{"profile": "global_hq"}'></source-api>
+  <script>
+    // Locally, the page and the API run on two ports: ?api=http://localhost:8001/api/queries
+    // (and CORS_ORIGINS=http://localhost:8000 for the server). Only on this machine.
+    const asked = new URLSearchParams(location.search).get('api');
+    if (asked && ['localhost', '127.0.0.1'].includes(location.hostname)) {
+      document.querySelector('source-api').setAttribute('url', asked);
+    }
+  </script>
 
   <div class="toolbar">
     <label>Viewing as
@@ -99,7 +98,7 @@
 
   <script>
     document.getElementById('profile').addEventListener('change', (event) => {
-      dashboard.sync({ variables: { profile: event.target.value } });  // every component asks again
+      document.querySelector('source-api').body = { profile: event.target.value };  // every component asks again
     });
     document.getElementById('theme').addEventListener('click', () => {
       dashboard.sync({ theme: { mode: dashboard.theme.mode === 'dark' ? 'light' : 'dark' } });

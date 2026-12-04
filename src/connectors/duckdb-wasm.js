@@ -277,18 +277,37 @@ class DuckDBEngine {
 }
 
 
-if (typeof window.dashboard?.query !== 'function') {  // (an element with id="dashboard" also shows up as window.dashboard)
-  const engine = new DuckDBEngine();
-  const { dashboard, emit } = createDashboard({
-    query: (spec, options) => engine.query(spec, options),
-    registerSource: (config) => engine.registerSource(config),
-    ready: () => document.dispatchEvent(new CustomEvent('dashboard-rendered')),
-  });
-  engine.onSourceReady = (detail) => {
-    (engine.viewWaiters || []).splice(0).forEach((resolve) => resolve());
-    emit('sourcesReady', detail);
-  };
-  // Escape hatch for custom scripts: raw SQL on the local database.
-  dashboard.sql = (query) => engine.sql(query);
-  installDashboard(dashboard);
+// One engine and one dashboard for the window: DuckDB-WASM starts once, and its tables stay loaded.
+let duckdbDashboard;
+
+function duckdb() {
+  if (!duckdbDashboard) {
+    const engine = new DuckDBEngine();
+    const { dashboard, emit } = createDashboard({
+      query: (spec, options) => engine.query(spec, options),
+      registerSource: (config) => engine.registerSource(config),
+      ready: () => document.dispatchEvent(new CustomEvent('dashboard-rendered')),
+    });
+    engine.onSourceReady = (detail) => {
+      (engine.viewWaiters || []).splice(0).forEach((resolve) => resolve());
+      emit('sourcesReady', detail);
+    };
+    // Escape hatch for custom scripts: raw SQL on the local database.
+    dashboard.sql = (query) => engine.sql(query);
+    duckdbDashboard = dashboard;
+  }
+  return duckdbDashboard;
+}
+
+// Called by <source-table> and <source-view>: a page reached without reloading (instant navigation) may
+// come after a page whose <source-api> installed another connector.
+export function useDuckDB() {
+  if (window.dashboard !== duckdb()) {
+    installDashboard(duckdb());
+  }
+}
+
+// (an element with id="dashboard" also shows up as window.dashboard; a <source-api> installs its own)
+if (typeof window.dashboard?.query !== 'function' && !document.querySelector('source-api')) {
+  useDuckDB();
 }

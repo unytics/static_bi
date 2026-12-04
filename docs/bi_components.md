@@ -362,6 +362,24 @@ Click a column header to sort, click a row to filter the other components (`Ctrl
     ```
 
 
+## Source API
+
+Sends the queries of the page to your backend, one `POST` per batch, instead of DuckDB-WASM: the components name the measures and dimensions it knows (no `table` attribute). See [Connector 3: `http-api.js`](architecture.md#connector-3-http-apijs).
+
+``` html
+<source-api url="/api/queries" body='{"profile": "global_hq"}'></source-api>
+
+<score-card title="Revenue" measure="revenue" compare="yoy"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+```
+
+| Attribute | |
+|---|---|
+| `url` | Where the queries go, relative to the page. |
+| `body` | A JSON object added to every request. |
+| `credentials` | `same-origin` (default) or `include`. |
+
+
 <br>
 
 ## Controls

@@ -1,5 +1,5 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { whenDashboard, escapeHtml, t } from './base_chart.js';
+import { followDashboard, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 
 const CSS = `
@@ -22,21 +22,27 @@ const iso = (date) => date.toISOString().slice(0, 10);
 
 class FilterElement extends HTMLElement {
 
-  async connectedCallback() {
+  connectedCallback() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
     }
-    this.dashboard = await whenDashboard();
-    this.unsubscribe?.();
-    this.unsubscribe = this.dashboard.subscribe((change) => {
-      if (this.watched_changes.includes(change.type)) {
-        this.update();
+    this.stop_following?.();
+    this.stop_following = followDashboard((dashboard) => {
+      if (!this.isConnected) {
+        return;
       }
-      else if (this.reloads_on?.(change)) {
-        this.reload();
-      }
+      this.dashboard = dashboard;
+      this.unsubscribe?.();
+      this.unsubscribe = dashboard.subscribe((change) => {
+        if (this.watched_changes.includes(change.type)) {
+          this.update();
+        }
+        else if (this.reloads_on?.(change)) {
+          this.reload();
+        }
+      });
+      this.reload();
     });
-    await this.reload();
   }
 
   // (Re)builds the control. The latest call wins when several overlap.
@@ -49,6 +55,7 @@ class FilterElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stop_following?.();
     this.unsubscribe?.();
   }
 

@@ -23,7 +23,7 @@ No backend: DuckDB-WASM runs in the browser. `<source-table>` loads the data int
 
 ## In a page of your own, with your backend
 
-No frame and no DuckDB-WASM: `<meta name="bi-components-api" content="...">` makes `bi-components.js` send the queries to your server, one `POST` per batch (the [`http-api.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/http-api.js) connector). For dashboards you write yourself, on data and rules that stay on the server.
+No frame and no DuckDB-WASM: `<source-api url="...">` makes the components send their queries to your server, one `POST` per batch (the [`http-api.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/http-api.js) connector). For dashboards you write yourself, on data and rules that stay on the server.
 
 | Example | What it shows | Source |
 |---|---|---|

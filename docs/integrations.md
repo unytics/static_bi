@@ -22,14 +22,14 @@ Custom scripts and the built-in components share one interface, [`window.dashboa
 When the data stays on your server, name the measures and dimensions it knows (no `table` attribute) and tell the page where to send the queries:
 
 ``` html
-<meta name="bi-components-api" content="/api/queries">
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 
+<source-api url="/api/queries"></source-api>
 <score-card measure="revenue" compare="yoy"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
 
-The components of a render send their queries together, as one `POST /api/queries` with `{ "queries": { id: QuerySpec } }`; your server answers `{ "answers": { id: { rows, meta } | { error } } }`, applying the rights of the signed-in user. Its cookies go with the request; a token or a profile goes in `dashboard.api`. The protocol and the options: [Connector 3: `http-api.js`](architecture.md#connector-3-http-apijs). Example: [a static page with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/).
+The components of a render send their queries together, as one `POST /api/queries` with `{ "queries": { id: QuerySpec } }`; your server answers `{ "answers": { id: { rows, meta } | { error } } }`, applying the rights of the signed-in user. Its cookies go with the request; a token or a profile goes in the `headers` or `body` of `<source-api>`. It works in Markdown pages too (mkdocs and the like), including with instant navigation. The protocol and the options: [Connector 3: `http-api.js`](architecture.md#connector-3-http-apijs). Example: [a static page with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/).
 
 Only for dashboards you write: one written by someone else would run its scripts in your page. It goes in the sandboxed frame below.
 

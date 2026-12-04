@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Queries answered by an HTTP API, with pages changed without reloading</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The components come before <source-api>: they still get its connector -->
+  <score-card title="Revenue" measure="revenue"></score-card>
+  <bar-chart measure="revenue" by="country"></bar-chart>
+  <ui-filter dimension="country" type="select"></ui-filter>
+  <source-api url="/fake-api/queries" body='{"profile": "hq"}'></source-api>
+</body>
+</html>
