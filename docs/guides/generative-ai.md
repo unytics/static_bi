@@ -75,7 +75,7 @@ Both work, with the same components and the same sandbox. You choose what the mo
 | **Named measures** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
 | **SQL expressions** | Expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | The Host refuses statements, sub-queries and unsafe functions; you say which tables and columns exist | You want the model to explore tables freely, without defining measures first |
 
-In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. The playground uses named measures; the [direct queries example](../examples/sandbox-direct-queries/host.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
+In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. One application can accept both, and also queries it holds by their names. The playground uses named measures; the [direct queries example](../examples/sandbox-direct-queries/host.html) shows the other way, with the SQL that was run. In code: [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries).
 
 ## What a generated dashboard can and cannot do
 
