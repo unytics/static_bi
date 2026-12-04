@@ -1,10 +1,13 @@
 {#- The footer: the comparison pages (extra.compare in mkdocs.yml), then the copyright -#}
 <div class="md-copyright">
+  {#- Addresses from the root of the site, not relative to the page: instant navigation keeps the footer
+      of the first page loaded, whatever the depth of the page shown. -#}
+  {% set site_path = '/' ~ config.site_url.split('/', 3)[3] %}
   {% if config.extra.compare %}
     <div class="md-copyright__compare">
       Compare BI Components with:
       {% for item in config.extra.compare %}
-        <a href="{{ item.path | url }}">{{ item.name }}</a>{% if not loop.last %} · {% endif %}
+        <a href="{{ site_path }}{{ item.path }}">{{ item.name }}</a>{% if not loop.last %} · {% endif %}
       {% endfor %}
     </div>
   {% endif %}

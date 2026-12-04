@@ -92,16 +92,16 @@ extra_css:
   - stylesheets/extra.css
 extra:
   generator: false
-  # Comparison pages, linked from the footer of every page (not in the menu)
+  # Comparison pages, linked from the footer of every page (not in the menu): their address in the site
   compare:
     - name: Evidence
-      path: compare/evidence.md
+      path: compare/evidence/
     - name: Mosaic
-      path: compare/mosaic.md
+      path: compare/mosaic/
     - name: nao
-      path: compare/nao.md
+      path: compare/nao/
     - name: Streamlit
-      path: compare/streamlit.md
+      path: compare/streamlit/
   social:
     - icon: fontawesome/solid/globe
       link: https://unytics.io
