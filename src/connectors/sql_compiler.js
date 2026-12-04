@@ -199,6 +199,83 @@ export function validateExpression(expression, columns = []) {
   return expression;
 }
 
+// Obvious checks, without a list of columns: what a Host does before `resolveQuery` gets a table-mode query.
+// Each expression stays one expression over the columns of the table: no statement, no sub-query, no
+// comment, no call to a function outside SAFE_WORDS. Any other word is taken as the name of a column, which
+// the engine behind `resolveQuery` knows, or refuses.
+const FORBIDDEN_WORDS = new Set(`
+  select from where union intersect except join with values returning
+  insert update delete merge drop create alter truncate rename replace
+  attach detach copy export import pragma install load call set reset use
+  execute exec prepare deallocate grant revoke vacuum checkpoint begin commit rollback
+  current_user session_user user current_role current_catalog current_schema system_user
+`.trim().split(/\s+/));
+// `replace` is also a string function: allowed when it is called, as replace(name, 'a', 'b')
+const SAFE_CALLS = new Set(['replace']);
+
+export function checkExpression(expression) {
+  if (typeof expression !== 'string' || !expression.trim() || expression.length > 500) {
+    throw new Error('Invalid expression');
+  }
+  const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' ');
+  if (/['"`;$\\]|--|\/\*/.test(withoutStrings)) {
+    throw new Error(`Forbidden characters in expression: ${expression}`);
+  }
+  let depth = 0;
+  for (const char of withoutStrings) {
+    depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+    if (depth < 0) {
+      break;
+    }
+  }
+  if (depth !== 0) {
+    throw new Error(`Forbidden unbalanced parentheses in expression: ${expression}`);
+  }
+  for (const match of withoutStrings.matchAll(/[A-Za-z_]\w*/g)) {
+    const word = match[0].toLowerCase();
+    const before = withoutStrings.slice(0, match.index);
+    const inCall = before.split('(').length > before.split(')').length;
+    const called = /^\s*\(/.test(withoutStrings.slice(match.index + match[0].length));
+    if (word === 'from' && inCall) {
+      continue;  // extract(year from date), substring(x from 2); a sub-query is refused by its `select`
+    }
+    if (FORBIDDEN_WORDS.has(word) && !(called && SAFE_CALLS.has(word))) {
+      throw new Error(`Forbidden keyword "${match[0]}" in expression: ${expression}`);
+    }
+    if (called && !SAFE_WORDS.has(word)) {
+      throw new Error(`Forbidden function "${match[0]}" in expression: ${expression}`);
+    }
+  }
+  return expression;
+}
+
+const TABLE_NAME = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2}$/;
+
+function tableExpressions(spec) {
+  return [
+    ...(spec.metrics || []),
+    ...(spec.dimensions || []),
+    ...(spec.attributes || []),
+    ...Object.keys(spec.filters || {}),
+    ...[spec.breakdown, spec.sort_by, spec.date_column].filter(Boolean),
+  ];
+}
+
+// The obvious checks of a whole table-mode spec: a plain table name (`sales`, `schema.sales`), one expression
+// each. Which table and which columns exist, and who may read them, is for the engine to say.
+export function checkTableSpec(spec) {
+  if (typeof spec.table !== 'string' || !TABLE_NAME.test(spec.table)) {
+    throw new Error(`Invalid table: ${String(spec.table).slice(0, 50)}`);
+  }
+  if (spec.where) {
+    throw new Error('Raw "where" clauses are not allowed');
+  }
+  tableExpressions(spec).forEach(checkExpression);
+  return spec;
+}
+
+// Strict: the table and every word of every expression must be known (`tables: { name: [columns] }`). For a
+// Host whose engine runs these expressions as SQL without checking them itself: call it in `resolveQuery`.
 export function validateTableSpec(spec, tables) {
   const columns = tables[spec.table];
   if (!columns) {
@@ -207,14 +284,7 @@ export function validateTableSpec(spec, tables) {
   if (spec.where) {
     throw new Error('Raw "where" clauses are not allowed in strict mode');
   }
-  const expressions = [
-    ...(spec.metrics || []),
-    ...(spec.dimensions || []),
-    ...(spec.attributes || []),
-    ...Object.keys(spec.filters || {}),
-    ...[spec.breakdown, spec.sort_by, spec.date_column].filter(Boolean),
-  ];
-  for (const expression of expressions) {
+  for (const expression of tableExpressions(spec)) {
     validateExpression(expression, columns);
   }
   return spec;

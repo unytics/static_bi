@@ -18,7 +18,6 @@ function create(parentElement, data) {
     resources: RESOURCES,
     css: data.dashboard_css,
     lang: "en",
-    allowTableMode: false,
     valuesMetric: "orders",
     namedQueries: data.named_queries,
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),

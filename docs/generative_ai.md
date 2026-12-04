@@ -28,7 +28,7 @@ Both work, with the same components and the same sandbox. You choose what the mo
 | | The model writes | Your application checks | Choose it when |
 |---|---|---|---|
 | **Semantic layer** | Names of your dictionary: `measure="revenue" by="country"` | That each name exists; it then computes the measure its own way | You have governed definitions (a semantic layer, dbt metrics, SQL views) and want one definition of each figure |
-| **Direct queries** | SQL expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | That each expression only uses the columns you listed and a list of safe functions: no sub-query, no other table | You want the model to explore tables freely, without defining measures first |
+| **Direct queries** | SQL expressions on tables you expose: `table="orders" measure="sum(revenue)" by="country"` | The Host refuses statements, sub-queries and unsafe functions; you check the table and the columns, with `validateTableSpec` or in your engine | You want the model to explore tables freely, without defining measures first |
 
 In both cases the model never sends a full SQL statement: it sends a description of a chart, and your application builds the query. The playground uses a semantic layer; the [direct queries example](examples/sandbox-direct-queries/host.html) shows the other mode, with the SQL that was run.
 
@@ -75,7 +75,7 @@ A dashboard written by a model, or by another user, is untrusted code. It runs w
 
 | It can | It cannot |
 |---|---|
-| Ask for what you allowed (measures of the dictionary, or expressions on exposed tables), within the viewer's rights | Send a SQL statement, or name a measure, table or column you did not declare |
+| Ask for what your engine allows (measures of the dictionary, or expressions on exposed tables), within the viewer's rights | Send a SQL statement or a sub-query, or get a measure, table or column your engine refuses |
 | Display anything inside its frame, including custom charts | Read your page, cookies, storage or tokens |
 | Set filters and options | See more rows than the viewer is allowed to |
 | | Send data to another server |

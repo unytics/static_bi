@@ -80,7 +80,7 @@ class BundlerTest(unittest.TestCase):
         # The rules of the integration, as written in the component
         self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
         self.assertNotIn("createElement(\"iframe\")", js)
-        self.assertIn("allowTableMode: false", js)
+        self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
         self.assertIn("COALESCING_WINDOW_MS = 10", js)
         self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component"):
@@ -99,7 +99,7 @@ class BundlerTest(unittest.TestCase):
         self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
         self.assertIn('embedDashboard(parentElement.querySelector(".bic-host-root"), {', js)
         self.assertNotIn("srcdoc", js)
-        self.assertIn("allowTableMode: false", js)
+        self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
 
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")

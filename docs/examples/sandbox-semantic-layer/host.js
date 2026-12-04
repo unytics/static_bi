@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + BI Components, and talks through postMessage.
 
-import { embedDashboard, restrictFilters } from '../../dist/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, restrictFilters, validateTableSpec } from '../../dist/bi-components-host.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -67,9 +67,7 @@ const dashboard = embedDashboard($('sandbox'), {
     theme: { mode: 'light' },
   },
 
-  // --- what a query may contain (the names themselves are checked by the engine, in resolveQuery) ---
-  allowTableMode: false,
-  tables: engine.TABLES,
+  // --- what a query may contain (names, table mode: decided in resolveQuery, below) ---
   namedQueries: {
     region_profile: (state) => ({
       mode: 'semantic',
@@ -83,6 +81,14 @@ const dashboard = embedDashboard($('sandbox'), {
   // --- every validated query, whatever the iframe sent: the viewer's rights, then the engine ---
   // In production, an HTTP call to the server that runs the measures engine, which checks the rights again.
   async resolveQuery(query) {
+    // Table mode (SQL expressions) only when the checkbox allows it, and only on the columns of TABLES:
+    // the demo engine runs them as they are.
+    if (query.mode === 'table') {
+      if (!$('allow-table').checked) {
+        throw new Error('Table mode (raw SQL expressions) is disabled on this Host');
+      }
+      validateTableSpec(query, engine.TABLES);
+    }
     const profile = PROFILES[dashboard.state.variables.profile];
     // Intersection, not overwrite: a click on one allowed value keeps narrowing the result,
     // and asking only for values outside the user's scope is an access error.
@@ -118,7 +124,6 @@ $('profile').onchange = () => {
   dashboard.setState({ filters: {}, variables: { ...dashboard.state.variables, profile: $('profile').value } });
 };
 $('allow-table').onchange = () => {
-  dashboard.configure({ allowTableMode: $('allow-table').checked });
   dashboard.setState({ variables: { ...dashboard.state.variables, allow_table_mode: $('allow-table').checked } });
 };
 $('dark').onchange = () => {

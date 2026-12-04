@@ -45,7 +45,7 @@ In an application built with npm: `npm install bi-components`, then `import { em
 
 What the Host does for you:
 
-- **Validates every query**: lists of plain names, bounded limits, plain values in filters, no SQL unless you allow it. Anything else is refused and shown in the component that asked. Which names exist is for your backend to say, in `resolveQuery`.
+- **Validates every query**: lists of plain names, bounded limits, plain values in filters, and in table mode SQL expressions without statements, sub-queries or unsafe functions. Anything else is refused and shown in the component that asked. Which tables, columns and names exist is for your backend to say, in `resolveQuery`; refuse table mode there (`spec.mode === 'table'`) if your engine does not take it.
 - **Sends every query through `resolveQuery`, and only once validated**: your rules go there, such as row-level security with `restrictFilters`, which narrows what was asked and refuses when nothing is allowed.
 - **Keeps the frame closed**: content security policy, no network, no access to the parent page.
 

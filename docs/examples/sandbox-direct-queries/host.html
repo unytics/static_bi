@@ -88,7 +88,7 @@
   <script type="module" src="../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../src/components/source_tables.js"></script>
   <script type="module">
-    import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
+    import { embedDashboard, validateTableSpec } from '../../dist/bi-components-host.js';  // built by `npm run build`
 
     const log = document.getElementById('log');
 
@@ -102,18 +102,18 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    // Strict mode needs the list of columns the iframe is allowed to reference.
+    // DuckDB runs the expressions of the dashboard as they are: the table and the columns it may reference.
     const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
 
-    // The iframe has no network access: BI Components (with ECharts) is in the file imported above, and copied in the srcdoc.
+    // The iframe downloads only bi-components.js, next to the file imported above.
     const embedded = embedDashboard(document.getElementById('sandbox'), {
       html: document.getElementById('dashboard-template').innerHTML,
       css: await (await fetch('../examples.css')).text(),
       title: 'Sandboxed dashboard',
-      allowTableMode: true,
-      tables: { orders: columns.map((column) => column.column_name) },
       // The Host dashboard (duckdb-wasm connector) compiles the validated QuerySpec to SQL and runs it.
       async resolveQuery(spec) {
+        validateTableSpec(spec, tables);  // anything else than the columns of orders and safe functions is refused
         const started = performance.now();
         const { rows, meta } = await window.dashboard.query(spec);
         trace(`${(performance.now() - started).toFixed(1)} ms · ${rows.length} row(s) · ${meta.sql.replace(/\s+/g, ' ')}`, meta.sql);
