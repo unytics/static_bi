@@ -28,6 +28,8 @@ Each frame loads `bi-components.js` by its address, as a classic script, like an
 | A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js` |
 | Your own application | `npm install bi-components`, then `import { embedDashboard } from 'bi-components'`, and serve `node_modules/bi-components/dist/bi-components.js`: give its address in `components` |
 
+Without any build, `src/bi-components-host.js` works too (`https://unytics.io/bi-components/src/bi-components-host.js`, or `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/src/bi-components-host.js`): its frames load the built `bi-components.js` of `dist/`, next to `src/`. A frame runs one classic script, so it never loads the modules of `src/`.
+
 What you store or share is the HTML of a dashboard, a few kilobytes; the `srcdoc` is written again each time it is displayed.
 
 It is built from `src/` by `npm run build`, and holds [Apache ECharts](https://echarts.apache.org/) and [ssf](https://github.com/SheetJS/ssf) (number formats), both under the Apache 2.0 licence. The version of ECharts is the one written in the sources: a version of BI Components was tested with it, on every example.
@@ -92,7 +94,7 @@ A dashboard cannot import a module by its address: the policy of the frame refus
 ```
 
 - **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js` and those of `resources`, and nothing else: not their domain, not another version, not another file.
-- **The marker says where the components run.** `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM.
+- **The marker says where the components run.** `embedDashboard` writes it, you never do. `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.
 - **The components are one classic script.** It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.
 - **A resource must be served with `Access-Control-Allow-Origin`**, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource (`crossorigin`) is a cross-origin one.
 

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A Host importing src/, without any build</title>
+</head>
+<body>
+  <div id="dashboard" style="height: 300px"></div>
+  <script type="module">
+    // The module of src/, as it is: its frames load the built bi-components.js of dist/, next to src/
+    import { embedDashboard } from '../../../src/bi-components-host.js';
+
+    embedDashboard(document.getElementById('dashboard'), {
+      html: '<score-card measure="revenue"></score-card>',
+      resolveQuery: async () => ({ rows: [{ revenue: 42 }], meta: { labels: { revenue: 'Revenue' }, formats: { revenue: 'int' } } }),
+    });
+  </script>
+</body>
+</html>

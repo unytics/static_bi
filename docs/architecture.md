@@ -21,7 +21,7 @@ The connector is the only thing that changes. `npm run build` makes two files fr
 | | In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">` | `iframe-bridge.js` |
 | `bi-components-host.js`: `import { embedDashboard } from '.../bi-components-host.js'` | In your page, for dashboards in sandboxed frames | `host-bridge.js` |
 
-`bi-components.js` holds the components and ECharts, and picks its connector from the marker: the other one never runs. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
+`bi-components.js` holds the components and ECharts, and picks its connector from the marker: the other one never runs. Without the built file, `src/bi-components.js` does the same as a module, and `src/bi-components-host.js` gives `embedDashboard` (its frames still load the built `bi-components.js`, from `dist/` next to `src/`). You can also pick a connector with one script tag, then load the components you use:
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
