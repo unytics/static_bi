@@ -11,6 +11,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - Pages changed without reloading (mkdocs-material's instant navigation, single-page applications): each `<source-api>` added to the page installs a new `window.dashboard`, each `<source-table>` or `<source-view>` puts DuckDB-WASM back, and the components move to the new dashboard whenever one is installed, wherever the element is in the page.
 - Example: [a dashboard with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/), a Markdown page of this site, on the FastAPI server of the playground, used as it is.
 - The FastAPI server of the playground allows the origins listed in `CORS_ORIGINS` (none by default), for a page served elsewhere during development.
+- A documentation page for [React, Vue and Svelte](https://unytics.io/bi-components/guides/frameworks/): the tags in a component, data from the state of the application, `<source-api>` with a token, a sandboxed dashboard in a component, TypeScript.
 
 ### Changed
 
@@ -19,6 +20,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - In React 19, a component with a `by` attribute (`<bar-chart by="country">`) threw `Cannot set property by ... which has only a getter`: React 19 gives a prop as a property when the element has one of that name. `by` can now be set, and writes the attribute. A test checks that no other property of a component is named like one of its attributes without accepting a value.
+- In React 19, `<source-api body='{"profile": "emea"}'>` sent no body: React 19 gives the JSON text to the `body` property, which took it as an object. The property now also takes JSON text, as the attribute does.
 
 ## 1.3.0
 

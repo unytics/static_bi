@@ -36,6 +36,7 @@ nav:
       - Answer the queries: guides/query-engine.md
       - Custom charts and scripts: guides/custom-charts.md
       - Theme, formats, language: guides/customization.md
+      - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
       - Install and versions: guides/install.md
     - Reference:

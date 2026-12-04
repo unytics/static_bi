@@ -168,7 +168,7 @@ The page is static, so any host works: your own website or web application, GitH
 The tags are standard custom elements. They also work inside:
 
 - **a Markdown site** such as mkdocs (this one), Docusaurus, Hugo or Jekyll: write the tags in the Markdown file;
-- **a framework** such as React, Vue or Svelte: `npm install bi-components`, then `import 'bi-components/components'`.
+- **a framework** such as React, Vue or Svelte: `npm install bi-components`, then `import 'bi-components/components'`. See [React, Vue, Svelte](frameworks.md).
 
 To keep a page working as it is, load a fixed version of the script rather than the latest one: see [Install and versions](install.md).
 

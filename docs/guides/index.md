@@ -143,5 +143,6 @@ Every component, and every script you write, talks to a single object: `window.d
 - [Components](../components.md): every tag and its attributes, with live examples.
 - [Answer the queries](query-engine.md): what your server receives and what it returns, for setups 2 and 3.
 - [Generative AI](generative-ai.md): the system prompt and the loop that make a model write dashboards.
+- [React, Vue, Svelte](frameworks.md): the tags in a component, data from your state, a sandbox in a component.
 - [Install and versions](install.md): the two files, a CDN or npm, pinning a version.
 - [Examples](../examples/README.md): working pages for each setup, with their source.

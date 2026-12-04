@@ -35,7 +35,7 @@ import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.3.0
 npm install bi-components
 ```
 
-In a page of your own, import the components once; the tags then work in any framework (they are standard custom elements):
+In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see [React, Vue, Svelte](frameworks.md)):
 
 ``` js
 import 'bi-components/components';
