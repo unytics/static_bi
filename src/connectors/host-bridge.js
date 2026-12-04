@@ -4,7 +4,7 @@
 // every incoming message is checked (sender identity + strict schema) before anything runs.
 //
 //   const dashboard = embedDashboard(container, {
-//     components: 'https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js',  // what each frame loads
+//     components: 'https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components.js',  // what each frame loads
 //     html: dashboardHtml,                      // untrusted
 //     // a validated query -> { rows, meta }; your rules go here, and your server checks the names it knows
 //     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
@@ -17,7 +17,7 @@ import { checkTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js': that file only).
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components.js': that file only).
 export function buildCsp({ scripts = [], styles = [] } = {}) {
   return [
     "default-src 'none'",

@@ -3,7 +3,7 @@
 //
 // Import the built file, not this one:
 //
-//   import { embedDashboard, restrictFilters } from 'https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js';
+//   import { embedDashboard, restrictFilters } from 'https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components-host.js';
 //   embedDashboard(container, { html, resolveQuery });
 //
 // Each frame loads the built bi-components.js next to it (one classic script: a frame never loads the modules

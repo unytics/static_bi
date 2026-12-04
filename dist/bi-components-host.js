@@ -1,4 +1,4 @@
-/*! BI Components 1.3.0 (embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js) | MIT | https://github.com/unytics/bi-components */
+/*! BI Components 1.4.0 (embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js) | MIT | https://github.com/unytics/bi-components */
 function x(e){let t=String(e??"").match(/^(.*\S)\s+as\s+(?:"([^"]+)"|([A-Za-z_]\w*))$/is),n=r=>t?t[1].split(r).length:0;return t&&n("(")===n(")")?{expression:t[1],alias:t[2]||t[3]}:{expression:String(e??""),alias:null}}var O=e=>x(e).expression;var T=new Set(`
   sum avg min max count median mode any_value first last distinct
   round floor ceil ceiling abs sign sqrt power pow ln log greatest least coalesce nullif ifnull
