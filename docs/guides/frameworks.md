@@ -8,9 +8,6 @@ The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs
 
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5.
 
-!!! note "React 19"
-    React 19 needs a version of BI Components newer than 1.3.0. With 1.3.0, a component with a `by` attribute throws `Cannot set property by`. See the [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).
-
 ## Install
 
 ``` bash
