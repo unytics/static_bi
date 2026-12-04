@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
+## 1.2.1
+
+No change to the components: `bi-components.js` only differs by its version number.
+
+### Changed
+
+- README: the two ways to use the file, `defineComponents()` in a static page and `embedDashboard()` in your application, with where to get it (site, jsDelivr, npm). Its images and links now work on the npm page.
+- Releases are published on npm with Trusted Publishing: no token is stored, and each version carries provenance (the commit and workflow that built it).
+
 ## 1.2.0
 
 One built file for every page: a Host calls one function to embed a dashboard, a page of your own one function to get the components. Hosts written for 1.1.0 have a few lines to change (see Changed and Removed); dashboards and pages of your own are not affected.

@@ -17,7 +17,7 @@ import { validateTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js': that file only).
+// ('https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js': that file only).
 export function buildCsp({ scripts = [], styles = [] } = {}) {
   return [
     "default-src 'none'",

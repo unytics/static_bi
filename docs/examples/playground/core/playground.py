@@ -49,7 +49,7 @@ def interface_js() -> str:
 
     `bi-components.js` comes from the documentation site, which publishes the build of the main branch.
     `BI_COMPONENTS_URL` gives another address, for instance a released version:
-    https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js
+    https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js
 
     To try a change made to `src/` here, run `npm run build` then start the server with
     `BI_COMPONENTS_URL=inline`: the interface then carries `dist/bi-components.js` of this repository."""

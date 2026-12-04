@@ -20,7 +20,7 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 | | Address |
 |---|---|
 | Latest, with this site | `https://unytics.io/bi-components/dist/bi-components.js` |
-| A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js` |
+| A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js` |
 | Your own application | `npm install bi-components`, then `import { embedDashboard } from 'bi-components'` |
 
 The file weighs 1.2 MB, about 330 KB once compressed by the server, and is downloaded once by the browser. Each frame then carries its own copy, built in the browser: this costs memory, not network. What you store or share is the HTML of a dashboard, a few kilobytes; the `srcdoc` is written again each time it is displayed.

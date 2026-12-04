@@ -85,7 +85,7 @@ A dashboard is HTML with class names and no CSS. The frame gets what gives them 
 
 The policy of the frame names the two jsDelivr files, with their exact version; the frame can request nothing else.
 
-`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js`.
+`BI_COMPONENTS_URL` gives another address for `bi-components.js`, for instance a released version: `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js`.
 
 Because `bi-components.js` comes from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, then start the server with `BI_COMPONENTS_URL=inline`: the interface then carries your build (`dist/bi-components.js`).
 

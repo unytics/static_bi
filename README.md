@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/bi_components_logo.svg" alt="BI Components logo" width="120">
+  <img src="https://raw.githubusercontent.com/unytics/bi-components/main/docs/assets/bi_components_logo.svg" alt="BI Components logo" width="120">
 </p>
 
 <h1 align="center">BI Components</h1>
@@ -18,14 +18,66 @@
 
 **BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…). Use them to:
 
-1. **Let a language model build dashboards for your users, safely.** A dashboard is a few lines of plain HTML, simple enough for a model to write correctly. Your application displays it in a sandbox: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
-2. **Turn a static HTML page into a dashboard.** The same tags query data files in the browser, with no backend and no build step.
+1. **Let a language model build dashboards for your users, safely.** A dashboard is a few lines of plain HTML, simple enough for a model to write correctly. Your application shows it in a sandbox: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
+2. **Turn a static HTML page into a dashboard.** The same tags query data files in the browser, with no backend.
 
 <p align="center">
   <a href="https://unytics.io/bi-components/examples/playground/">
-    <img src="docs/assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right" width="900">
+    <img src="https://raw.githubusercontent.com/unytics/bi-components/main/docs/assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right" width="900">
   </a>
 </p>
+
+<br>
+
+## Add it to your project
+
+Everything is in one file, `bi-components.js`. Import it from the site or from npm, then call the function that fits:
+
+| You want | Call | Queries run |
+|---|---|---|
+| A dashboard in a page you write | `defineComponents()` | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files |
+| A dashboard written by a model or by your users, inside your application | `embedDashboard(element, options)` | In your backend, through your code, with the viewer's rights |
+
+### In a static page
+
+``` html
+<source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"></source-table>
+
+<score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
+<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+
+<script type="module">
+  import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
+  defineComponents();
+</script>
+```
+
+Save it as an `.html` file and open it: a click on a bar filters the rest of the page. → [Get started](https://unytics.io/bi-components/get_started/)
+
+### In your application, in a sandbox
+
+``` js
+import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components.js';
+
+embedDashboard(document.getElementById('dashboard'), {
+  html: dashboardHtml,                                          // written by a model or a user: untrusted
+  dictionary: { metrics: ['revenue', 'orders'], dimensions: ['country'] },
+  resolveQuery: (query) => fetch('/api/query', { method: 'POST', body: JSON.stringify(query) }).then((r) => r.json()),  // { rows, meta }
+});
+```
+
+The dashboard runs in `<iframe sandbox="allow-scripts">` with no network access. Every query it makes is checked against your dictionary, then answered by your `resolveQuery`, where you apply the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
+
+### Where to get the file
+
+| | |
+|---|---|
+| Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` |
+| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js` |
+| An application built with npm | `npm install bi-components`, then `import { defineComponents, embedDashboard } from 'bi-components'` |
+| Python: FastAPI or Streamlit | [Examples and patterns](https://unytics.io/bi-components/integrations/#streamlit) |
+
+Without any build, the ES modules of [`src/`](https://github.com/unytics/bi-components/tree/main/src) also work in a page as they are: see [Get started](https://unytics.io/bi-components/get_started/#without-the-built-file). Versions and changes: [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).
 
 <br>
 
@@ -33,7 +85,7 @@
 
 > *"Give me an overview of our sales: revenue, orders and average order value, with the monthly trend compared with last year."*
 
-A model that was given the [system prompt](docs/examples/playground/core/system_prompt.md) (one screen: the tags, and the names of your measures) answers with this:
+A model that was given the [system prompt](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/system_prompt.md) (one screen: the tags, and the names of your measures) answers with this:
 
 ``` html
 <h1>Sales overview</h1>
@@ -56,72 +108,28 @@ A model that was given the [system prompt](docs/examples/playground/core/system_
 </div>
 ```
 
-Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`): both work. Either way, your application displays that HTML in a sandboxed frame and checks every query before answering it.
+Here the model only uses the **names** of your measures (a semantic layer). It can also write SQL expressions on tables you expose (`table="orders" measure="sum(revenue)"`). Either way, your application shows that HTML with `embedDashboard` and checks every query before answering it.
 
 <br>
 
 ## Why it fits generative AI
 
-- **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong, no build.
-- **A sandbox for what it writes.** Generated HTML and JavaScript run in `<iframe sandbox="allow-scripts">` with no network access. They cannot read your application, its cookies or its tokens.
-- **A semantic layer, or direct queries.** Give the model the names of your measures (`revenue`), or let it write SQL expressions on tables you expose. Every request is validated by your application; what is not allowed is refused, and the error is ready to be fed back to the model.
-- **The viewer's rights, always.** Every query is validated and answered by your application, which applies row-level security for the person looking at the dashboard, whoever wrote it.
-- **Custom charts when needed.** Scripts in the frame use the same data access as the components, and stay in the same sandbox.
+- **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong.
+- **A sandbox for what it writes.** Generated HTML and JavaScript cannot read your application, its cookies or its tokens, and cannot send data out.
+- **A semantic layer, or direct queries.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. What is not allowed is refused, with an error ready to be fed back to the model.
+- **The viewer's rights, always.** Every query is answered by your application, for the person looking at the dashboard, whoever wrote it.
+- **Custom charts when needed.** Scripts in the dashboard use ECharts and the same data access as the components, in the same sandbox.
 
-The [playground](https://unytics.io/bi-components/examples/playground/) shows the whole loop on recorded conversations (it is not connected to a model): the chat, the dashboards, the HTML behind them, the system prompt, and a hostile dashboard being stopped. Read the [Generative AI guide](https://unytics.io/bi-components/generative_ai/) to plug it on a model and on your data.
-
-<br>
-
-## Also great without a model: a dashboard in a static page
-
-The same components run on their own, with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) querying files in the browser. No backend, no build step:
-
-``` html
-<source-table
-  name="orders"
-  url="https://unytics.io/bi-components/examples/data/orders.csv"
-  date-column="date">
-</source-table>
-
-<score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
-<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
-<line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)"></line-chart>
-
-<script type="module">
-  import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
-  defineComponents();
-</script>
-```
-
-Save it as an `.html` file and open it: charts are interactive, a click on a bar filters the rest of the page. [Get started](https://unytics.io/bi-components/get_started/).
-
-This address serves the latest version. To pin one, import `https://cdn.jsdelivr.net/npm/bi-components@1.2.0/dist/bi-components.js` (see the [changelog](CHANGELOG.md)). Without any build, the modules of `src/` also work as they are: see [Get started](https://unytics.io/bi-components/get_started/#without-the-built-file).
-
-<br>
-
-## Two ways to run the same components
-
-| | Where queries run | Use it for |
-|---|---|---|
-| **Standalone** ([`duckdb-wasm.js`](src/connectors/duckdb-wasm.js)) | In the browser, on Parquet / CSV / JSON files. Measures are SQL expressions: `measure="sum(revenue)"` | Static sites, documentation, reports |
-| **Sandboxed frame + Host** ([`iframe-bridge.js`](src/connectors/iframe-bridge.js), [`host-bridge.js`](src/connectors/host-bridge.js)) | In your backend. Measures are names of your dictionary: `measure="revenue"` | Dashboards written by a model or by your users, inside your product |
-
-Components never build SQL and never talk to a database: they describe what they need and hand it to one small interface, `window.dashboard`, installed by a connector. Custom scripts use the same interface:
-
-```js
-const { rows, meta } = await window.dashboard.query({ metrics: ['revenue'], dimensions: ['country'] });
-window.dashboard.filters.toggle('country', 'France');       // what a click on a bar does
-window.dashboard.subscribe((change) => render());           // filters, period, theme...
-```
+The [playground](https://unytics.io/bi-components/examples/playground/) shows the whole loop on recorded conversations (it is not connected to a model): the chat, the dashboards, the HTML behind them, the system prompt, and a hostile dashboard being stopped. To plug it on a model and on your data: [Generative AI guide](https://unytics.io/bi-components/generative_ai/).
 
 <br>
 
 ## Documentation
 
 - [Get started](https://unytics.io/bi-components/get_started/): your first dashboard in a static page
-- [Generative AI](https://unytics.io/bi-components/generative_ai/): the system prompt, the loop, what a generated dashboard can and cannot do
 - [Components](https://unytics.io/bi-components/bi_components/): every tag and its attributes
 - [Embed in your app](https://unytics.io/bi-components/integrations/): your pages, the sandboxed frame, Python and Streamlit
+- [Generative AI](https://unytics.io/bi-components/generative_ai/): the system prompt, the loop, what a generated dashboard can and cannot do
 - [Architecture and security](https://unytics.io/bi-components/architecture/): `window.dashboard`, the protocol of the frame, the security model
 - [Examples](https://unytics.io/bi-components/examples/)
 
@@ -129,47 +137,30 @@ window.dashboard.subscribe((change) => render());           // filters, period, 
 
 ## Run it locally
 
-The examples are static pages. Serve the repository and open them:
-
 ```bash
+npm ci && npm run build          # writes dist/bi-components.js, which the examples import
 python3 -m http.server 8000
 ```
 
-- <http://localhost:8000/docs/examples/sales-dashboard/> : static page, DuckDB-WASM in the browser
-- <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html> : Host and sandboxed frame, with a hostile dashboard to try
-- <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html> : sandboxed frame in table mode, DuckDB-WASM in the Host
+- <http://localhost:8000/docs/examples/sales-dashboard/>: static page, DuckDB-WASM in the browser
+- <http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html>: sandboxed dashboard and its Host, with a hostile dashboard to try
+- <http://localhost:8000/docs/examples/sandbox-direct-queries/host.html>: sandboxed dashboard in table mode, DuckDB-WASM in the Host
 
-The playground has two interchangeable servers, FastAPI or Streamlit; you only need one (see its [README](docs/examples/playground)). With FastAPI:
-
-```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-```
-
-```bash
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000
-```
+The playground runs on FastAPI or Streamlit: see [its README](https://github.com/unytics/bi-components/tree/main/docs/examples/playground).
 
 Tests:
 
 ```bash
-npm test
-```
-
-```bash
-npm install && npm run test:e2e
-```
-
-```bash
+npm test                                                   # unit tests, no dependency needed
+npm run test:e2e                                           # browser tests (needs Playwright; BROWSER=firefox or webkit)
 python3 -m unittest docs/examples/playground/test_playground.py
 ```
-
-`npm test` runs the unit tests (no dependency needed). `npm run build` writes `dist/bi-components.js` (after `npm ci`): the single file a page imports, for its own components (`defineComponents`) or for a sandboxed frame (`embedDashboard`). `npm run test:e2e` builds, then opens the examples in headless Chromium (needs Playwright).
 
 <br>
 
 ## How it is built
 
-No framework, and no build step to use the components in a page: vanilla ES modules, standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components), [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) for the standalone mode. Only the file a Host imports to run a sandboxed frame is built: `embedDashboard` and the components, with ECharts inside.
+No framework: standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components) written as plain ES modules, [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) to query files in the browser. `npm run build` bundles the components and ECharts into `dist/bi-components.js`; DuckDB-WASM is downloaded from jsDelivr only by pages that call `defineComponents()`.
 
 Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata.com/), [Mosaic](https://idl.uw.edu/mosaic/), [Lightdash](http://lightdash.com/).
 
@@ -180,8 +171,8 @@ Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata
 BI Components is open source (MIT License), made by [Unytics](https://unytics.io), and contributions are welcome.
 
 - Add a ⭐ on the [repository](https://github.com/unytics/bi-components) to show your support
-- [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose) or open a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md)
-- Found a way out of the sandbox? See [SECURITY.md](SECURITY.md)
+- [Raise an issue](https://github.com/unytics/bi-components/issues/new/choose) or open a pull request: see [CONTRIBUTING.md](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md)
+- Found a way out of the sandbox? See [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md)
 - [Join the Slack](https://join.slack.com/t/unytics/shared_invite/zt-1gbv491mu-cs03EJbQ1fsHdQMcFN7E1Q)
 
 Ideas: more connectors (Cube, Supabase, PostgREST, warehouses), layout components (tabs, columns), more examples.
