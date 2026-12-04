@@ -98,6 +98,8 @@ extra:
       path: compare/evidence.md
     - name: Mosaic
       path: compare/mosaic.md
+    - name: nao
+      path: compare/nao.md
     - name: Streamlit
       path: compare/streamlit.md
   social:
