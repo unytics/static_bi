@@ -67,8 +67,7 @@ const dashboard = embedDashboard($('sandbox'), {
     theme: { mode: 'light' },
   },
 
-  // --- validation: white lists of the measures dictionary ---
-  dictionary: engine.DICTIONARY,
+  // --- what a query may contain (the names themselves are checked by the engine, in resolveQuery) ---
   allowTableMode: false,
   tables: engine.TABLES,
   namedQueries: {

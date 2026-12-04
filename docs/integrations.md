@@ -27,9 +27,8 @@ import { embedDashboard, restrictFilters } from 'https://unytics.io/bi-component
 const dashboard = embedDashboard(document.getElementById('dashboard'), {
   html: dashboardHtml,                                                       // the untrusted part
   lang: 'en',
-  // What the dashboard may ask for, and who answers
-  dictionary: { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'] },
-  // Every validated query -> { rows, meta }, with the viewer's rights applied
+  // Every validated query -> { rows, meta }, with the viewer's rights applied. Your backend refuses the
+  // names it does not know: throw an Error here with its message, the component that asked shows it.
   resolveQuery: (spec) => fetch('/api/query', {
     method: 'POST',
     body: JSON.stringify({ ...spec, filters: restrictFilters(spec.filters, { country: user.countries }) }),
@@ -46,7 +45,7 @@ In an application built with npm: `npm install bi-components`, then `import { em
 
 What the Host does for you:
 
-- **Validates every query**: only names of your dictionary, bounded limits, plain values in filters. Anything else is refused and shown in the component that asked.
+- **Validates every query**: lists of plain names, bounded limits, plain values in filters, no SQL unless you allow it. Anything else is refused and shown in the component that asked. Which names exist is for your backend to say, in `resolveQuery`.
 - **Sends every query through `resolveQuery`, and only once validated**: your rules go there, such as row-level security with `restrictFilters`, which narrows what was asked and refuses when nothing is allowed.
 - **Keeps the frame closed**: content security policy, no network, no access to the parent page.
 
@@ -76,7 +75,7 @@ What they share:
 - **The dashboard never goes into the page itself.** It only lives in the `<iframe sandbox="allow-scripts">` created by `embedDashboard`.
 - **No JavaScript tooling in your application**: the page imports `bi-components-host.js` by its address, and its frames load the `bi-components.js` next to it. The playground also gives its dashboards daisyUI and Tailwind: see [Libraries and CSS of the frame](frame_resources.md).
 - **Queries travel in batches.** The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.
-- **Checked again on the server**: Python validates every query again (white lists, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
+- **Checked on the server**: Python validates every query (the names it knows, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
 
 Where they differ is the transport. With **FastAPI**, a batch is one `POST` and its answers are the response. With **Streamlit** (Custom Components v2), a component has a single value, not a message queue: the batch leaves as that value, holding every query still waiting, and one rerun delivers the answers.
 

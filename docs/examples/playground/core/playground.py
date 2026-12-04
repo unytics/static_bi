@@ -49,7 +49,7 @@ def interface_js() -> str:
 
     Both files come from the documentation site, which publishes the build of the main branch.
     `BI_COMPONENTS_URL` gives the address of another `bi-components.js`, for instance a released version
-    (https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js), or your own build served
+    (https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js), or your own build served
     locally (http://localhost:8000/dist/bi-components.js)."""
     return build_host_component_js(resources=DASHBOARD_RESOURCES, url=components_url())
 
@@ -90,7 +90,6 @@ def static_data(server: str) -> dict:
         },
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
-        "dictionary": engine().dictionary,
         "named_queries": list(NAMED_QUERIES),
     }
 

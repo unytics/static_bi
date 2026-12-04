@@ -159,7 +159,7 @@ export const PRESETS = [
     description: 'A page trying to get around the Host: table mode / SQL, row-level security bypass, network exfiltration. Change the profile and the ALLOW_TABLE_MODE switch to see how the Host answers.',
     body: `
       <h1>Bypass attempts</h1>
-      <p class="lead">Each row is an action started from the iframe. The Host validates every incoming message: what is not in the dictionary is rejected, what depends on rights is decided on the Host side.</p>
+      <p class="lead">Each row is an action started from the iframe. The Host validates every incoming message, then its engine answers: a name it does not know is rejected, what depends on rights is decided on the Host side.</p>
       <div class="grid">
         <div class="card wide">
           <table id="attempts" style="width: 100%; border-collapse: collapse; font-size: .9em"></table>

@@ -1,8 +1,8 @@
 // What a Host imports to show dashboards written by someone else: `npm run build` turns this file into
 // dist/bi-components-host.js, a small module without the components.
 //
-//   import { embedDashboard, restrictFilters } from 'https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js';
-//   embedDashboard(container, { html, dictionary, resolveQuery });
+//   import { embedDashboard, restrictFilters } from 'https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js';
+//   embedDashboard(container, { html, resolveQuery });
 //
 // Each frame loads bi-components.js. By default, the one next to this file: same place, same version.
 // `components` gives another address, for instance when a bundler moved this file.

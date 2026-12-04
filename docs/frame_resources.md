@@ -25,7 +25,7 @@ Each frame loads `bi-components.js` by its address, as a classic script, like an
 | | Address of `bi-components-host.js` (`bi-components.js` is next to it) |
 |---|---|
 | Latest, with this site | `https://unytics.io/bi-components/dist/bi-components-host.js` |
-| A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js` |
+| A fixed version, from npm | `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js` |
 | Your own application | `npm install bi-components`, then `import { embedDashboard } from 'bi-components'`, and serve `node_modules/bi-components/dist/bi-components.js`: give its address in `components` |
 
 What you store or share is the HTML of a dashboard, a few kilobytes; the `srcdoc` is written again each time it is displayed.

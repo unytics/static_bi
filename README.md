@@ -58,19 +58,18 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 
 embedDashboard(document.getElementById('dashboard'), {
   html: dashboardHtml,                                          // written by a model or a user: untrusted
-  dictionary: { metrics: ['revenue', 'orders'], dimensions: ['country'] },
   resolveQuery: (query) => fetch('/api/query', { method: 'POST', body: JSON.stringify(query) }).then((r) => r.json()),  // { rows, meta }
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked against your dictionary, then answered by your `resolveQuery`, where you apply the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, never SQL unless you allow it), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
 
 ### Where to get the files
 
 | | |
 |---|---|
 | Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` and `.../bi-components-host.js` |
-| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js` and `.../bi-components-host.js` |
+| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js` and `.../bi-components-host.js` |
 | An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/frame_resources/#two-files)) |
 | Python: FastAPI or Streamlit | [Examples and patterns](https://unytics.io/bi-components/integrations/#streamlit) |
 

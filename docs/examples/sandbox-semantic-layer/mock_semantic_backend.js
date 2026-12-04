@@ -17,7 +17,6 @@ export const METRICS = {
 };
 export const DIMENSIONS = ['region', 'channel', 'brand', 'store_code'];
 export const ATTRIBUTES = ['store_name', 'city', 'brand', 'region'];  // properties of a store
-export const DICTIONARY = { metrics: Object.keys(METRICS), dimensions: DIMENSIONS, attributes: ATTRIBUTES };
 
 // --------------------------------- dataset ---------------------------------
 
@@ -153,11 +152,18 @@ export function query({
   sort_ascending = false,
   limit = null,
 }) {
-  for (const metric of metrics) {
-    if (!METRICS[metric]) {
-      throw new Error(`Unknown metric: ${metric}`);
+  // The names a dashboard asks for are checked here, as a real engine (or your server) would: an error
+  // thrown here is shown in the component that asked.
+  const unknown = (label, asked, known) => {
+    const outside = (asked || []).filter((name) => !known.includes(name));
+    if (outside.length) {
+      throw new Error(`Unknown ${label}: ${outside.join(', ')}`);
     }
-  }
+  };
+  unknown('metrics', metrics, Object.keys(METRICS));
+  unknown('dimensions', dimensions, DIMENSIONS);
+  unknown('attributes', attributes, ATTRIBUTES);
+  unknown('filter dimensions', Object.keys(filters || {}), DIMENSIONS);
   dimensions = dimensions || [];
   attributes = attributes || [];
   const [start, end] = date_range || [DATA_START, DATA_END];

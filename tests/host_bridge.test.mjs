@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
 import * as published from '../src/host.js';
 
-const DICTIONARY = { metrics: ['revenue', 'gross_margin'], dimensions: ['region', 'channel', 'store_code'], attributes: ['city'] };
-
 function setup(options = {}) {
   const sent = [];
   const resolved = [];
@@ -12,7 +10,6 @@ function setup(options = {}) {
   const bridge = new HostBridge({
     iframe: { contentWindow: frame },
     target: null,  // no window in Node: messages are given to handleMessage directly
-    dictionary: DICTIONARY,
     resolveQuery: async (spec) => {
       resolved.push(spec);
       return { rows: [{ revenue: 1 }], meta: { formats: { revenue: 'eur' } } };
@@ -107,7 +104,7 @@ test('fields added by the iframe are dropped; what depends on the user is added 
 
 test('params: dropped unless the Host validates them', () => {
   const raw = semantic({ params: { scope: 'like_for_like', debug: true } });
-  assert.equal('params' in sanitizeSpec(raw, { dictionary: DICTIONARY }), false);
+  assert.equal('params' in sanitizeSpec(raw), false);
   // The Host decides what a param may be: return the clean params, or throw
   const sanitizeParams = (params) => {
     if (!['all', 'like_for_like'].includes(params.scope)) {
@@ -115,25 +112,25 @@ test('params: dropped unless the Host validates them', () => {
     }
     return { scope: params.scope };
   };
-  assert.deepEqual(sanitizeSpec(raw, { dictionary: DICTIONARY, sanitizeParams }).params, { scope: 'like_for_like' });
-  assert.throws(() => sanitizeSpec(semantic({ params: { scope: 'everything' } }), { dictionary: DICTIONARY, sanitizeParams }), /Invalid scope/);
-  assert.throws(() => sanitizeSpec(semantic({ params: ['scope'] }), { dictionary: DICTIONARY, sanitizeParams }), /params must be an object/);
-  assert.equal('params' in sanitizeSpec(semantic(), { dictionary: DICTIONARY, sanitizeParams }), false);
-  assert.equal('params' in sanitizeSpec(semantic({ params: { scope: 'all' } }), { dictionary: DICTIONARY, sanitizeParams: () => ({}) }), false);
+  assert.deepEqual(sanitizeSpec(raw, { sanitizeParams }).params, { scope: 'like_for_like' });
+  assert.throws(() => sanitizeSpec(semantic({ params: { scope: 'everything' } }), { sanitizeParams }), /Invalid scope/);
+  assert.throws(() => sanitizeSpec(semantic({ params: ['scope'] }), { sanitizeParams }), /params must be an object/);
+  assert.equal('params' in sanitizeSpec(semantic(), { sanitizeParams }), false);
+  assert.equal('params' in sanitizeSpec(semantic({ params: { scope: 'all' } }), { sanitizeParams: () => ({}) }), false);
   // Table mode too
   const table = { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
   assert.deepEqual(sanitizeSpec(table, { allowTableMode: true, tables: { sales: ['revenue'] }, sanitizeParams }).params, { scope: 'all' });
 });
 
-test('white lists of the dictionary and strict types', () => {
-  const config = { dictionary: DICTIONARY };
+test('strict types: names are lists of strings, filters hold plain values', () => {
+  const config = {};
   const bad = [
-    semantic({ metrics: ['salaries'] }),
     semantic({ metrics: [] }),
     semantic({ metrics: 'revenue' }),
-    semantic({ dimensions: ['password'] }),
-    semantic({ attributes: ['iban'] }),
-    semantic({ filters: { password: 'x' } }),
+    semantic({ metrics: [{ sql: '1' }] }),
+    semantic({ dimensions: 'region' }),
+    semantic({ attributes: [42] }),
+    semantic({ filters: { ['x'.repeat(201)]: 'x' } }),
     semantic({ filters: { region: { $ne: null } } }),
     semantic({ filters: { region: [['nested']] } }),
     semantic({ filters: ['region'] }),
@@ -155,21 +152,38 @@ test('white lists of the dictionary and strict types', () => {
   }), config);
   assert.equal(good.sort_by, 'city');
   assert.equal(good.filters, null);
-  assert.deepEqual(sanitizeFilters({ region: 'a', channel: ['b', 3, true] }, DICTIONARY.dimensions), { region: 'a', channel: ['b', 3, true] });
+  assert.deepEqual(sanitizeFilters({ region: 'a', channel: ['b', 3, true] }), { region: 'a', channel: ['b', 3, true] });
+  // Which names exist is for resolveQuery to say: they reach it as they are
+  assert.deepEqual(sanitizeSpec(semantic({ metrics: ['salaries'], dimensions: ['password'], filters: { secret: 'x' } }), config).metrics, ['salaries']);
+});
+
+test('resolveQuery refuses the names it does not know: its error reaches the component', async () => {
+  const { sent, receive } = setup({
+    resolveQuery: async (spec) => {
+      for (const metric of spec.metrics) {
+        if (metric !== 'revenue') {
+          throw new Error(`Unknown metric: ${metric}`);
+        }
+      }
+      return { rows: [] };
+    },
+  });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ metrics: ['salaries'] }) });
+  assert.equal(sent.at(-1).reqId, 'q1');
+  assert.equal(sent.at(-1).error, 'Unknown metric: salaries');
 });
 
 test('a dimension without metric asks for the values of that dimension (ui-filter)', () => {
   const values = { mode: 'semantic', metrics: [], dimensions: ['region'], filters: null, date_range: null, sort_by: 'region', sort_ascending: true };
-  const clean = sanitizeSpec(values, { dictionary: DICTIONARY });
+  const clean = sanitizeSpec(values);
   assert.deepEqual(clean.metrics, []);
   assert.deepEqual(clean.dimensions, ['region']);
   assert.equal(clean.sort_by, 'region');
   // Engines that need a metric: the Host names the one to use
-  assert.deepEqual(sanitizeSpec(values, { dictionary: DICTIONARY, valuesMetric: 'revenue' }).metrics, ['revenue']);
-  assert.deepEqual(sanitizeSpec({ ...values, metrics: undefined }, { dictionary: DICTIONARY }).metrics, []);
-  // Still refused: neither metric nor dimension, or a dimension outside the dictionary
-  assert.throws(() => sanitizeSpec({ mode: 'semantic', metrics: [] }, { dictionary: DICTIONARY }), /metrics is required/);
-  assert.throws(() => sanitizeSpec({ ...values, dimensions: ['password'] }, { dictionary: DICTIONARY }), /Unknown dimensions/);
+  assert.deepEqual(sanitizeSpec(values, { valuesMetric: 'revenue' }).metrics, ['revenue']);
+  assert.deepEqual(sanitizeSpec({ ...values, metrics: undefined }).metrics, []);
+  // Still refused: neither metric nor dimension
+  assert.throws(() => sanitizeSpec({ mode: 'semantic', metrics: [] }), /metrics is required/);
 });
 
 test('row-level security is an intersection: a click on an allowed value still narrows the result', () => {
@@ -188,7 +202,7 @@ test('row-level security is an intersection: a click on an allowed value still n
 });
 
 test('a time series can be sorted on its time column', () => {
-  const config = { dictionary: DICTIONARY };
+  const config = {};
   assert.equal(sanitizeSpec(semantic({ date_granularity: 'month', sort_by: 'date' }), config).sort_by, 'date');
   assert.equal(sanitizeSpec(semantic({ date_granularity: 'month', sort_by: 'mois' }), { ...config, timeColumn: 'mois' }).sort_by, 'mois');
   assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' }), config), /Invalid sort_by/);  // no time column without granularity
@@ -222,7 +236,7 @@ test('state: BRIDGE_READY gets STATE_SYNC, FILTER_SET is validated, setState pus
   assert.deepEqual(changes[0].filters, { region: ['Bretagne', 'Occitanie'] });
   assert.deepEqual(changes[0].dateRange, ['2026-01-01', '2026-01-31']);
   assert.deepEqual(changes[0].options, { show_forecast: true });
-  await receive({ type: 'FILTER_SET', filters: { password: 'x' } });
+  await receive({ type: 'FILTER_SET', filters: { region: { $ne: null } } });  // a filter holds plain values only
   assert.equal(changes.length, 1);
   assert.match(errors[0].message, /Rejected FILTER_SET/);
   bridge.setState({ theme: { mode: 'dark' } });
@@ -261,7 +275,7 @@ const CDN = 'https://cdn.jsdelivr.net/npm';
 const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
 // What every frame loads: bi-components.js, by its address (bi-components-host.js gives the one next to it)
-const BIC = `${CDN}/bi-components@2.0.0/dist/bi-components.js`;
+const BIC = `${CDN}/bi-components@1.3.0/dist/bi-components.js`;
 const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
 
 // The document of the dashboard, read back from the frame in the frame
@@ -372,7 +386,7 @@ test('bi-components-host.js exports embedDashboard and restrictFilters; its fram
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
   published.embedDashboard(container, { html: 'x', components: BIC, resolveQuery: async () => ({}) });
-  assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@2\.0\.0/);
+  assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@1\.3\.0/);
 });
 
 // The tests below give the address of bi-components.js, as bi-components-host.js does
@@ -399,7 +413,6 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
     state: { variables: { profile: 'hq' } },
     onStateChange: (state) => changes.push(structuredClone(state.filters)),
     resolveQuery: () => new Promise((resolve) => release.push(() => resolve({ rows: [{ old: true }], meta: {} }))),
-    dictionary: DICTIONARY,
   });
   await receive({ type: 'BRIDGE_READY' });
   await receive({ type: 'FILTER_SET', filters: { region: 'West' }, options: { compare: true } });
@@ -418,9 +431,12 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   await receive({ type: 'FILTER_SET', filters: { region: 'East' } }, {});
   assert.deepEqual(dashboard.state.filters, {});
   // The rules can change for the next queries
-  dashboard.configure({ dictionary: { ...DICTIONARY, metrics: ['gross_margin'] } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', metrics: ['revenue'] } });
-  assert.match(sent.at(-1).error, /revenue/);
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'] } });
+  assert.match(sent.at(-1).error, /Table mode/);
+  dashboard.configure({ allowTableMode: true, tables: { sales: ['revenue'] }, resolveQuery: async (spec) => ({ rows: [{ table: spec.table }] }) });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'] } });
+  assert.deepEqual(sent.at(-1).rows, [{ table: 'sales' }]);
+  assert.throws(() => dashboard.configure({ dictionary: {} }), /configure has no "dictionary" option: check the names/);
   assert.throws(() => dashboard.configure({ state: {} }), /not "state"/);
   // setState goes to the running dashboard
   dashboard.setState({ theme: { mode: 'light' } });
@@ -443,9 +459,11 @@ test('relative resources are resolved once: a later change of the page address c
   }
 });
 
-test('HostBridge refuses enforce too: rules given there would be ignored', () => {
+test('HostBridge refuses enforce and dictionary too: rules given there would be ignored', () => {
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, enforce: (spec) => spec, resolveQuery: async () => ({}) }),
     /HostBridge has no "enforce" option: apply your rules in resolveQuery/);
+  assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, dictionary: {}, resolveQuery: async () => ({}) }),
+    /HostBridge has no "dictionary" option: check the names of metrics, dimensions and attributes in resolveQuery/);
 });
 
 test('destroy removes the iframe and stops listening', () => {
@@ -465,6 +483,7 @@ test('embedDashboard refuses what it does not know, before showing anything', ()
     [{ resolveQuery, iframe: {} }, /has no "iframe" option/],
     [{ resolveQuery, csp: '*' }, /has no "csp" option/],
     [{ resolveQuery, enforce: (spec) => spec }, /has no "enforce" option: apply your rules in resolveQuery/],
+    [{ resolveQuery, dictionary: { metrics: ['revenue'] } }, /has no "dictionary" option: check the names/],
     [{ html: 'x' }, /needs resolveQuery/],
     [{ resolveQuery, components: BIC, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
     [{ resolveQuery }, /needs components: the address of bi-components\.js/],
@@ -519,10 +538,10 @@ test('refuses an iframe that is not sandbox="allow-scripts" only', () => {
 
 test('what the iframe sends is bounded: filter values, number of filters, error reports', async () => {
   const long = 'x'.repeat(257);
-  assert.throws(() => sanitizeFilters({ region: long }, DICTIONARY.dimensions), /at most 256 characters/);
-  assert.throws(() => sanitizeFilters({ region: ['ok', long] }, DICTIONARY.dimensions), /at most 256 characters/);
+  assert.throws(() => sanitizeFilters({ region: long }), /at most 256 characters/);
+  assert.throws(() => sanitizeFilters({ region: ['ok', long] }), /at most 256 characters/);
   assert.throws(() => sanitizeFilters(Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`d${i}`, 'x']))), /Too many filters/);
-  assert.deepEqual(sanitizeFilters({ region: 'x'.repeat(256) }, DICTIONARY.dimensions), { region: 'x'.repeat(256) });
+  assert.deepEqual(sanitizeFilters({ region: 'x'.repeat(256) }), { region: 'x'.repeat(256) });
 
   const errors = [];
   const changes = [];
