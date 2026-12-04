@@ -17,6 +17,8 @@ Two files, each with one job. A static page needs one script tag and no code. A 
 - A frame loads `bi-components.js` by its address, instead of a copy written in its `srcdoc`. The policy of the frame names that one file; `data:` addresses are no longer allowed. The browser downloads the file once for every frame and every dashboard.
 - DuckDB-WASM is downloaded when the first table or query of a page needs it, no longer when the page starts: a page with no `<source-table>` downloads none of it.
 - `src/bi-components.js` (previously `src/frame.js`) is the same file as a module, without any build: `<script type="module" src=".../src/bi-components.js">`. `src/bi-components-host.js` (previously `src/host.js`) is the source of `dist/bi-components-host.js`: a Host imports the built file.
+- Releases are published on npm with Trusted Publishing: no token is stored, and each version carries provenance (the commit and workflow that built it).
+- README: the two ways to use the components (a script tag in a page of your own, `embedDashboard` in your application), with where to get them (site, jsDelivr, npm). Its images and links work on the npm page.
 - The Python examples import `bi-components-host.js`. `BI_COMPONENTS_URL` gives the address of another `bi-components.js` (for your own build: `http://localhost:8000/dist/bi-components.js`); the value `inline` is gone, and the playground's image no longer carries a build.
 
 ### Removed
@@ -26,15 +28,6 @@ Two files, each with one job. A static page needs one script tag and no code. A 
 - The `dictionary` option of `embedDashboard`. The Host still checks the shape of every query (lists of plain names, plain filter values, bounded limits); which names exist is for your engine to say, as it has to anyway. Refuse an unknown name in `resolveQuery` or in your server: the message of the error it throws is shown in the component that asked, and can be given back to the model. Passing `dictionary` is now an error, so no Host believes it still applies.
 - The `allowTableMode` and `tables` options. Table-mode queries (SQL expressions on a table) reach `resolveQuery`, after the obvious checks the Host still makes: a plain table name, one expression each, no statement, sub-query, comment or `;`, no call to a function outside a list of safe ones. Which table and columns exist, and who may read them, is for `resolveQuery`: refuse `spec.mode === 'table'` there if your engine does not take it (the Python examples' servers do), or call `validateTableSpec(spec, { sales: ['date', 'revenue'] })`, now exported by `bi-components-host.js`, which refuses any other table or column as `tables` did. Passing either option is an error, with that explanation.
 - The `namedQueries` option. A named query reaches `resolveQuery` as `{ mode: 'named', name, filters, date_range, params }`, with the filters and period of the viewer as the Host holds them: build the query there, and throw for a name you do not know. `dashboard.query('region_profile')` still works in a dashboard: it is short for `{ mode: 'named', name: 'region_profile' }`. A Host that tested `typeof spec === 'string'` tests `spec.mode === 'named'` instead.
-
-## 1.2.1
-
-No change to the components: `bi-components.js` only differs by its version number.
-
-### Changed
-
-- README: the two ways to use the file, `defineComponents()` in a static page and `embedDashboard()` in your application, with where to get it (site, jsDelivr, npm). Its images and links now work on the npm page.
-- Releases are published on npm with Trusted Publishing: no token is stored, and each version carries provenance (the commit and workflow that built it).
 
 ## 1.2.0
 
