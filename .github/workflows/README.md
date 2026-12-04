@@ -10,8 +10,8 @@ Releases are made on purpose, not on every push to `main`. Set the version in `p
 
 The workflow runs the unit tests and builds `dist/bi-components.js` and `dist/bi-components-host.js`, then:
 
-- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
-- creates the tag `v1.3.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.3.0/src/...`.
+- publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
+- creates the tag `v1.4.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.4.0/src/...`.
 
 A version already on npm is skipped, so a run that failed after publishing can be run again.
 

@@ -1,7 +1,7 @@
 // The components, as one script that starts itself: `npm run build` turns this file into
 // dist/bi-components.js, a classic script with ECharts and ssf inside.
 //
-//   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js" defer></script>
+//   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components.js" defer></script>
 //
 // Where it runs decides where the data comes from:
 // - in a page of your own: DuckDB-WASM, in the browser, on the files of <source-table> (downloaded from

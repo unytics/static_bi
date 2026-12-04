@@ -27,7 +27,7 @@ FRONTEND = PLAYGROUND / "frontend"
 REPO_ROOT = PLAYGROUND.parents[2]
 VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
 # The build of the main branch, published with the documentation. A released version is on npm, so also at
-# https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js
+# https://cdn.jsdelivr.net/npm/bi-components@1.4.0/dist/bi-components.js
 COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 
 
