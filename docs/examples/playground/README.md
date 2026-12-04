@@ -92,12 +92,12 @@ The policy of the frame names these three files, with their exact address; the f
 
 Because both files come from the published site, a change you make to `src/` here is not seen. Run `npm ci && npm run build` at the root of the repository, serve it (`python3 -m http.server 8000`), then start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
 
-The [smaller Streamlit example](../streamlit-basic) gives its dashboards no other file: its frames download `bi-components.js` and nothing else. Reference: [Libraries and CSS of the frame](../../frame_resources.md).
+The [smaller Streamlit example](../streamlit-basic) gives its dashboards no other file: its frames download `bi-components.js` and nothing else. Reference: [Give dashboards a look](../../guides/sandbox.md#6-give-dashboards-a-look).
 
 ## Security
 
 - The frame can only download the files listed above. A dashboard that asks for another address, even on the same CDN, is refused by the browser.
-- The interface runs in the page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `embedDashboard` (see the security model in [`docs/architecture.md`](../../architecture.md)). In the Code view it is shown as escaped text.
+- The interface runs in the page with the privileges of the page. The dashboard HTML is never inserted there: it only lives in `<iframe sandbox="allow-scripts">`, behind `embedDashboard` (see the [security model](../../guides/security.md)). In the Code view it is shown as escaped text.
 - The page runs in the visitor's browser, so the server trusts nothing it receives: `semantic_engine.py` rebuilds every query from white lists, rejects unknown fields, and applies `restrict_filters`, where an empty list of allowed values means "access denied", never "no restriction".
 - SQL names come from white lists; every value is a query parameter.
 - The viewer travels with each batch. Here it is a choice in the account menu; a real application reads it from the signed-in session. An unknown viewer sees nothing.

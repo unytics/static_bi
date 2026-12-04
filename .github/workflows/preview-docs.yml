@@ -1,0 +1,84 @@
+# Deploys the documentation site of the dev branch to Cloudflare Pages, on every push to dev:
+# a preview of what the next merge into main will publish at https://unytics.io/bi-components/.
+#
+# The site is served under /bi-components, as on unytics.io. The Python examples are not part of
+# it: they stay those of main (see cloudflare/preview/_worker.js).
+#
+# Uses the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets of deploy-playground.yml.
+# The token needs the "Cloudflare Pages: Edit" permission. See README.md in this folder.
+name: Preview documentation
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: preview-docs
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref_name == 'dev'
+    runs-on: ubuntu-latest
+    # Shows the address of the preview on the pull request of the branch
+    environment:
+      name: dev
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      PROJECT: bi-components-dev   # Cloudflare Pages project, created on the first run
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the worker of the preview
+        run: node --test tests/preview_worker.test.mjs
+
+      # The site serves /dist/bi-components.js (docs/dist is a link to dist/), built from this branch
+      - name: Build dist/
+        run: npm ci && npm run build
+
+      - name: Install mkdocs
+        run: pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
+
+      - name: Build the site
+        run: |
+          mkdocs build --strict --site-dir preview/bi-components
+          cp .github/workflows/cloudflare/preview/_worker.js preview/_worker.js
+          # Links written with the full address of the site stay in the preview
+          grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \
+            | xargs -r sed -i 's#href="https://unytics.io/bi-components/#href="/bi-components/#g'
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          project() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$PROJECT" "$@"; }
+
+          status=$(project -o /dev/null -w '%{http_code}')
+          if [ "$status" = 404 ]; then
+            npx --yes wrangler@4 pages project create "$PROJECT" --production-branch dev
+          elif [ "$status" != 200 ]; then
+            echo "::error::Cloudflare answered $status: the CLOUDFLARE_API_TOKEN secret needs the 'Cloudflare Pages: Edit' permission on the account"
+            exit 1
+          fi
+
+          npx --yes wrangler@4 pages deploy preview --project-name "$PROJECT" --branch dev \
+            --commit-hash "$GITHUB_SHA" --commit-message "$(git log -1 --format=%s)"
+
+          # The name of the project may be taken on pages.dev: Cloudflare then adds a suffix to the address
+          domain=$(project | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+          echo "url=https://$domain/bi-components/" >> "$GITHUB_OUTPUT"
+          echo "Preview of \`$GITHUB_SHA\`: https://$domain/bi-components/" >> "$GITHUB_STEP_SUMMARY"

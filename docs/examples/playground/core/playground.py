@@ -21,7 +21,7 @@ MAX_QUERIES_PER_BATCH = 100
 
 # What every dashboard gets besides the components: daisyUI (the look) and the Tailwind runtime (layout
 # classes), so that a model writes class names and no CSS. Versions are exact: the frame may load these
-# files and no other. See docs/frame_resources.md.
+# files and no other. See docs/guides/sandbox.md.
 DASHBOARD_RESOURCES = [
     "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css",
     "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
@@ -83,7 +83,7 @@ def static_data(server: str) -> dict:
         "system_prompt": system_prompt(),
         "dashboard_css": dashboard_css,
         "logo": logo(),
-        "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}generative_ai/", "source": f"{REPO_URL}/tree/main/docs/examples/playground"},
+        "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/generative-ai/", "source": f"{REPO_URL}/tree/main/docs/examples/playground"},
         "contact": {
             "url": contact_url or f"{REPO_URL}/issues",
             "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",

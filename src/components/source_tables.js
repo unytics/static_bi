@@ -1,20 +1,34 @@
 // Declares data sources to the duckdb-wasm connector, which they install when the page has another one
 // (a page reached without reloading, after a page with <source-api>). In a sandboxed iframe the data lives
 // on the Host, and these elements are not defined.
-import { whenDashboard } from './base_chart.js';
+import { whenDashboard, watchAttributes } from './base_chart.js';
 import { useDuckDB } from '../connectors/duckdb-wasm.js';
 
 
 // <source-table name="stocks" url="stocks.parquet" columns="*, Close as stock_value" date-column="Date">
 // Parquet, CSV and JSON urls are supported. Without `url`, set `element.data = [records]` then call `element.load(true)`.
+// Changing an attribute (another `url`, other `columns`) loads the table again and refreshes its components.
 class SourceTable extends HTMLElement {
 
   connectedCallback() {
     useDuckDB();
+    this.read_attributes();
+    this.load();
+    this.stop_watching?.();
+    this.stop_watching = watchAttributes(this, () => {
+      this.read_attributes();
+      this.load(true);
+    });
+  }
+
+  disconnectedCallback() {
+    this.stop_watching?.();
+  }
+
+  read_attributes() {
     this.name = this.getAttribute('name');
     this.source_url = this.getAttribute('url');
     this.columns = this.getAttribute('columns');
-    this.load();
   }
 
   async load(force_reload = false) {
@@ -49,12 +63,23 @@ class SourceView extends HTMLElement {
       this.sql = this.textContent;
       this.textContent = '';
     }
+    this.stop_watching?.();
+    this.stop_watching = watchAttributes(this, () => this.register(true));
+    await this.register();
+  }
+
+  disconnectedCallback() {
+    this.stop_watching?.();
+  }
+
+  async register(force = false) {
     this.name = this.getAttribute('name');
     const dashboard = await whenDashboard();
     await dashboard.registerSource({
       name: this.name,
       sql: this.sql,
       dateColumn: this.getAttribute('date-column') || this.getAttribute('date_column') || undefined,
+      force,
     });
     this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));
   }

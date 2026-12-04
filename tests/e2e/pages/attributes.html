@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Attributes changed after the first render</title>
+</head>
+<body>
+  <!-- A script or a framework (React, Vue, Svelte) changes these attributes: each component follows -->
+  <source-table id="orders" name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <ui-filter id="filter" table="orders" dimension="channel" type="segmented"></ui-filter>
+  <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+  <bar-chart id="bars" table="orders" measure="sum(revenue)" by="country" height="200px"></bar-chart>
+  <data-table id="table" table="orders" by="channel" measures="count(*)"></data-table>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module" src="../../../src/components/filters.js"></script>
+</body>
+</html>

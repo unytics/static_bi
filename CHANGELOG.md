@@ -11,6 +11,17 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - Pages changed without reloading (mkdocs-material's instant navigation, single-page applications): each `<source-api>` added to the page installs a new `window.dashboard`, each `<source-table>` or `<source-view>` puts DuckDB-WASM back, and the components move to the new dashboard whenever one is installed, wherever the element is in the page.
 - Example: [a dashboard with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/), a Markdown page of this site, on the FastAPI server of the playground, used as it is.
 - The FastAPI server of the playground allows the origins listed in `CORS_ORIGINS` (none by default), for a page served elsewhere during development.
+- Components follow their attributes after the first render: a script or a framework (React, Vue, Svelte) that changes `measure`, `by`, `title`, `height`... gets the component updated, with no `key` to give. A component asks again only when its query changed, once for attributes changed together; otherwise it draws its last answer again. A `<ui-filter>` reads its values again, a `<source-table>` or `<source-view>` whose attributes change loads again and refreshes its components.
+- A documentation page for [React, Vue and Svelte](https://unytics.io/bi-components/guides/frameworks/): the tags in a component, data from the state of the application, `<source-api>` with a token, a sandboxed dashboard in a component, TypeScript.
+
+### Changed
+
+- The documentation site is organized around the three setups, named the same way everywhere: a static page (`<source-table>`), your backend (`<source-api>`) and the sandbox (`embedDashboard`). Its menu is Home, Examples, Components, Guides. [Get started](https://unytics.io/bi-components/guides/) compares the setups, each has its guide, and new pages cover what a server receives and returns ([Answer the queries](https://unytics.io/bi-components/guides/query-engine/)), [custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/), [Python](https://unytics.io/bi-components/guides/python/), [install and versions](https://unytics.io/bi-components/guides/install/) and the [security model](https://unytics.io/bi-components/guides/security/). [Components](https://unytics.io/bi-components/components/) lists the attributes of every tag. The previous addresses (`get_started/`, `integrations/`, `architecture/`...) redirect to the new pages.
+
+### Fixed
+
+- In React 19, a component with a `by` attribute (`<bar-chart by="country">`) threw `Cannot set property by ... which has only a getter`: React 19 gives a prop as a property when the element has one of that name. `by` can now be set, and writes the attribute. A test checks that no other property of a component is named like one of its attributes without accepting a value.
+- In React 19, `<source-api body='{"profile": "emea"}'>` sent no body: React 19 gives the JSON text to the `body` property, which took it as an object. The property now also takes JSON text, as the attribute does.
 
 ## 1.3.0
 
@@ -49,7 +60,7 @@ One built file for every page: a Host calls one function to embed a dashboard, a
 - `dist/bi-components.js`: the one file to import, with `embedDashboard`, `defineComponents`, `restrictFilters` and, as text, what a sandboxed frame runs: the components of a dashboard, with ECharts and ssf. Built from `src/` by `npm run build`, published on this site (`https://unytics.io/bi-components/dist/bi-components.js`) and on npm (`bi-components`).
 - `defineComponents()`: the same file in a page of your own. `import { defineComponents } from '.../bi-components.js'; defineComponents();` defines every component and installs the DuckDB-WASM connector, which is downloaded from jsDelivr when it is called. It returns a promise of `window.dashboard`; ECharts is on `window.echarts`. Importing the file defines nothing: a Host page keeps its own tags. The modules of `src/` still work as they are, without any build.
 - `resources`: stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, such as a CSS framework or your design system. The frame downloads them, and its policy names each file: not its domain, not another version.
-- A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/frame_resources/).
+- A reference page: [Libraries and CSS of the frame](https://unytics.io/bi-components/guides/sandbox/).
 - The playground gives its dashboards daisyUI and Tailwind. Its recorded dashboards contain no CSS, and a new conversation shows tabs, a band of figures and a ranking written with their classes.
 
 ### Changed
@@ -105,4 +116,4 @@ First stable version. Compared with the `0.x` scripts published until now:
 ### Compatibility
 
 - Pages written for `0.x` keep working: `duckdb.js`, the historical tags and attributes are still supported.
-- Pin the version you use: see [Get started](https://unytics.io/bi-components/get_started/#pin-a-version).
+- Pin the version you use: see [Get started](https://unytics.io/bi-components/guides/install/#versions).

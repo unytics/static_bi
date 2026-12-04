@@ -16,10 +16,13 @@
 
 ---
 
-**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…). Use them to:
+**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…). A dashboard is a few lines of plain HTML, simple enough for a language model to write correctly, and there is nothing to build.
 
-1. **Let a language model build dashboards for your users, safely.** A dashboard is a few lines of plain HTML, simple enough for a model to write correctly. Your application shows it in a sandbox: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
-2. **Turn a static HTML page into a dashboard.** The same tags query data files in the browser, with no backend.
+The tags say *what* to show. Where the data comes from is a separate choice, and there are three setups:
+
+1. **Static page.** You write the dashboard, the browser queries a data file. No backend.
+2. **Your backend.** You write the dashboard, your API answers its queries with the rights of the signed-in user.
+3. **Sandbox.** A language model or your users write the dashboard. Your application shows it in an isolated frame: the generated code cannot reach your page or the network, and every query is checked against the viewer's access rights before it runs.
 
 <p align="center">
   <a href="https://unytics.io/bi-components/examples/playground/">
@@ -29,31 +32,43 @@
 
 <br>
 
-## Add it to your project
+## Three ways to use it
 
-Two files, one for each way to use BI Components:
+| | Who writes the dashboard | Queries are answered by | You add |
+|---|---|---|---|
+| [**1 · Static page**](https://unytics.io/bi-components/guides/static-page/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files: public, or served to each viewer with their own rows | `<source-table>` |
+| [**2 · Your backend**](https://unytics.io/bi-components/guides/backend/) | You | Your server, one `POST` per render | `<source-api>` and one endpoint |
+| [**3 · Sandbox**](https://unytics.io/bi-components/guides/sandbox/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard()` and `resolveQuery` |
 
-| You want | Add | Queries run |
-|---|---|---|
-| A dashboard in a page you write | `bi-components.js`, with a script tag | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files; or in your backend, with `<source-api url="/api/queries">` |
-| A dashboard written by a model or by your users, inside your application | `bi-components-host.js`, then `embedDashboard(element, options)` | In your backend, through your code, with the viewer's rights |
+The tags are the same in the three. → [Get started: compare the setups and pick yours](https://unytics.io/bi-components/guides/)
 
-### In a static page
+### 1 · Static page
 
 ``` html
-<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
-
 <source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"></source-table>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
+
+<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write. → [Get started](https://unytics.io/bi-components/get_started/)
+Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write, no server. Measures are SQL expressions on the table. The file can be served like any page of your application: behind its login, or written for each viewer with their own rows. → [Static page guide](https://unytics.io/bi-components/guides/static-page/)
 
-When the data stays on your server, add `<source-api url="/api/queries"></source-api>` and drop `table`: the components send their queries to your API, one `POST` per batch. → [With your backend](https://unytics.io/bi-components/integrations/#with-your-backend)
+### 2 · Your backend
 
-### In your application, in a sandbox
+``` html
+<source-api url="/api/queries"></source-api>
+
+<score-card measure="revenue" compare="yoy"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+
+<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
+```
+
+When the data stays on your server: the components send their queries to your API, which applies the rights of the signed-in user. They ask with measures your server knows, with SQL expressions it checks, or for queries it holds by their names: your endpoint accepts the kinds it wants. → [Backend guide](https://unytics.io/bi-components/guides/backend/), with a complete small server
+
+### 3 · Sandbox
 
 ``` js
 import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -64,7 +79,7 @@ embedDashboard(document.getElementById('dashboard'), {
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, SQL expressions without statements or unsafe functions), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, SQL expressions without statements or unsafe functions), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Sandbox guide](https://unytics.io/bi-components/guides/sandbox/)
 
 ### Where to get the files
 
@@ -72,10 +87,11 @@ The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only downloa
 |---|---|
 | Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` and `.../bi-components-host.js` |
 | A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js` and `.../bi-components-host.js` |
-| An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/frame_resources/#two-files)) |
-| Python: FastAPI or Streamlit | [Examples and patterns](https://unytics.io/bi-components/integrations/#streamlit) |
+| An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/guides/install/#a-host-with-npm)) |
+| React, Vue, Svelte | [The tags in a component](https://unytics.io/bi-components/guides/frameworks/) |
+| Python: FastAPI or Streamlit | [Examples and patterns](https://unytics.io/bi-components/guides/python/) |
 
-Without any build, the ES modules of [`src/`](https://github.com/unytics/bi-components/tree/main/src) also work in a page as they are: see [Get started](https://unytics.io/bi-components/get_started/#without-the-built-file). Versions and changes: [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).
+Without any build, the ES modules of [`src/`](https://github.com/unytics/bi-components/tree/main/src) also work in a page as they are: see [Install and versions](https://unytics.io/bi-components/guides/install/#without-the-built-file). Versions and changes: [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).
 
 <br>
 
@@ -114,22 +130,24 @@ Here the model only uses the **names** of your measures (a semantic layer). It c
 
 - **A grammar a model gets right.** A dozen declarative tags and a handful of attributes. No code to get wrong.
 - **A sandbox for what it writes.** Generated HTML and JavaScript cannot read your application, its cookies or its tokens, and cannot send data out.
-- **A semantic layer, or direct queries.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. What is not allowed is refused, with an error ready to be fed back to the model.
+- **A semantic layer, or SQL expressions.** Give the model the names of your measures, or let it write SQL expressions on tables you expose. What is not allowed is refused, with an error ready to be fed back to the model.
 - **The viewer's rights, always.** Every query is answered by your application, for the person looking at the dashboard, whoever wrote it.
 - **Custom charts when needed.** Scripts in the dashboard use ECharts and the same data access as the components, in the same sandbox.
 
-The [playground](https://unytics.io/bi-components/examples/playground/) shows the whole loop on recorded conversations (it is not connected to a model): the chat, the dashboards, the HTML behind them, the system prompt, and a hostile dashboard being stopped. To plug it on a model and on your data: [Generative AI guide](https://unytics.io/bi-components/generative_ai/).
+The [playground](https://unytics.io/bi-components/examples/playground/) shows the whole loop on recorded conversations (it is not connected to a model): the chat, the dashboards, the HTML behind them, the system prompt, and a hostile dashboard being stopped. To plug it on a model and on your data: [Generative AI guide](https://unytics.io/bi-components/guides/generative-ai/).
 
 <br>
 
 ## Documentation
 
-- [Get started](https://unytics.io/bi-components/get_started/): your first dashboard in a static page
-- [Components](https://unytics.io/bi-components/bi_components/): every tag and its attributes
-- [Embed in your app](https://unytics.io/bi-components/integrations/): your pages, the sandboxed frame, Python and Streamlit
-- [Generative AI](https://unytics.io/bi-components/generative_ai/): the system prompt, the loop, what a generated dashboard can and cannot do
-- [Architecture and security](https://unytics.io/bi-components/architecture/): `window.dashboard`, the protocol of the frame, the security model
-- [Examples](https://unytics.io/bi-components/examples/)
+- [Get started](https://unytics.io/bi-components/guides/): the three setups side by side
+  - [1 · Static page](https://unytics.io/bi-components/guides/static-page/): your first dashboard, on a data file
+  - [2 · Your backend](https://unytics.io/bi-components/guides/backend/): `<source-api>` and the endpoint that answers it
+  - [3 · Sandbox](https://unytics.io/bi-components/guides/sandbox/): `embedDashboard`, the viewer's rights, the look of generated dashboards
+- [Generative AI](https://unytics.io/bi-components/guides/generative-ai/): the system prompt, the loop, what a generated dashboard can and cannot do
+- [Components](https://unytics.io/bi-components/components/): every tag and its attributes, with live examples
+- [Examples](https://unytics.io/bi-components/examples/): working pages for each setup
+- Reference: [answer the queries](https://unytics.io/bi-components/guides/query-engine/), [security model](https://unytics.io/bi-components/guides/security/), [JavaScript API](https://unytics.io/bi-components/guides/api/)
 
 <br>
 

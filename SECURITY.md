@@ -1,6 +1,6 @@
 # Security
 
-BI Components is meant to display dashboards written by someone else (a language model, another user) inside your application. The [security model](https://unytics.io/bi-components/architecture/#security-model-a-dashboard-written-by-someone-else) describes what the sandbox guarantees and what remains your application's responsibility.
+BI Components is meant to display dashboards written by someone else (a language model, another user) inside your application. The [security model](https://unytics.io/bi-components/guides/security/) describes what the sandbox guarantees and what remains your application's responsibility.
 
 ## Reporting a vulnerability
 

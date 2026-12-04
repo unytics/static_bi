@@ -471,6 +471,16 @@ await check('source-api: one POST per batch, and the right connector after each 
   await settle(page);
   assert.equal(requests.at(-1).profile, 'europe');
   assert.match(await text(page, 'score-card'), /Revenue 100/);
+
+  // JSON text given to the property, as React 19 does for body='{"profile": "hq"}': read as the attribute
+  step('body changed, as JSON text');
+  await page.evaluate(() => { document.querySelector('source-api').body = '{"profile": "hq"}'; });
+  await settle(page);
+  assert.equal(requests.at(-1).profile, 'hq');
+  assert.match(await text(page, 'score-card'), /Revenue 300/);
+  await page.evaluate(() => { document.querySelector('source-api').body = { profile: 'europe' }; });
+  await settle(page);
+  assert.equal(requests.at(-1).profile, 'europe');
   await page.evaluate(() => window.dashboard.filters.set('country', 'France'));
 
   // Instant navigation (mkdocs-material, single-page applications): the content is replaced, nothing is reloaded
@@ -550,6 +560,65 @@ await check('standalone: Parquet, CSV, JSON and records load, and every SQL type
 
 // How each browser reports that it blocked something (Chromium, Firefox, WebKit word it differently)
 const BLOCKED = /Content[- ]Security[- ]Policy|Unsafe attempt to initiate navigation|attempting navigation of the top-level window is sandboxed/;
+
+await check('attributes changed after the first render: every component follows (scripts, React, Vue, Svelte)', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/attributes.html`);
+  await settle(page);
+  const until = (test, arg) => page.waitForFunction(test, arg, { timeout: 30000 });
+  const sql = (query) => page.evaluate(async (q) => (await window.dashboard.sql(q))[0].n, query);
+  const countries = await sql('select count(distinct country) as n from orders');
+  const channels = await sql('select count(distinct channel) as n from orders');
+  assert.match(await text(page, '#card'), /Orders 3,836/);
+  await page.evaluate(() => {
+    window.asked = 0;
+    const query = window.dashboard.query;
+    window.dashboard.query = (...args) => { window.asked += 1; return query(...args); };
+  });
+
+  step('measure and title, changed together: one query');
+  await page.evaluate(() => {
+    const card = document.getElementById('card');
+    card.setAttribute('measure', 'count(distinct country)');
+    card.setAttribute('title', 'Countries');
+  });
+  await until((n) => window.bic.text('#card') === `Countries ${n}`, countries);
+  assert.equal(await page.evaluate(() => window.asked), 1);
+
+  step('the same value again: nothing asked');
+  await page.evaluate(() => document.getElementById('card').setAttribute('title', 'Countries'));
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.asked), 1);
+
+  step('a title added, then removed');
+  await page.evaluate(() => document.getElementById('bars').setAttribute('title', 'Revenue by country'));
+  await until(() => { const title = window.bic.find('#bars').shadowRoot.querySelector('.bic-title'); return !title.hidden && title.textContent === 'Revenue by country'; });
+  await page.evaluate(() => document.getElementById('bars').removeAttribute('title'));
+  await until(() => window.bic.find('#bars').shadowRoot.querySelector('.bic-title').hidden);
+
+  step('by, given as a property (React 19), and height');
+  await page.evaluate(() => { const bars = document.getElementById('bars'); bars.by = 'channel'; bars.setAttribute('height', '320px'); });
+  await until((n) => document.getElementById('bars').chart?.getOption().xAxis[0].data.length === n, channels);
+  await until(() => document.getElementById('bars').contentElement.getBoundingClientRect().height === 320);
+
+  step('a table split by another dimension');
+  await page.evaluate(() => document.getElementById('table').setAttribute('by', 'country'));
+  await until((n) => document.getElementById('table').shadowRoot.querySelectorAll('tbody tr').length === n, countries);
+
+  step('a filter on another dimension: its values are read again');
+  await page.evaluate(() => document.getElementById('filter').setAttribute('dimension', 'country'));
+  await until((n) => document.getElementById('filter').shadowRoot.querySelectorAll('button').length === n, countries);
+
+  step('another file for the table: its components are refreshed');
+  await page.evaluate(() => {
+    document.getElementById('card').setAttribute('measure', 'count(*)');
+    document.getElementById('orders').setAttribute('url', '../data/orders_sample.parquet');
+  });
+  await until(() => window.bic.text('#card') === 'Countries 300');
+
+  await settle(page);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
 
 await check('sandbox: the iframe cannot navigate itself away, and frames added to it are removed', async () => {
   const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);

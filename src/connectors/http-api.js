@@ -206,6 +206,17 @@ if (typeof HTMLElement !== 'undefined' && !customElements.get('source-api')) {
     }
 
     set body(value) {
+      if (typeof value === 'string') {
+        // JSON text, as in the attribute: what React 19 gives the property for body='{"profile": "emea"}'
+        this._body = undefined;
+        if (this.getAttribute('body') === value) {
+          this.refresh();  // the attribute does not change: an object given before no longer applies
+        }
+        else {
+          this.setAttribute('body', value);  // asks again through attributeChangedCallback
+        }
+        return;
+      }
       this._body = value;
       this.refresh();
     }

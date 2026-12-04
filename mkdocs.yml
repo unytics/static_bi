@@ -9,29 +9,39 @@ docs_dir: docs
 site_dir: site
 nav:
   - Home: index.md
-  - Get Started: get_started.md
-  - Generative AI: generative_ai.md
   - Examples:
     - All examples: examples/README.md
     - Playground: https://unytics.io/bi-components/examples/playground/
-    - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
-    - In a static page:
+    - 1 · Static page:
       # (a full address: a page named index.html would be taken as the page of the group itself)
       - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
       - GitHub stars: examples/github-stars.md
       - Conference proposals: examples/conference-proposals.md
-    - With your backend:
-      - FastAPI, without a frame: examples/fastapi-direct.md
-    - Embedded in an application:
-      - Semantic layer: examples/sandbox-semantic-layer/host.html
-      - Direct queries: examples/sandbox-direct-queries/host.html
-      - Streamlit (basic): https://unytics.io/bi-components/examples/streamlit-basic/
-  - Components: bi_components.md
+    - 2 · Your backend:
+      - Dashboard on a FastAPI backend: examples/fastapi-direct.md
+    - 3 · Sandbox:
+      - Playground, on Streamlit: https://unytics.io/bi-components/examples/playground-streamlit/
+      - Host with a semantic layer: examples/sandbox-semantic-layer/host.html
+      - Host with direct queries: examples/sandbox-direct-queries/host.html
+      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
+  - Components: components.md
   - Guides:
-    - Embed in your app: integrations.md
-    - Libraries and CSS of the frame: frame_resources.md
-    - Customization: customization.md
-    - Architecture and security: architecture.md
+    - Get started: guides/index.md
+    - The three setups:
+      - 1 · Static page: guides/static-page.md
+      - 2 · Your backend: guides/backend.md
+      - 3 · Sandbox: guides/sandbox.md
+    - Generative AI: guides/generative-ai.md
+    - Go further:
+      - Answer the queries: guides/query-engine.md
+      - Custom charts and scripts: guides/custom-charts.md
+      - Theme, formats, language: guides/customization.md
+      - React, Vue, Svelte: guides/frameworks.md
+      - Python, FastAPI, Streamlit: guides/python.md
+      - Install and versions: guides/install.md
+    - Reference:
+      - Security model: guides/security.md
+      - JavaScript API: guides/api.md
 theme:
   name: material
   custom_dir: docs/site_theme_overrides
@@ -50,7 +60,6 @@ theme:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.tracking
-    - navigation.indexes
     - navigation.prune
     - navigation.sections
 markdown_extensions:
@@ -69,6 +78,16 @@ markdown_extensions:
       alternate_style: true
 plugins:
   - search
+  # Addresses of the pages before the site was reorganized around the three setups
+  - redirects:
+      redirect_maps:
+        get_started.md: guides/static-page.md
+        generative_ai.md: guides/generative-ai.md
+        integrations.md: guides/index.md
+        frame_resources.md: guides/sandbox.md
+        customization.md: guides/customization.md
+        architecture.md: guides/api.md
+        bi_components.md: components.md
 extra_css:
   - stylesheets/extra.css
 extra:

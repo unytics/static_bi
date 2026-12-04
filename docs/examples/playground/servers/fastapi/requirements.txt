@@ -1,3 +1,6 @@
 fastapi>=0.115
 uvicorn>=0.30
 duckdb>=2.0.1
+# fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04
+# (TypeError in get_logger). To remove once a version of fastapi works with it.
+opentelemetry-api<1.46
