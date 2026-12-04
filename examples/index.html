@@ -487,6 +487,8 @@
       
         
       
+        
+      
     
     
     
@@ -770,10 +772,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -802,7 +800,7 @@
   <span class="md-ellipsis">
     
   
-    Embedded in an application
+    With your backend
   
 
     
@@ -815,6 +813,107 @@
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    With your backend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fastapi-direct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI, without a frame
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedded in an application
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1086,6 +1185,24 @@
 </tr>
 </tbody>
 </table>
+<h2 id="in-a-page-of-your-own-with-your-backend">In a page of your own, with your backend<a class="headerlink" href="#in-a-page-of-your-own-with-your-backend" title="Permanent link">¶</a></h2>
+<p>No frame and no DuckDB-WASM: <code>&lt;source-api url="..."&gt;</code> makes the components send their queries to your server, one <code>POST</code> per batch (the <a href="https://github.com/unytics/bi-components/blob/main/src/connectors/http-api.js"><code>http-api.js</code></a> connector). For dashboards you write yourself, on data and rules that stay on the server.</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What it shows</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="fastapi-direct/">A dashboard with a FastAPI backend</a></td>
+<td>A Markdown page of this site. Semantic mode (no <code>table</code> attribute), answered by the FastAPI server of the playground, used as it is: no new service. Score cards with a comparison, charts, a table, filters, and three viewer profiles whose row-level security is applied by the server. All the queries of a render travel in one request, and the page keeps working when reached through the instant navigation of the site.</td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">GitHub</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="embedded-in-an-application">Embedded in an application<a class="headerlink" href="#embedded-in-an-application" title="Permanent link">¶</a></h2>
 <p>For dashboards written by someone else (a model, another user). The dashboard lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access, and the application around it (the Host) answers its queries.</p>
 <table>
@@ -1125,6 +1242,12 @@
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, <a href="http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html">http://localhost:8000/docs/examples/sandbox-semantic-layer/host.html</a> or <a href="http://localhost:8000/docs/examples/sandbox-direct-queries/host.html">http://localhost:8000/docs/examples/sandbox-direct-queries/host.html</a>.</p>
+<p>The FastAPI example is a page of the documentation site, served by <code>mkdocs serve</code> (port 8000). It needs the playground's server on another port, allowing that origin:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+</code></pre></div>
+<p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>. On unytics.io the page and the server share one address, so neither is needed there.</p>
 <p>The Markdown examples are pages of the documentation site (<code>mkdocs serve</code> at the root of the repository). The playground and the Streamlit example are Python applications: see their READMEs.</p>
 <p><code>data/orders.csv</code> is generated by <code>node docs/examples/data/generate_orders.mjs</code>. The pages load ECharts and DuckDB-WASM from the jsDelivr CDN, so the browser needs internet access. The sandboxed iframes themselves can only download <code>dist/bi-components.js</code>, next to the <code>dist/bi-components-host.js</code> their Host imports (run <code>npm ci &amp;&amp; npm run build</code> once at the root of the repository).</p>
 

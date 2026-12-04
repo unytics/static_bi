@@ -1,5 +1,5 @@
 // Global filter components, plugged on `window.dashboard.filters`.
-import { whenDashboard, escapeHtml, t } from './base_chart.js';
+import { followDashboard, escapeHtml, t } from './base_chart.js';
 import { splitList } from '../query_spec.js';
 
 const CSS = `
@@ -22,21 +22,36 @@ const iso = (date) => date.toISOString().slice(0, 10);
 
 class FilterElement extends HTMLElement {
 
-  async connectedCallback() {
+  connectedCallback() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
     }
-    this.dashboard = await whenDashboard();
-    this.unsubscribe?.();
-    this.unsubscribe = this.dashboard.subscribe((change) => {
-      if (this.watched_changes.includes(change.type)) {
-        this.update();
+    this.stop_following?.();
+    this.stop_following = followDashboard((dashboard) => {
+      if (!this.isConnected) {
+        return;
       }
-      else if (this.reloads_on?.(change)) {
-        this.reload();
+      this.dashboard = dashboard;
+      // `default="..."`: the value at start, when the dashboard has none yet (each page with a <source-api>
+      // gets a new dashboard, so each page starts from its defaults)
+      const text = this.getAttribute('default');
+      if (text !== null && (this.current_value ?? null) === null) {
+        const value = this.parse_default(text.trim());
+        if (value !== null && value !== undefined) {
+          this.current_value = value;
+        }
       }
+      this.unsubscribe?.();
+      this.unsubscribe = dashboard.subscribe((change) => {
+        if (this.watched_changes.includes(change.type)) {
+          this.update();
+        }
+        else if (this.reloads_on?.(change)) {
+          this.reload();
+        }
+      });
+      this.reload();
     });
-    await this.reload();
   }
 
   // (Re)builds the control. The latest call wins when several overlap.
@@ -49,6 +64,7 @@ class FilterElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stop_following?.();
     this.unsubscribe?.();
   }
 
@@ -58,10 +74,27 @@ class FilterElement extends HTMLElement {
 // <date-range-filter presets="all,30d,90d,ytd" max="2026-11-30"></date-range-filter>
 // Quick presets + start / end dates, plugged on `filters.setDateRange`.
 // `max` is the reference day of the presets ("today" when omitted).
+// `default="90d"` (a preset) or `default="2026-06-01, 2026-11-29"`: the period at start.
 class DateRangeFilter extends FilterElement {
 
   get watched_changes() {
     return ['dateRange'];
+  }
+
+  get current_value() {
+    return this.dashboard.filters.getDateRange();
+  }
+
+  set current_value(range) {
+    this.dashboard.filters.setDateRange(range);
+  }
+
+  parse_default(text) {
+    const dates = splitList(text);
+    if (dates.length === 2 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+      return dates;
+    }
+    return this.range_of(text);
   }
 
   static get presets() {
@@ -156,6 +189,30 @@ class UiFilter extends FilterElement {
 
   get value() {
     return this.option ? this.dashboard.filters.getOptions()[this.option] : this.dashboard.filters.get(this.dimension);
+  }
+
+  // `default="yoy"` (an option; "true" / "false" for a toggle) or `default="Web"`, `default="Web, Store"` (a dimension)
+  get current_value() {
+    const option = this.getAttribute('option');
+    return option ? this.dashboard.filters.getOptions()[option] : this.dashboard.filters.get(this.getAttribute('dimension'));
+  }
+
+  set current_value(value) {
+    const option = this.getAttribute('option');
+    if (option) {
+      this.dashboard.filters.setOption(option, value);
+    }
+    else {
+      this.dashboard.filters.set(this.getAttribute('dimension'), value);
+    }
+  }
+
+  parse_default(text) {
+    if (this.getAttribute('option')) {
+      return text === 'true' ? true : text === 'false' ? false : text;
+    }
+    const values = splitList(text);
+    return values.length > 1 ? values : (values[0] ?? null);
   }
 
   set value(value) {
