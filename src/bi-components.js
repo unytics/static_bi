@@ -9,11 +9,17 @@
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access.
 //
-// The connector of the other case is never run. Without any build, this file also works as a module:
+// - in a page of your own with <meta name="bi-components-api" content="/api/queries">: your backend, one POST
+//   per batch of queries (http-api.js).
+//
+// The connectors of the other cases are never run. Without any build, this file also works as a module:
 // <script type="module" src=".../src/bi-components.js">.
 const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
 if (embedded) {
   import('./connectors/iframe-bridge.js');
+}
+else if (document.querySelector('meta[name="bi-components-api"]')) {
+  import('./connectors/http-api.js');
 }
 else {
   import('./connectors/duckdb-wasm.js');

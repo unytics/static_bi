@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BI Components · A static page with a FastAPI backend</title>
+  <link rel="stylesheet" href="../examples.css">
+
+  <!-- Where the queries go: the FastAPI server of the playground (servers/fastapi/main.py), which on unytics.io
+       shares this page's address. Its presence makes bi-components.js pick the http-api connector. -->
+  <meta name="bi-components-api" content="../playground/api/queries">
+
+  <script>
+    // Locally, the page and the API run on two ports: ?api=http://localhost:8001/api/queries
+    // (and CORS_ORIGINS=http://localhost:8000 for the server). Only on this machine.
+    const asked = new URLSearchParams(location.search).get('api');
+    if (asked && ['localhost', '127.0.0.1'].includes(location.hostname)) {
+      document.querySelector('meta[name="bi-components-api"]').content = asked;
+    }
+
+    // Runs when the connector installs window.dashboard, before the first query leaves.
+    document.addEventListener('dashboard-ready', () => {
+      // Sent with every request. A real application identifies the viewer from its session (a cookie goes
+      // with requests to the same site) or a token in dashboard.api.headers; the server applies their rights.
+      dashboard.api.body = ({ variables }) => ({ profile: variables.profile });
+      dashboard.sync({ variables: { profile: document.getElementById('profile').value } });
+      dashboard.filters.setDateRange(['2026-06-01', '2026-11-29']);
+      dashboard.filters.setOption('period_comparison_method', 'yoy');  // what `compare` follows
+    }, { once: true });
+  </script>
+</head>
+<body>
+
+  <h1>A static page with a FastAPI backend</h1>
+  <p class="lead">
+    No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server,
+    one <code>POST</code> per batch, and draw its answers. Every component names measures and dimensions
+    (no <code>table</code> attribute): the server knows what they mean, checks each query and applies
+    row-level security for the viewer. It is the server of the <a href="../playground/">playground</a>, used as it is.
+    <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-direct">Source on GitHub</a> · <a href="../">All examples</a>
+  </p>
+
+  <div class="toolbar">
+    <label>Viewing as
+      <select id="profile">
+        <option value="global_hq">Global HQ: every country</option>
+        <option value="western_europe">Western Europe: France, Germany, Spain</option>
+        <option value="unprovisioned">Unprovisioned: no country, refused</option>
+      </select>
+    </label>
+    <date-range-filter max="2026-11-29" presets="30d,90d,365d,ytd"></date-range-filter>
+    <ui-filter dimension="channel" type="segmented" label="Channel"></ui-filter>
+    <ui-filter dimension="country" type="select" label="Country"></ui-filter>
+    <ui-filter option="period_comparison_method" type="segmented" label="Compare" options="prev_period:vs previous period, yoy:vs last year"></ui-filter>
+    <button class="plain" id="theme">Light / Dark</button>
+    <button class="plain" id="reset">Reset filters</button>
+  </div>
+
+  <div class="grid cards">
+    <div class="card"><score-card title="Revenue" measure="revenue" compare></score-card></div>
+    <div class="card"><score-card title="Orders" measure="orders" compare></score-card></div>
+    <div class="card"><score-card title="Average order value" measure="avg_order_value" compare></score-card></div>
+    <div class="card"><score-card title="Discount rate" measure="discount_rate" compare></score-card></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Revenue by country</h2>
+      <bar-chart measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
+    </div>
+    <div class="card">
+      <h2>Revenue by week</h2>
+      <line-chart measure="revenue" granularity="week" compare height="300px"></line-chart>
+    </div>
+    <div class="card">
+      <h2>Discount rate by month and channel</h2>
+      <line-chart measure="discount_rate" granularity="month" breakdown-by="channel" height="300px"></line-chart>
+    </div>
+    <div class="card">
+      <h2>Orders by category</h2>
+      <pie-chart measure="orders" by="category" height="300px"></pie-chart>
+    </div>
+    <div class="card">
+      <h2>Revenue by channel</h2>
+      <bar-chart measure="revenue" by="channel" sort-by="revenue desc" height="300px"></bar-chart>
+    </div>
+    <div class="card">
+      <h2>Average order value by category</h2>
+      <bar-chart measure="avg_order_value" by="category" horizontal sort-by="avg_order_value desc" height="300px"></bar-chart>
+    </div>
+    <div class="card wide">
+      <h2>Detail by category</h2>
+      <data-table by="category" measures="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
+    </div>
+  </div>
+
+  <!-- The components. With the built file: <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script> -->
+  <script type="module" src="../../src/bi-components.js"></script>
+
+  <script>
+    document.getElementById('profile').addEventListener('change', (event) => {
+      dashboard.sync({ variables: { profile: event.target.value } });  // every component asks again
+    });
+    document.getElementById('theme').addEventListener('click', () => {
+      dashboard.sync({ theme: { mode: dashboard.theme.mode === 'dark' ? 'light' : 'dark' } });
+    });
+    document.getElementById('reset').addEventListener('click', () => dashboard.filters.clear());
+  </script>
+</body>
+</html>

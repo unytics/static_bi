@@ -17,6 +17,8 @@ The interface and the logic are shared. Only the server differs, and **you only 
 
 Both serve the same page and give the same answers (a test checks it). The page says which one served it, under the reply box.
 
+The FastAPI server also answers [`fastapi-direct`](../fastapi-direct), a static page that calls its `POST api/queries` without a frame: the same endpoint, nothing more to deploy.
+
 The first start downloads two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. No npm needed: the page imports the published build of BI Components.
 
 The visitor's browser needs internet access: each dashboard loads BI Components from this site, daisyUI and the Tailwind runtime from jsDelivr (see [What the frame loads](#what-the-frame-loads)).

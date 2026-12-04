@@ -4,7 +4,7 @@ BI Components are native JavaScript (ES modules, no build step), so they fit in 
 
 | The dashboard is written by | Embed it as | Queries run |
 |---|---|---|
-| You, or your team | Tags in your own page | In the browser (DuckDB-WASM), or in your own connector |
+| You, or your team | Tags in your own page | In the browser (DuckDB-WASM), or in your backend (one `POST` per batch) |
 | A language model, or your users | A **sandboxed frame** driven by a Host | In your backend, with the viewer's rights |
 
 ## In your own pages
@@ -16,6 +16,22 @@ Put the tags in the page and one script tag, as in [Get started](get_started.md)
 - static site generators such as mkdocs (this site), Docusaurus, Hugo or Jekyll.
 
 Custom scripts and the built-in components share one interface, [`window.dashboard`](architecture.md#the-windowdashboard-contract), to query data and to read or set filters.
+
+### With your backend
+
+When the data stays on your server, name the measures and dimensions it knows (no `table` attribute) and tell the page where to send the queries:
+
+``` html
+<meta name="bi-components-api" content="/api/queries">
+<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
+
+<score-card measure="revenue" compare="yoy"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+```
+
+The components of a render send their queries together, as one `POST /api/queries` with `{ "queries": { id: QuerySpec } }`; your server answers `{ "answers": { id: { rows, meta } | { error } } }`, applying the rights of the signed-in user. Its cookies go with the request; a token or a profile goes in `dashboard.api`. The protocol and the options: [Connector 3: `http-api.js`](architecture.md#connector-3-http-apijs). Example: [a static page with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/).
+
+Only for dashboards you write: one written by someone else would run its scripts in your page. It goes in the sandboxed frame below.
 
 ## Dashboards written by someone else: the sandboxed frame
 
@@ -60,19 +76,20 @@ Go further:
 
 ## Python: FastAPI or Streamlit { #streamlit }
 
-Three examples, all on the same DuckDB engine and the same server-side checks:
+Four examples, all on the same DuckDB engine and the same server-side checks:
 
 | | What it is | Source |
 |---|---|---|
 | **The [playground](https://unytics.io/bi-components/examples/playground/), served by FastAPI** | A chat product. A static page, and two endpoints: one gives the page its configuration, one answers each batch of queries. The usual shape of a web application. | [`servers/fastapi`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
 | **The [same playground](https://unytics.io/bi-components/examples/playground-streamlit/), served by Streamlit** | The same interface as one full-page Streamlit component. No native widget is visible. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| **[A static page with a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/)** | No frame: the components of a page of your own call the playground's `POST api/queries` directly, through the `http-api.js` connector. The same server, nothing deployed for it. | [`fastapi-direct`](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-direct) |
 | **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Native widgets (a select box for the viewer, a toggle, tabs) and one component that mounts the sandboxed dashboard. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 
 The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers. You only need one.
 
 What they share:
 
-- **The dashboard never goes into the page itself.** It only lives in the `<iframe sandbox="allow-scripts">` created by `embedDashboard`.
+- **The dashboard never goes into the page itself** (except in `fastapi-direct`, whose dashboard is the page, written by you). It only lives in the `<iframe sandbox="allow-scripts">` created by `embedDashboard`.
 - **No JavaScript tooling in your application**: the page imports `bi-components-host.js` by its address, and its frames load the `bi-components.js` next to it. The playground also gives its dashboards daisyUI and Tailwind: see [Libraries and CSS of the frame](frame_resources.md).
 - **Queries travel in batches.** The page gathers the queries of a dashboard during a fixed 10 ms window and sends them together.
 - **Checked on the server**: Python validates every query (the names it knows, no extra field), applies row-level security that fails closed, and only uses query parameters for values.
@@ -81,4 +98,4 @@ Where they differ is the transport. With **FastAPI**, a batch is one `POST` and 
 
 ## Another engine
 
-A connector is a small script that installs `window.dashboard` with a function able to answer a query. To run the components on something else than DuckDB-WASM or a Host (a REST API, a warehouse proxy), see [`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) and the two [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors).
+A connector is a small script that installs `window.dashboard` with a function able to answer a query. An HTTP API that speaks another protocol, or something else than DuckDB-WASM, a Host or an HTTP API (a warehouse proxy, a WebSocket): see [`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) and the three [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors).
