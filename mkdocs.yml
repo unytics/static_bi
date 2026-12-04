@@ -98,6 +98,8 @@ extra:
       path: compare/evidence.md
     - name: Mosaic
       path: compare/mosaic.md
+    - name: Streamlit
+      path: compare/streamlit.md
   social:
     - icon: fontawesome/solid/globe
       link: https://unytics.io
