@@ -100,8 +100,12 @@ A dashboard cannot import a module by its address: the policy of the frame refus
 
 A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.
 
-- **Without `resources`.** One request: `bi-components.js`, usually answered by the browser cache. Serve it from your own domain (option `components`), and nobody outside your application knows a dashboard was opened.
-- **With `resources`.** The frame can also request the files you listed, nothing else. Two things remain. The server sees the address of the viewer, as for any page that uses a CDN. And a dashboard can add a query string to an allowed address (`.../daisyui.css?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read. Serve the files from your own domain to keep third parties out, and only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
+The frame can request `bi-components.js` and the files of `resources`, nothing else. Two things remain:
+
+- **The servers of these files see the viewer's address**, as for any page that uses a CDN. `bi-components.js` is usually answered by the browser cache.
+- **A dashboard can add a query string to an allowed address** (`.../bi-components.js?anything`): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.
+
+Serve the files from your own domain (`components` for `bi-components.js`) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.
 
 To give every dashboard a small stylesheet without another request, put its text in `css`.
 
