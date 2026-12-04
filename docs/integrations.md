@@ -41,7 +41,7 @@ dashboard.load(anotherHtml);                       // another dashboard in the s
 
 `embedDashboard` creates `<iframe sandbox="allow-scripts">` in the element you give, writes the dashboard in it, and answers its queries. The frame loads the components from `bi-components.js`, next to `bi-components-host.js`: the browser downloads it once, for every frame of the page.
 
-In an application built with npm: `npm install bi-components`, then `import { embedDashboard } from 'bi-components'`. The frames need the address of `bi-components.js` where your application serves it: give it with the `components` option, for instance `components: new URL('bi-components/components', import.meta.url)` with bundlers that copy assets (Vite, webpack 5), or the address where you copied `node_modules/bi-components/dist/bi-components.js`.
+Import the built file, `dist/bi-components-host.js`: `src/bi-components-host.js` is its source, and a frame can only load the built `bi-components.js`. In an application built with npm: `npm install bi-components`, then `import { embedDashboard } from 'bi-components'`. The frames need the address of `bi-components.js` where your application serves it: give it with the `components` option, for instance `components: new URL('bi-components/components', import.meta.url)` with bundlers that copy assets (Vite, webpack 5), or the address where you copied `node_modules/bi-components/dist/bi-components.js`.
 
 What the Host does for you:
 

@@ -2,7 +2,7 @@
 //
 // - dist/bi-components.js: every component, ECharts and ssf, as a classic script that starts itself
 //   (src/bi-components.js). A page of your own loads it with a <script> tag; each frame of embedDashboard too.
-// - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/host.js). By default,
+// - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
 //   its frames load the bi-components.js next to it.
 //
 //   npm run build
@@ -59,7 +59,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   });
   await build({
     ...common,
-    entryPoints: ['src/host.js'],
+    entryPoints: ['src/bi-components-host.js'],
     outfile: path.join(outdir, 'bi-components-host.js'),
     format: 'esm',
     banner: { js: banner('embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js') },

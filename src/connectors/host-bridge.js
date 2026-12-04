@@ -10,7 +10,7 @@
 //     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
 //
-// `embedDashboard` is the public API: dist/bi-components-host.js (src/host.js), which gives `components` the
+// `embedDashboard` is the public API: dist/bi-components-host.js (src/bi-components-host.js), which gives `components` the
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
 import { checkTableSpec } from './sql_compiler.js';
@@ -440,7 +440,9 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
     `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta charset="utf-8">',
     '<meta name="referrer" content="no-referrer">',
-    // Read by bi-components.js: here, the data comes from the Host. Before the dashboard, which cannot change it.
+    // Read by bi-components.js: here, the data comes from the Host. A script of the dashboard runs before it and
+    // could remove it: bi-components.js would then try to start DuckDB-WASM, which the CSP does not let it
+    // download. The frame only breaks itself; it still has no network and no access to the page.
     '<meta name="bi-components" content="embedded">',
     // The stylesheets of the Host come first: `css` can override them
     ...head.filter((resource) => resource.type === 'style').map(resourceTag),

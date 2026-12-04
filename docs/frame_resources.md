@@ -92,7 +92,7 @@ A dashboard cannot import a module by its address: the policy of the frame refus
 ```
 
 - **The policy comes first**, before any byte of the dashboard. It lists the address of `bi-components.js` and those of `resources`, and nothing else: not their domain, not another version, not another file.
-- **The marker says where the components run.** `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM.
+- **The marker says where the components run.** `embedDashboard` writes it, you never do. `bi-components.js` reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM. A script of the dashboard could remove it, since it runs first: the frame would then fail to download DuckDB-WASM, which its policy does not allow, and only break itself.
 - **The components are one classic script.** It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.
 - **A resource must be served with `Access-Control-Allow-Origin`**, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource (`crossorigin`) is a cross-origin one.
 
