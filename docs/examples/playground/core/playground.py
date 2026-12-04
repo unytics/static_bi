@@ -11,7 +11,7 @@ import os
 import time
 from functools import lru_cache
 
-from .bundler import COMPONENTS_URL, FRONTEND, REPO_ROOT, build_host_component_js
+from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
 
@@ -44,19 +44,14 @@ def engine() -> SemanticEngine:
 
 @lru_cache(maxsize=1)
 def interface_js() -> str:
-    """The interface as one ES module. It imports BI Components (`bi-components.js`: `embedDashboard`
-    and what a sandboxed frame runs) by its address, and gives every dashboard `DASHBOARD_RESOURCES`.
+    """The interface as one ES module. It imports `embedDashboard` from `bi-components-host.js`, whose frames
+    load the `bi-components.js` next to it, and gives every dashboard `DASHBOARD_RESOURCES`.
 
-    `bi-components.js` comes from the documentation site, which publishes the build of the main branch.
-    `BI_COMPONENTS_URL` gives another address, for instance a released version:
-    https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js
-
-    To try a change made to `src/` here, run `npm run build` then start the server with
-    `BI_COMPONENTS_URL=inline`: the interface then carries `dist/bi-components.js` of this repository."""
-    published = os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
-    if published == "inline":
-        return build_host_component_js(resources=DASHBOARD_RESOURCES, embed=True)
-    return build_host_component_js(resources=DASHBOARD_RESOURCES, url=published)
+    Both files come from the documentation site, which publishes the build of the main branch.
+    `BI_COMPONENTS_URL` gives the address of another `bi-components.js`, for instance a released version
+    (https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js), or your own build served
+    locally (http://localhost:8000/dist/bi-components.js)."""
+    return build_host_component_js(resources=DASHBOARD_RESOURCES, url=components_url())
 
 
 def interface_css() -> str:

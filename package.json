@@ -1,8 +1,8 @@
 {
   "name": "bi-components",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Embed Analytics Everywhere: BI web components. dist/bi-components.js puts them in a page (defineComponents) or runs a dashboard in a sandboxed frame (embedDashboard); the modules of src/ also work without any build.",
+  "description": "Embed Analytics Everywhere: BI web components. dist/bi-components.js adds them to any page with one script tag; dist/bi-components-host.js shows dashboards written by someone else in sandboxed frames (embedDashboard). The modules of src/ also work without any build.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,7 +14,8 @@
     "src"
   ],
   "exports": {
-    ".": "./dist/bi-components.js",
+    ".": "./dist/bi-components-host.js",
+    "./components": "./dist/bi-components.js",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
   },

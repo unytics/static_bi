@@ -2,74 +2,56 @@
 
 `build_host_component_js()` fills in what the template leaves open:
 
-- where the page imports BI Components from: `bi-components.js`, one file holding `embedDashboard`
-  and what a sandboxed frame runs (the components, ECharts included). By its address, or embedded in the
-  code of the page;
+- where the page imports `embedDashboard` from: `bi-components-host.js`, by its address. Each frame then loads
+  the `bi-components.js` next to it (the components, ECharts included);
 - the stylesheets and scripts every dashboard gets (`resources` of `embedDashboard`), which the frame downloads;
 - two fonts.
 
-`bi-components.js` is built from `src/` by `npm run build` at the root of the repository (into `dist/`), and
-published with each version. To be embedded, it is read from `dist/` when it was built here, otherwise
-downloaded once into `.vendor_cache/` (git-ignored), like the fonts.
+Both files are built from `src/` by `npm run build` at the root of the repository (into `dist/`): the
+documentation site publishes the build of the main branch, and npm each released version.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import urllib.request
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 PLAYGROUND = HERE.parent
 FRONTEND = PLAYGROUND / "frontend"
 REPO_ROOT = PLAYGROUND.parents[2]
 VENDOR_CACHE = PLAYGROUND / ".vendor_cache"
-COMPONENTS_FILE = REPO_ROOT / "dist" / "bi-components.js"  # what `npm run build` writes
 # The build of the main branch, published with the documentation. A released version is on npm, so also at
-# https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js
+# https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js
 COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 
 
-def data_url(code: str) -> str:
-    return "data:text/javascript;base64," + base64.b64encode(code.encode()).decode()
+def components_url() -> str:
+    """The address of `bi-components.js` the frames load: `BI_COMPONENTS_URL`, or the build of the main branch.
+
+    To try a change made to `src/`: `npm run build`, serve the repository (`python3 -m http.server 8000`),
+    then `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`."""
+    return os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
 
 
-def download(url: str) -> str:
-    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - fixed https URLs
-        return response.read().decode()
-
-
-def vendor(url: str, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> str:
-    """A file, downloaded once then read from the cache."""
-    path = cache_dir / re.sub(r"[^\w.@+-]", "_", url.split("://", 1)[1])
-    if not path.exists():
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(fetch(url), encoding="utf-8")
-    return path.read_text(encoding="utf-8")
-
-
-def components_address(url: str = COMPONENTS_URL, embed: bool = False, cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download) -> str:
-    """What the page imports BI Components from: its address, or the file itself as a `data:` URL.
-
-    Embedded, the page needs nothing from the network to show a dashboard: the build of this repository
-    (`dist/`) is used when there is one, otherwise the published file is downloaded once.
-    """
-    if not re.match(r"https?://[^/]", url) or not urlsplit(url).path.endswith(".js"):
-        raise ValueError(f"BI Components is imported from the full address of bi-components.js, got {url!r}")
-    if not embed:
-        return url
-    return data_url(COMPONENTS_FILE.read_text(encoding="utf-8") if COMPONENTS_FILE.is_file() else vendor(url, cache_dir, fetch))
+def host_address(url: str = COMPONENTS_URL) -> str:
+    """The address of `bi-components-host.js`, published next to `bi-components.js`: the page imports
+    `embedDashboard` from it, and its frames load the `bi-components.js` next to it."""
+    if not re.fullmatch(r"https?://[^/?#]+/(?:[^?#]*/)?bi-components\.js", url):
+        raise ValueError(f"Give the full address of bi-components.js, got {url!r}")
+    return url[: -len("bi-components.js")] + "bi-components-host.js"
 
 
 def frame_resources(resources) -> list[str]:
     """Stylesheets (`.css`) and classic scripts (`.js`) every dashboard gets, by their URL: `resources` of `embedDashboard`."""
     resources = list(resources)
     for file in resources:
-        if not isinstance(file, str) or not re.match(r"https?://[^/]", file) or not urlsplit(file).path.lower().endswith((".css", ".js")):
+        if not isinstance(file, str) or not re.match(r"https?://[^/]", file) or not file.split("?", 1)[0].split("#", 1)[0].lower().endswith((".css", ".js")):
             raise ValueError(f"The iframe gets stylesheets (.css) and scripts (.js) by their full address, got {file!r}")
     return resources
 
@@ -103,13 +85,13 @@ def font_faces(cache_dir: Path = VENDOR_CACHE, fetch_bytes: Callable[[str], byte
 
 
 def build_host_component_js(
-    template: Path = FRONTEND / "playground_ui.js", resources=(), url: str = COMPONENTS_URL, embed: bool = False,
-    cache_dir: Path = VENDOR_CACHE, fetch: Callable[[str], str] = download, fetch_bytes: Callable[[str], bytes] = download_bytes,
+    template: Path = FRONTEND / "playground_ui.js", resources=(), url: str = COMPONENTS_URL,
+    cache_dir: Path = VENDOR_CACHE, fetch_bytes: Callable[[str], bytes] = download_bytes,
 ) -> str:
     """The inline ES module given to `st.components.v2.component(js=...)`, or served as a file: the template, filled in."""
     return (
         template.read_text(encoding="utf-8")
-        .replace("__BI_COMPONENTS__", components_address(url, embed, cache_dir, fetch))
+        .replace("__BI_COMPONENTS_HOST__", host_address(url))
         .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
         .replace("__FONT_FACES__", json.dumps(font_faces(cache_dir, fetch_bytes)))
     )

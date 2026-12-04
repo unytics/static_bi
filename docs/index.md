@@ -64,10 +64,7 @@ This is the whole source of the dashboard below. It is live: click a bar to filt
     <bar-chart table="orders" measure="sum(revenue)" by="country" order_by="sum(revenue) desc" format="eur"></bar-chart>
     <line-chart table="orders" measure="sum(revenue)" by="date_trunc('month', date)" breakdown-by="channel" format="eur"></line-chart>
 
-    <script type="module">
-      import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
-      defineComponents();
-    </script>
+    <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
     ```
 
 No build step, no framework: the page above queries a CSV file with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) inside your browser.
@@ -121,7 +118,4 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 
 BI Components is MIT licensed, on [GitHub](https://github.com/unytics/bi-components), and made by [Unytics](https://unytics.io). It is built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components).
 
-<script type="module" src="src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="src/components/source_tables.js"></script>
-<script type="module" src="src/components/echarts.js"></script>
-<script type="module" src="src/components/score_cards.js"></script>
+<script type="module" src="src/bi-components.js"></script>

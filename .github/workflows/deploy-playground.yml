@@ -11,10 +11,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/**'
-      - 'scripts/build.mjs'
-      - 'package.json'
-      - 'package-lock.json'
       - 'docs/examples/playground/**'
       - 'docs/examples/streamlit-basic/**'
       - 'docs/examples/examples.css'

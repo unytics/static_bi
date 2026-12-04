@@ -78,9 +78,7 @@ When no component fits, write the chart yourself with [ECharts](https://echarts.
 <div id="my-chart" style="height: 300px"></div>
 
 <script type="module">
-  import * as echarts from 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js';
-
-  const chart = echarts.init(document.getElementById('my-chart'), 'app');
+  const chart = window.echarts.init(document.getElementById('my-chart'), 'app');
 
   async function render() {
     const { rows } = await window.dashboard.query({ table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'] });
@@ -97,11 +95,11 @@ When no component fits, write the chart yourself with [ECharts](https://echarts.
 </script>
 ```
 
-The script goes after the BI Components scripts. With the single file, `window.echarts` is already there: replace the import with `const dashboard = await defineComponents();`, which also waits for `window.dashboard`. The same goes for a sandboxed frame, where the components are already defined.
+`bi-components.js` puts `window.echarts` and `window.dashboard` in the page. A `<script type="module">` runs after the deferred `<script src=".../bi-components.js" defer>`, so both are there. The same script works in a sandboxed frame.
 
 ## Serving the libraries yourself
 
-The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when `defineComponents()` is called. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
+The single file `bi-components.js` contains ECharts, and DuckDB-WASM is downloaded from the jsDelivr CDN when the first table or query of a page needs it. The modules of `src/` load both from jsDelivr. To serve them from your own domain, redirect their addresses with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the BI Components scripts:
 
 ``` html
 <script type="importmap">

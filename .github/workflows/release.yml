@@ -47,7 +47,7 @@ jobs:
           awk -v version="$VERSION" '/^## /{ printing = ($2 == version) ; next } printing' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
           test "$(node -p 'require("./package.json").version')" = "$VERSION" || { echo "package.json is not at $VERSION"; exit 1; }
-      # First, because a version published on npm cannot be replaced: dist/bi-components.js
+      # First, because a version published on npm cannot be replaced: dist/bi-components.js and bi-components-host.js
       - name: Publish on npm
         run: |
           # Already there (a rerun after the next step failed): go on to the tag and the release

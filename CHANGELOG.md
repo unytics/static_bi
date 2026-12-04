@@ -2,6 +2,28 @@
 
 Versions follow [semantic versioning](https://semver.org/): a change that can break an existing dashboard or integration raises the first number.
 
+## 2.0.0
+
+Two files, each with one job. A static page needs one script tag and no code. A Host imports `embedDashboard` from a small file, and its frames load the components by their address, so a page with many dashboards downloads them once. Dashboards are not affected; pages of your own and Hosts have a line to change.
+
+### Added
+
+- `dist/bi-components-host.js` (15 KB, ES module): `embedDashboard` and `restrictFilters`, for your page. It is what `import ... from 'bi-components'` gives on npm.
+- The `components` option of `embedDashboard`: the address of `bi-components.js`, which each frame loads. By default, the file next to `bi-components-host.js`.
+
+### Changed
+
+- `dist/bi-components.js` is a classic script that starts itself: `<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>`, with no code to write. In a page of your own it defines the components and puts `window.dashboard` and `window.echarts` in the page. In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">`, it asks the Host for data. On npm: `import 'bi-components/components'`.
+- A frame loads `bi-components.js` by its address, instead of a copy written in its `srcdoc`. The policy of the frame names that one file; `data:` addresses are no longer allowed. The browser downloads the file once for every frame and every dashboard.
+- DuckDB-WASM is downloaded when the first table or query of a page needs it, no longer when the page starts: a page with no `<source-table>` downloads none of it.
+- `src/bi-components.js` (previously `src/frame.js`) is the same file as a module, without any build: `<script type="module" src=".../src/bi-components.js">`.
+- The Python examples import `bi-components-host.js`. `BI_COMPONENTS_URL` gives the address of another `bi-components.js` (for your own build: `http://localhost:8000/dist/bi-components.js`); the value `inline` is gone, and the playground's image no longer carries a build.
+
+### Removed
+
+- `defineComponents()`. `import { defineComponents } from '.../bi-components.js'; defineComponents();` becomes `<script src=".../bi-components.js" defer></script>`; a custom script that awaited it reads `window.dashboard` in a `<script type="module">` placed after.
+- `embedDashboard` and `restrictFilters` are no longer in `bi-components.js`: import them from `bi-components-host.js`.
+
 ## 1.2.1
 
 No change to the components: `bi-components.js` only differs by its version number.

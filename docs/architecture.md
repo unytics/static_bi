@@ -13,14 +13,15 @@ A component only knows one thing: **`window.dashboard`**.
         (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
 ```
 
-The connector is the only thing that changes. `dist/bi-components.js`, built from `src/` by `npm run build`, holds the components once and picks the connector for you:
+The connector is the only thing that changes. `npm run build` makes two files from `src/`:
 
-| Call | Where the components run | Connector |
+| File | Where it runs | Connector |
 |---|---|---|
-| `defineComponents()` | In your page | `duckdb-wasm.js`, with `<source-table>` and `<source-view>` |
-| `embedDashboard(container, options)` | In a sandboxed frame it creates | `iframe-bridge.js` in the frame, `host-bridge.js` in your page |
+| `bi-components.js`: `<script src=".../bi-components.js" defer>` | In your page | `duckdb-wasm.js`, with `<source-table>` and `<source-view>` |
+| | In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">` | `iframe-bridge.js` |
+| `bi-components-host.js`: `import { embedDashboard } from '.../bi-components-host.js'` | In your page, for dashboards in sandboxed frames | `host-bridge.js` |
 
-Without the built file, pick a connector with one script tag, then load the components you use:
+`bi-components.js` holds the components and ECharts, and picks its connector from the marker: the other one never runs. Without the built file, `src/bi-components.js` does the same as a module. You can also pick a connector with one script tag, then load the components you use:
 
 ``` html
 <script type="module" src="https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"></script>
@@ -143,7 +144,7 @@ For untrusted or generated dashboards. The page runs in
 <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="..."></iframe>
 ```
 
-with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin, no network, no access to the parent DOM, cookies or storage.
+with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin, no network but the files the Host names, no access to the parent DOM, cookies or storage.
 `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only:
 
 | Message | Direction | Payload |
@@ -163,7 +164,7 @@ with a CSP `connect-src 'none'` as first element of its `<head>`: opaque origin,
 On the Host side, `embedDashboard(container, options)` creates the sandboxed iframe in `container`, writes the dashboard in it and answers its queries:
 
 ``` js
-import { embedDashboard, restrictFilters } from './dist/bi-components.js';   // built from src/ by `npm run build`
+import { embedDashboard, restrictFilters } from './dist/bi-components-host.js';   // built from src/ by `npm run build`
 
 const dashboard = embedDashboard(container, {
   html: dashboardHtml,
@@ -182,6 +183,7 @@ dashboard.load(otherHtml);                                                 // an
 | Option | |
 |---|---|
 | `html` | The dashboard. Without it, nothing is shown until `load(html)`. |
+| `components` | The address of `bi-components.js`, which each frame loads. `bi-components-host.js` gives the one next to it; set it when you serve the file elsewhere. |
 | `resources`, `css`, `theme`, `lang`, `title` | What every dashboard gets besides the components, its theme at start, its language, and the title of the iframe (for screen readers). See [Libraries and CSS of the frame](frame_resources.md). |
 | `resolveQuery(spec)` | Required. Gets every query once validated, and answers it: `{ rows, meta }`. Your rules go here: row-level security, cache keys. `spec` is a `QuerySpec`, or the id of a named query when `namedQueries` is a list of ids. |
 | `dictionary`, `allowTableMode`, `tables`, `namedQueries`, `valuesMetric`, `timeColumn`, `comparisons`, `maxLimit`, `sanitizeParams` | What a query may contain. |
@@ -207,7 +209,7 @@ Every query of the dashboard is checked before `resolveQuery` sees it:
 - a query with a dimension and no metric is "the values of this dimension" (asked by `<ui-filter>`); `valuesMetric` names the metric to use if your engine needs one;
 - with `allowTableMode: true` and `tables: { name: [columns] }`, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).
 
-The document of the frame starts with its CSP, then the components and ECharts as one script (carried by `bi-components.js` and copied in the `srcdoc`, since a sandboxed iframe can fetch nothing), then [what else you give every dashboard](frame_resources.md).
+The document of the frame starts with its CSP, which names each file it may download, then the marker of the frame, `bi-components.js` (the components and ECharts, one classic script, downloaded once by the browser for every frame), then [what else you give every dashboard](frame_resources.md).
 
 ### Calling a server from `resolveQuery`
 
@@ -223,7 +225,7 @@ The document of the frame starts with its CSP, then the components and ECharts a
 Apply the user's restrictions in `resolveQuery` with `restrictFilters`, which **intersects** them with what the iframe asked instead of overwriting it:
 
 ``` js
-import { restrictFilters } from './dist/bi-components.js';
+import { restrictFilters } from './dist/bi-components-host.js';
 
 resolveQuery: (spec) => callYourEngine({ ...spec, filters: restrictFilters(spec.filters, { store_code: ['M001', 'M002', 'M003'] }) })
 ```
@@ -249,7 +251,7 @@ The case to design for: a malicious author writes a dashboard (HTML **and JavaSc
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). When the Host gives the frame [files to download](frame_resources.md#what-the-frame-can-reach), the policy names each file: no other address can be requested. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The CSP of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js` and the [files the Host gives it](frame_resources.md#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose CSP is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Run SQL or ask for anything outside the dictionary | The validation of every query; table mode is off by default. |

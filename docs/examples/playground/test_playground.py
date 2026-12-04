@@ -26,11 +26,7 @@ ORDERS = bundler.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
 COMPONENTS = bundler.COMPONENTS_URL
-BUILT = 'export function embedDashboard() {}\n/* bi-components.js, as published */'
-
-
-def decode(url: str) -> str:
-    return base64.b64decode(url.split(",", 1)[1]).decode()
+HOST = "https://unytics.io/bi-components/dist/bi-components-host.js"
 
 
 def semantic(**fields) -> dict:
@@ -41,37 +37,18 @@ class BundlerTest(unittest.TestCase):
 
     def setUp(self):
         self.cache = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.fetched: list[str] = []
-        # No build of this repository, unless a test writes one
-        self.built = self.cache / "dist" / "bi-components.js"
-        self.enterContext(mock.patch.object(bundler, "COMPONENTS_FILE", self.built))
-
-    def fetch(self, url: str) -> str:
-        self.fetched.append(url)
-        return {COMPONENTS: BUILT}[url]  # KeyError for anything that is not a real file
 
     def build(self, **options) -> str:
-        return bundler.build_host_component_js(cache_dir=self.cache, fetch=self.fetch, fetch_bytes=lambda url: b"font", **options)
+        return bundler.build_host_component_js(cache_dir=self.cache, fetch_bytes=lambda url: b"font", **options)
 
-    def test_bi_components_is_imported_by_its_address(self):
-        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js"
-        self.assertIn(f'import {{ embedDashboard }} from "{COMPONENTS}";', self.build())
-        self.assertIn(f'import {{ embedDashboard }} from "{pinned}";', self.build(url=pinned))
-        self.assertEqual(self.fetched, [], "the server reads nothing: the page downloads the file")
-        for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js"):
+    def test_the_page_imports_the_host_file_next_to_bi_components(self):
+        pinned = "https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js"
+        self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', self.build())
+        self.assertIn('import { embedDashboard } from "https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js";', self.build(url=pinned))
+        self.assertIn('from "http://localhost:8000/dist/bi-components-host.js";', self.build(url="http://localhost:8000/dist/bi-components.js"))
+        for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js", HOST, COMPONENTS + "?v=1"):
             with self.subTest(url=wrong), self.assertRaisesRegex(ValueError, "full address of bi-components.js"):
                 self.build(url=wrong)
-
-    def test_or_embedded_from_the_build_of_this_repository_when_there_is_one(self):
-        address = bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)
-        self.assertEqual(decode(address), BUILT)
-        self.assertEqual(self.fetched, [COMPONENTS])
-        bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)
-        self.assertEqual(self.fetched, [COMPONENTS], "second build reads the cache")
-        self.built.parent.mkdir()
-        self.built.write_text("/* built here */", encoding="utf-8")
-        self.assertEqual(decode(bundler.components_address(embed=True, cache_dir=self.cache, fetch=self.fetch)), "/* built here */")
-        self.assertEqual(self.fetched, [COMPONENTS])
 
     def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
         js = self.build(resources=[DAISY, TAILWIND])
@@ -82,25 +59,23 @@ class BundlerTest(unittest.TestCase):
 
     def test_the_playground_names_exact_files(self):
         self.assertEqual(playground.DASHBOARD_RESOURCES, [DAISY, TAILWIND])
-        for env, expected in (
-            ({}, {"url": COMPONENTS}),
-            ({"BI_COMPONENTS_URL": "http://localhost:9000/dist/bi-components.js"}, {"url": "http://localhost:9000/dist/bi-components.js"}),
-            ({"BI_COMPONENTS_URL": "inline"}, {"embed": True}),
-        ):
+        local = "http://localhost:9000/dist/bi-components.js"
+        for env, expected in (({}, COMPONENTS), ({"BI_COMPONENTS_URL": local}, local)):
             with mock.patch.object(playground, "build_host_component_js", return_value="js") as build, mock.patch.dict(os.environ, env):
                 if not env:
                     os.environ.pop("BI_COMPONENTS_URL", None)
+                self.assertEqual(bundler.components_url(), expected)
                 playground.interface_js.cache_clear()
                 self.assertEqual(playground.interface_js(), "js")
                 playground.interface_js.cache_clear()
-            build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES, **expected)
+            build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES, url=expected)
 
     def test_host_component_is_one_module(self):
-        js = self.build(embed=True)
+        js = self.build()
         self.assertIn("export default function ({ parentElement, data, setStateValue })", js)
-        for left in ("__BI_COMPONENTS__", "__RESOURCES__", "__FONT_FACES__"):
+        for left in ("__BI_COMPONENTS_HOST__", "__RESOURCES__", "__FONT_FACES__"):
             self.assertNotIn(left, js)
-        self.assertEqual(decode(js.split('import { embedDashboard } from "', 1)[1].split('"', 1)[0]), BUILT)
+        self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration, as written in the component
         self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
@@ -118,9 +93,10 @@ class BundlerTest(unittest.TestCase):
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
 
     def test_the_streamlit_example_follows_the_same_rules(self):
-        js = self.build(template=HERE.parent / "streamlit-basic" / "dashboard_component.js", embed=True)
-        for left in ("__BI_COMPONENTS__", "__RESOURCES__"):
+        js = self.build(template=HERE.parent / "streamlit-basic" / "dashboard_component.js")
+        for left in ("__BI_COMPONENTS_HOST__", "__RESOURCES__"):
             self.assertNotIn(left, js)
+        self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
         self.assertIn('embedDashboard(parentElement.querySelector(".bic-host-root"), {', js)
         self.assertNotIn("srcdoc", js)
         self.assertIn("allowTableMode: false", js)
@@ -135,7 +111,7 @@ class BundlerTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(bundler.font_faces(Path(empty), offline), "")  # system fonts are used instead
-            js = bundler.build_host_component_js(cache_dir=Path(empty), fetch=self.fetch, fetch_bytes=offline)
+            js = bundler.build_host_component_js(cache_dir=Path(empty), fetch_bytes=offline)
         self.assertIn("const FONT_FACES = ", js)
 
 

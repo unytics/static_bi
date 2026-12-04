@@ -31,33 +31,30 @@
 
 ## Add it to your project
 
-Everything is in one file, `bi-components.js`. Import it from the site or from npm, then call the function that fits:
+Two files, one for each way to use BI Components:
 
-| You want | Call | Queries run |
+| You want | Add | Queries run |
 |---|---|---|
-| A dashboard in a page you write | `defineComponents()` | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files |
-| A dashboard written by a model or by your users, inside your application | `embedDashboard(element, options)` | In your backend, through your code, with the viewer's rights |
+| A dashboard in a page you write | `bi-components.js`, with a script tag | In the browser, with DuckDB-WASM, on CSV / Parquet / JSON files |
+| A dashboard written by a model or by your users, inside your application | `bi-components-host.js`, then `embedDashboard(element, options)` | In your backend, through your code, with the viewer's rights |
 
 ### In a static page
 
 ``` html
+<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
+
 <source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"></source-table>
 
 <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card>
 <bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
-
-<script type="module">
-  import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
-  defineComponents();
-</script>
 ```
 
-Save it as an `.html` file and open it: a click on a bar filters the rest of the page. → [Get started](https://unytics.io/bi-components/get_started/)
+Save it as an `.html` file and open it: a click on a bar filters the rest of the page. No code to write. → [Get started](https://unytics.io/bi-components/get_started/)
 
 ### In your application, in a sandbox
 
 ``` js
-import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components.js';
+import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
 
 embedDashboard(document.getElementById('dashboard'), {
   html: dashboardHtml,                                          // written by a model or a user: untrusted
@@ -66,15 +63,15 @@ embedDashboard(document.getElementById('dashboard'), {
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">` with no network access. Every query it makes is checked against your dictionary, then answered by your `resolveQuery`, where you apply the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked against your dictionary, then answered by your `resolveQuery`, where you apply the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
 
-### Where to get the file
+### Where to get the files
 
 | | |
 |---|---|
-| Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` |
-| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js` |
-| An application built with npm | `npm install bi-components`, then `import { defineComponents, embedDashboard } from 'bi-components'` |
+| Latest, from the site | `https://unytics.io/bi-components/dist/bi-components.js` and `.../bi-components-host.js` |
+| A fixed version, from jsDelivr | `https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js` and `.../bi-components-host.js` |
+| An application built with npm | `npm install bi-components`, then `import 'bi-components/components'` (a page of your own) or `import { embedDashboard } from 'bi-components'` (a Host, [which serves `bi-components.js` to its frames](https://unytics.io/bi-components/frame_resources/#two-files)) |
 | Python: FastAPI or Streamlit | [Examples and patterns](https://unytics.io/bi-components/integrations/#streamlit) |
 
 Without any build, the ES modules of [`src/`](https://github.com/unytics/bi-components/tree/main/src) also work in a page as they are: see [Get started](https://unytics.io/bi-components/get_started/#without-the-built-file). Versions and changes: [changelog](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md).
@@ -138,7 +135,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) shows th
 ## Run it locally
 
 ```bash
-npm ci && npm run build          # writes dist/bi-components.js, which the examples import
+npm ci && npm run build          # writes dist/bi-components.js and bi-components-host.js, which the examples use
 python3 -m http.server 8000
 ```
 
@@ -160,7 +157,7 @@ python3 -m unittest docs/examples/playground/test_playground.py
 
 ## How it is built
 
-No framework: standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components) written as plain ES modules, [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) to query files in the browser. `npm run build` bundles the components and ECharts into `dist/bi-components.js`; DuckDB-WASM is downloaded from jsDelivr only by pages that call `defineComponents()`.
+No framework: standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components) written as plain ES modules, [Apache ECharts](https://echarts.apache.org/) for the charts and [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) to query files in the browser. `npm run build` bundles the components and ECharts into `dist/bi-components.js`, and `embedDashboard` into `dist/bi-components-host.js`; DuckDB-WASM is downloaded from jsDelivr only by pages that query a table.
 
 Inspiration: [Evidence](https://evidence.dev/), [Rill Data](https://www.rilldata.com/), [Mosaic](https://idl.uw.edu/mosaic/), [Lightdash](http://lightdash.com/).
 

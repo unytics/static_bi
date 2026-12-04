@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard, defineComponents } from '../src/connectors/host-bridge.js';
+import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
 import * as published from '../src/host.js';
 
 const DICTIONARY = { metrics: ['revenue', 'gross_margin'], dimensions: ['region', 'channel', 'store_code'], attributes: ['city'] };
@@ -232,8 +232,8 @@ test('state: BRIDGE_READY gets STATE_SYNC, FILTER_SET is validated, setState pus
 });
 
 test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
-  const html = buildDashboardDocument({ body: '<score-card measure="revenue"></score-card>', head: [{ type: 'script', src: 'data:text/javascript;base64,AAAA', defer: true }], theme: 'dark' });
-  assert.match(html, /<script src="data:text\/javascript;base64,AAAA" defer><\/script>/);
+  const html = buildDashboardDocument({ body: '<score-card measure="revenue"></score-card>', head: [{ type: 'script', src: 'https://cdn.acme.com/bi-components.js', defer: true, cors: false }], theme: 'dark' });
+  assert.match(html, /<script src="https:\/\/cdn\.acme\.com\/bi-components\.js" defer><\/script>/);
   assert.match(html, /<head>\n<meta http-equiv="Content-Security-Policy"/);
   assert.match(html, /data-theme="dark"/);
   assert.match(DEFAULT_CSP, /connect-src 'none'/);
@@ -242,8 +242,8 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
   assert.match(DEFAULT_CSP, /default-src 'none'/);
   assert.match(DEFAULT_CSP, /frame-src 'none'/);
   assert.doesNotMatch(DEFAULT_CSP, /https?:/);  // no external origin at all by default
-  assert.match(buildCsp({ scripts: ['https://cdn.acme.com/a.js'] }), /script-src 'unsafe-inline' data: https:\/\/cdn\.acme\.com\/a\.js; style-src 'unsafe-inline';/);
-  assert.match(buildCsp({ styles: ['https://cdn.acme.com/a.css'] }), /script-src 'unsafe-inline' data:; style-src 'unsafe-inline' https:\/\/cdn\.acme\.com\/a\.css;/);
+  assert.match(buildCsp({ scripts: ['https://cdn.acme.com/a.js'] }), /script-src 'unsafe-inline' https:\/\/cdn\.acme\.com\/a\.js; style-src 'unsafe-inline';/);
+  assert.match(buildCsp({ styles: ['https://cdn.acme.com/a.css'] }), /script-src 'unsafe-inline'; style-src 'unsafe-inline' https:\/\/cdn\.acme\.com\/a\.css;/);
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'));
   // The lockdown script runs before anything else of the page
   assert.ok(html.indexOf('RTCPeerConnection') < html.indexOf('<script src='));
@@ -260,15 +260,13 @@ test('srcdoc: CSP first in <head>, no outgoing connection allowed', () => {
 const CDN = 'https://cdn.jsdelivr.net/npm';
 const DAISY = `${CDN}/daisyui@5.8.3/daisyui.css`;
 const TAILWIND = `${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`;
-// What `npm run build` writes in the published file: the code a frame runs
-// What `npm run build` puts in the published file: the components, as a function of the mode they run in
-const COMPONENTS = function (mode) { globalThis.componentsMode = [...(globalThis.componentsMode || []), mode]; };
-const FRAME = `(${COMPONENTS})('frame');`;  // what a frame gets: its text, called in 'frame' mode
+// What every frame loads: bi-components.js, by its address (bi-components-host.js gives the one next to it)
+const BIC = `${CDN}/bi-components@2.0.0/dist/bi-components.js`;
+const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
 
-const toDataUrlOf = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 // The document of the dashboard, read back from the frame in the frame
 const inner = (srcdoc) => srcdoc.match(/<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-const scriptsOf = (html) => html.match(/script-src ([^;]*);/)[1].split(' ').slice(2);
+const scriptsOf = (html) => html.match(/script-src ([^;]*);/)[1].split(' ').slice(1);
 const stylesOf = (html) => html.match(/style-src ([^;]*);/)[1].split(' ').slice(1);
 const order = (html, texts) => {
   const positions = texts.map((text) => html.indexOf(text));
@@ -276,37 +274,29 @@ const order = (html, texts) => {
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
 };
 
-test('from the sources, the components are missing: the built file is asked for', () => {
-  assert.throws(() => buildSrcdoc({ body: '' }), /needs the built file here: import it from dist\/bi-components\.js/);
-  assert.throws(() => defineComponents(), /needs the built file here/);
-  globalThis.__BI_COMPONENTS_FRAME__ = COMPONENTS;  // what the build does, for the tests below
-});
-
-test('defineComponents runs the components in the page once, in page mode, and gives window.dashboard', async () => {
-  const dashboard = { query() {} };
-  globalThis.window = { dashboard };  // what the DuckDB-WASM connector installs
-  try {
-    const first = defineComponents();
-    assert.equal(defineComponents(), first);
-    assert.equal(await first, dashboard);
-    assert.deepEqual(globalThis.componentsMode, ['page']);
+test('the frame loads bi-components.js, and may download nothing else', () => {
+  const html = inner(buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC }));
+  assert.deepEqual(scriptsOf(html), [BIC]);
+  assert.deepEqual(stylesOf(html), []);
+  assert.match(html, /connect-src 'none'/);
+  assert.doesNotMatch(html, /data:text\/javascript/);
+  // The policy first, then the marker read by bi-components.js, the lockdown, the components, and the dashboard last
+  order(html, ['Content-Security-Policy', '<meta name="bi-components" content="embedded">', 'RTCPeerConnection', COMPONENTS_TAG, '<body><bar-chart></bar-chart></body>']);
+  // A relative address is read from the page of the Host; only an http(s) .js file is accepted
+  const relative = inner(buildSrcdoc({ components: '../dist/bi-components.js', base: 'https://host.test/app/page.html' }));
+  assert.deepEqual(scriptsOf(relative), ['https://host.test/dist/bi-components.js']);
+  for (const [components, message] of [
+    [undefined, /needs components: the address of bi-components\.js/],
+    ['https://host.test/dist/', /address of bi-components\.js/],
+    ['data:text/javascript,alert(1)//.js', /address of one file/],
+    ["https://host.test/a;b.js", /address of one file/],
+  ]) {
+    assert.throws(() => buildSrcdoc({ components, base: 'https://host.test/' }), message, String(components));
   }
-  finally {
-    delete globalThis.window;
-  }
-});
-
-test('BI Components is always copied in the srcdoc: without resources, the iframe gets no network access', () => {
-  const html = inner(buildSrcdoc({ body: '<bar-chart></bar-chart>' }));
-  assert.ok(html.includes(`content="${DEFAULT_CSP.replace(/"/g, '&quot;')}"`));
-  const script = `<script src="${toDataUrlOf(FRAME)}" defer></script>`;
-  assert.ok(!html.includes('https://'));
-  // The policy first, the components before the dashboard, which runs once they are there (defer)
-  order(html, ['Content-Security-Policy', 'RTCPeerConnection', script, '<body><bar-chart></bar-chart></body>']);
 });
 
 test('resources: the iframe downloads them, and its CSP names each of them', () => {
-  const srcdoc = buildSrcdoc({ body: '<bar-chart></bar-chart>', resources: [DAISY, `${TAILWIND}?v=1`], css: '.host{}' });
+  const srcdoc = buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [DAISY, `${TAILWIND}?v=1`], css: '.host{}' });
   const html = inner(srcdoc);
   order(html, [
     'Content-Security-Policy',
@@ -314,22 +304,22 @@ test('resources: the iframe downloads them, and its CSP names each of them', () 
     '<style>.host{}</style>',
     'RTCPeerConnection',
     `<script src="${TAILWIND}?v=1" crossorigin="anonymous"></script>`,
-    `<script src="${toDataUrlOf(FRAME)}" defer></script>`,
+    COMPONENTS_TAG,
     '<body>',
   ]);
   // Exact files, without the query string; never a whole domain. Both documents carry the same policy
-  assert.deepEqual(scriptsOf(html), [TAILWIND]);
+  assert.deepEqual(scriptsOf(html), [TAILWIND, BIC]);
   assert.deepEqual(stylesOf(html), [DAISY]);
   assert.match(html, /connect-src 'none'/);
-  assert.deepEqual(scriptsOf(srcdoc), [TAILWIND]);
+  assert.deepEqual(scriptsOf(srcdoc), [TAILWIND, BIC]);
   // A relative address is read from the page of the Host
-  const relative = inner(buildSrcdoc({ resources: ['theme.css'], base: 'https://host.test/app/page.html' }));
+  const relative = inner(buildSrcdoc({ components: BIC, resources: ['theme.css'], base: 'https://host.test/app/page.html' }));
   assert.deepEqual(stylesOf(relative), ['https://host.test/app/theme.css']);
 });
 
 test('anything else than these options, or than a .css or .js address, is refused', () => {
   const refused = [
-    [{ modules: [DAISY] }, /has no "modules" option\. It takes body, resources/],
+    [{ modules: [DAISY] }, /has no "modules" option\. It takes body, components, resources/],
     [{ csp: "default-src *" }, /has no "csp" option/],
     [{ inline: false }, /has no "inline" option/],
     [{ resources: DAISY }, /resources must be a list of addresses/],
@@ -340,7 +330,7 @@ test('anything else than these options, or than a .css or .js address, is refuse
     [{ resources: ['data:text/css;x.css'] }, /neither a stylesheet|address of one file/],
   ];
   for (const [options, message] of refused) {
-    assert.throws(() => buildSrcdoc(options), message, JSON.stringify(options));
+    assert.throws(() => buildSrcdoc({ components: BIC, ...options }), message, JSON.stringify(options));
   }
 });
 
@@ -376,19 +366,27 @@ function fakePage() {
   return { container, sent, listeners, receive };
 }
 
-test('embedDashboard is what the published file exports, with restrictFilters', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['defineComponents', 'embedDashboard', 'restrictFilters']);
+test('bi-components-host.js exports embedDashboard and restrictFilters; its frames load the bi-components.js next to it', () => {
+  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters']);
+  // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
+  assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
+  const { container } = fakePage();
+  published.embedDashboard(container, { html: 'x', components: BIC, resolveQuery: async () => ({}) });
+  assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@2\.0\.0/);
 });
+
+// The tests below give the address of bi-components.js, as bi-components-host.js does
+const embed = (container, options) => embedDashboard(container, { components: BIC, ...options });
 
 test('embedDashboard creates the sandboxed iframe and writes the dashboard in it', () => {
   const { container } = fakePage();
-  const dashboard = embedDashboard(container, { html: '<bar-chart></bar-chart>', resources: [DAISY], theme: 'dark', resolveQuery: async () => ({ rows: [] }) });
+  const dashboard = embed(container, { html: '<bar-chart></bar-chart>', resources: [DAISY], theme: 'dark', resolveQuery: async () => ({ rows: [] }) });
   const [iframe] = container.children;
   assert.equal(dashboard.iframe, iframe);
   assert.equal(iframe.tag, 'iframe');
   assert.deepEqual(iframe.attributes, { sandbox: 'allow-scripts', referrerpolicy: 'no-referrer' });
   assert.equal(iframe.title, 'Dashboard');
-  assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', resources: [DAISY], css: '', lang: 'en', theme: 'dark' }));
+  assert.equal(iframe.srcdoc, buildSrcdoc({ body: '<bar-chart></bar-chart>', components: BIC, resources: [DAISY], css: '', lang: 'en', theme: 'dark' }));
   assert.equal(dashboard.state.theme.mode, 'dark');
 });
 
@@ -396,7 +394,7 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   const release = [];
   const { container, sent, receive } = fakePage();
   const changes = [];
-  const dashboard = embedDashboard(container, {
+  const dashboard = embed(container, {
     html: 'first',
     state: { variables: { profile: 'hq' } },
     onStateChange: (state) => changes.push(structuredClone(state.filters)),
@@ -434,7 +432,7 @@ test('relative resources are resolved once: a later change of the page address c
   globalThis.location = location;
   try {
     const { container } = fakePage();
-    const dashboard = embedDashboard(container, { html: 'a', resources: ['theme.css'], resolveQuery: async () => ({ rows: [] }) });
+    const dashboard = embed(container, { html: 'a', resources: ['theme.css'], resolveQuery: async () => ({ rows: [] }) });
     location.href = 'https://host.test/app/reports/42/';  // a route of a single-page app
     dashboard.load('b');
     assert.match(container.children[0].srcdoc, /https:\/\/host\.test\/app\/theme\.css/);
@@ -452,7 +450,7 @@ test('HostBridge refuses enforce too: rules given there would be ignored', () =>
 
 test('destroy removes the iframe and stops listening', () => {
   const { container, listeners } = fakePage();
-  const dashboard = embedDashboard(container, { resolveQuery: async () => ({ rows: [] }) });
+  const dashboard = embed(container, { resolveQuery: async () => ({ rows: [] }) });
   assert.equal(container.children[0].srcdoc, '', 'no html: nothing shown yet');
   assert.equal(listeners.size, 1);
   dashboard.destroy();
@@ -463,12 +461,13 @@ test('destroy removes the iframe and stops listening', () => {
 test('embedDashboard refuses what it does not know, before showing anything', () => {
   const resolveQuery = async () => ({ rows: [] });
   const refused = [
-    [{ resolveQuery, body: 'x' }, /has no "body" option\. It takes html, resources/],
+    [{ resolveQuery, body: 'x' }, /has no "body" option\. It takes components, html, resources/],
     [{ resolveQuery, iframe: {} }, /has no "iframe" option/],
     [{ resolveQuery, csp: '*' }, /has no "csp" option/],
     [{ resolveQuery, enforce: (spec) => spec }, /has no "enforce" option: apply your rules in resolveQuery/],
     [{ html: 'x' }, /needs resolveQuery/],
-    [{ resolveQuery, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
+    [{ resolveQuery, components: BIC, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
+    [{ resolveQuery }, /needs components: the address of bi-components\.js/],
   ];
   for (const [options, message] of refused) {
     const { container } = fakePage();
@@ -498,12 +497,12 @@ test('row-level security fails closed: an empty scope is an access error, never 
 // ---------------------------------------------------------------------------
 
 test('srcdoc: the dashboard sits in a second sandboxed frame, inside a document it does not control', () => {
-  const html = buildSrcdoc({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark' });
+  const html = buildSrcdoc({ body: '<p title="a &amp; b">"quoted"</p>', components: BIC, theme: 'dark' });
   // The outer document carries the policy that stops the dashboard from navigating itself away
   assert.match(html, /^<!doctype html>\n<html>\n<head>\n<meta http-equiv="Content-Security-Policy" content="[^"]*frame-src 'none'/);
   assert.match(html, /<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/, 'inner frame: scripts only');
   // ... and holds the dashboard document, attribute-escaped
-  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', head: [{ type: 'script', src: toDataUrlOf(FRAME), defer: true }] }));
+  assert.equal(inner(html), buildDashboardDocument({ body: '<p title="a &amp; b">"quoted"</p>', theme: 'dark', csp: buildCsp({ scripts: [BIC] }), head: [{ type: 'script', src: BIC, defer: true, cors: false }] }));
   assert.match(html, /event\.source === dashboard/);  // relay: only between the Host and that frame
   assert.match(html, /event\.source === parent/);
 });

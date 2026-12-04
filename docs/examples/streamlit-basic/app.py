@@ -23,7 +23,7 @@ import streamlit as st
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))  # the bundler and the engine are shared with the playground
 
-from core.bundler import REPO_ROOT, build_host_component_js  # noqa: E402
+from core.bundler import REPO_ROOT, build_host_component_js, components_url  # noqa: E402
 from core.semantic_engine import NAMED_QUERIES, SemanticEngine  # noqa: E402
 
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
@@ -66,12 +66,13 @@ PROFILES = {
 
 @st.cache_resource
 def dashboard_component():
-    """Registered once per server process: the component code holds bi-components.js, which it copies in every frame."""
+    """Registered once per server process. The component imports bi-components-host.js; the frame it creates
+    loads the bi-components.js next to it (`BI_COMPONENTS_URL` gives another one)."""
     return st.components.v2.component(
         "bi_components_dashboard",
         html='<div class="bic-host-root"></div>\n',
         css=".bic-host-root { height: 75vh; border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; overflow: hidden; }\n",
-        js=build_host_component_js(template=HERE / "dashboard_component.js", embed=True),
+        js=build_host_component_js(template=HERE / "dashboard_component.js", url=components_url()),
     )
 
 

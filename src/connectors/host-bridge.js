@@ -4,24 +4,25 @@
 // every incoming message is checked (sender identity + strict schema) before anything runs.
 //
 //   const dashboard = embedDashboard(container, {
+//     components: 'https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js',  // what each frame loads
 //     html: dashboardHtml,                      // untrusted
 //     dictionary: { metrics: [...], dimensions: [...], attributes: [...] },
 //     // a validated query -> { rows, meta }; your rules go here, and your server checks them again
 //     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
 //
-// `embedDashboard` is the public API (see src/host.js). `HostBridge` and `buildSrcdoc` are its parts,
-// exported for the tests.
+// `embedDashboard` is the public API: dist/bi-components-host.js (src/host.js), which gives `components` the
+// bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
 import { validateTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
-// ('https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js': that file only).
+// ('https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js': that file only).
 export function buildCsp({ scripts = [], styles = [] } = {}) {
   return [
     "default-src 'none'",
-    ["script-src 'unsafe-inline' data:", ...scripts].join(' '),  // inline scripts + embedded files
+    ["script-src 'unsafe-inline'", ...scripts].join(' '),  // inline scripts + the files named
     ["style-src 'unsafe-inline'", ...styles].join(' '),
     'img-src data: blob:',
     'font-src data:',
@@ -370,15 +371,6 @@ export class HostBridge {
 // Building the iframe document
 // ---------------------------------------------------------------------------
 
-function toDataUrl(code) {
-  const bytes = new TextEncoder().encode(code);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return `data:text/javascript;base64,${btoa(binary)}`;
-}
-
 // One file the iframe is allowed to download, as a CSP source: this address and no other
 // (a query string is not part of what a CSP compares).
 function fileSource(url) {
@@ -387,49 +379,6 @@ function fileSource(url) {
     fail(`The iframe cannot be allowed to load ${url}: give the address of one file, without ";", "," or "'"`);
   }
   return origin + pathname;
-}
-
-// What runs where the components are shown: every component, ECharts and ssf (src/frame.js). `npm run build`
-// puts it in the published file as a function, __BI_COMPONENTS_FRAME__(mode). From the sources, it is missing.
-function builtComponents() {
-  try {
-    return __BI_COMPONENTS_FRAME__;  // eslint-disable-line no-undef
-  }
-  catch (error) {
-    return fail('BI Components needs the built file here: import it from dist/bi-components.js (written by `npm run build`), not from src/');
-  }
-}
-
-// The frame gets the text of that function, called in 'frame' mode: a classic script, as a `data:` URL
-// computed once per page.
-let frameScript;
-
-function frameScriptUrl() {
-  frameScript ??= toDataUrl(`(${builtComponents()})('frame');`);
-  return frameScript;
-}
-
-let pageDashboard;
-
-// The components in the page itself, with the DuckDB-WASM connector: <source-table>, <bar-chart>... read
-// files in the browser. ECharts is on `window.echarts`. Returns a promise of `window.dashboard`, installed
-// just after the call; a second call returns the same promise and defines nothing more.
-//
-//   import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
-//   const dashboard = await defineComponents();
-export function defineComponents() {
-  if (!pageDashboard) {
-    builtComponents()('page');
-    pageDashboard = new Promise((resolve) => {
-      if (typeof window.dashboard?.query === 'function') {
-        resolve(window.dashboard);
-      }
-      else {
-        document.addEventListener('dashboard-ready', () => resolve(window.dashboard), { once: true });
-      }
-    });
-  }
-  return pageDashboard;
 }
 
 // First script of the iframe. Defense in depth for what a CSP <meta> does not cover:
@@ -455,12 +404,14 @@ const LOCKDOWN = `(() => {
 
 const attribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-function resourceTag({ type, href, src, text, defer }) {
-  const remote = (url) => (/^data:/.test(url) ? '' : ' crossorigin="anonymous"');  // never a cookie with a request of the frame
+// `crossorigin`: never a cookie with a request of the frame. The server of the file must then allow it (CORS),
+// as jsDelivr does. bi-components.js goes without (`cors: false`), so that any server can give it to the frames.
+function resourceTag({ type, href, src, text, defer, cors = true }) {
+  const remote = cors ? ' crossorigin="anonymous"' : '';
   if (type === 'style') {
-    return href ? `<link rel="stylesheet" href="${attribute(href)}"${remote(href)}>` : `<style>${String(text).replace(/<\/style/gi, '<\\/style')}</style>`;
+    return href ? `<link rel="stylesheet" href="${attribute(href)}"${remote}>` : `<style>${String(text).replace(/<\/style/gi, '<\\/style')}</style>`;
   }
-  return `<script src="${attribute(src)}"${remote(src)}${defer ? ' defer' : ''}></script>`;
+  return `<script src="${attribute(src)}"${remote}${defer ? ' defer' : ''}></script>`;
 }
 
 // The document of the dashboard itself. The CSP <meta> is the very first element of <head>,
@@ -473,6 +424,8 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
     `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta charset="utf-8">',
     '<meta name="referrer" content="no-referrer">',
+    // Read by bi-components.js: here, the data comes from the Host. Before the dashboard, which cannot change it.
+    '<meta name="bi-components" content="embedded">',
     // The stylesheets of the Host come first: `css` can override them
     ...head.filter((resource) => resource.type === 'style').map(resourceTag),
     `<style>${css}</style>`,
@@ -505,19 +458,34 @@ function frameResources(resources = [], base = globalThis.location?.href) {
   return { allowed, head };
 }
 
-const SRCDOC_OPTIONS = ['body', 'resources', 'css', 'theme', 'lang', 'base'];
+// bi-components.js, which every frame loads: the address of that file (relative to `base`).
+function componentsFile(components, base = globalThis.location?.href) {
+  if (typeof components !== 'string' && !(components instanceof URL)) {
+    fail('embedDashboard needs components: the address of bi-components.js, which each frame loads (bi-components-host.js gives the one next to it)');
+  }
+  const url = new URL(components, base).href;
+  if (!new URL(url).pathname.endsWith('.js')) {
+    fail(`components is the address of bi-components.js, got ${url}`);
+  }
+  fileSource(url);  // one file, http(s)
+  return url;
+}
+
+const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
 
 // The `srcdoc` of <iframe sandbox="allow-scripts">: the dashboard (`body`, untrusted), and all it needs.
-// BI Components is always copied in it: without `resources`, the iframe has no network access at all.
+// The iframe may download bi-components.js (`components`) and the `resources`, those files and nothing else.
 export function buildSrcdoc(options = {}) {
   for (const name of Object.keys(options)) {
     if (!SRCDOC_OPTIONS.includes(name)) {
       fail(`buildSrcdoc has no "${name}" option. It takes ${SRCDOC_OPTIONS.join(', ')}`);
     }
   }
+  const components = componentsFile(options.components, options.base);
   const { allowed, head } = frameResources(options.resources, options.base);
-  // The components come last, and run when the document is parsed (`defer`), as a module would
-  head.push({ type: 'script', src: frameScriptUrl(), defer: true });
+  // The components come last, and run when the document is parsed (`defer`), before any dashboard script
+  allowed.scripts.push(fileSource(components));
+  head.push({ type: 'script', src: components, defer: true, cors: false });
   const csp = buildCsp(allowed);
   const { body, css, theme, lang } = options;
   return [
@@ -547,7 +515,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'dictionary', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -575,9 +543,10 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
+  const { components, html, resources = [], css = '', theme, lang = 'en', title = 'Dashboard', base, ...bridgeOptions } = options;
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
+  const script = componentsFile(components, base);
   const files = frameResources(resources, base).head.map((resource) => resource.href || resource.src);
 
   const iframe = container.ownerDocument.createElement('iframe');
@@ -616,7 +585,7 @@ export function embedDashboard(container, options = {}) {
     load(nextHtml, nextState = {}) {
       Object.assign(bridge.state, JSON.parse(selection), nextState);
       bridge.generation = (bridge.generation || 0) + 1;  // answers to the previous dashboard are dropped
-      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), resources: files, css, lang, theme: bridge.state.theme?.mode });
+      iframe.srcdoc = buildSrcdoc({ body: String(nextHtml ?? ''), components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {
