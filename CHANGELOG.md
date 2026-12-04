@@ -8,7 +8,7 @@ Two files, each with one job. A static page needs one script tag and no code. A 
 
 ### Added
 
-- `dist/bi-components-host.js` (15 KB, ES module): `embedDashboard` and `restrictFilters`, for your page. It is what `import ... from 'bi-components'` gives on npm.
+- `dist/bi-components-host.js` (15 KB, ES module): `embedDashboard`, `restrictFilters` and `validateTableSpec`, for your page. It is what `import ... from 'bi-components'` gives on npm.
 - The `components` option of `embedDashboard`: the address of `bi-components.js`, which each frame loads. By default, the file next to `bi-components-host.js`.
 
 ### Changed
@@ -23,7 +23,9 @@ Two files, each with one job. A static page needs one script tag and no code. A 
 
 - `defineComponents()`. `import { defineComponents } from '.../bi-components.js'; defineComponents();` becomes `<script src=".../bi-components.js" defer></script>`; a custom script that awaited it reads `window.dashboard` in a `<script type="module">` placed after.
 - `embedDashboard` and `restrictFilters` are no longer in `bi-components.js`: import them from `bi-components-host.js`.
-- The `dictionary` option of `embedDashboard`. The Host still checks the shape of every query (lists of plain names, plain filter values, bounded limits, no SQL unless allowed); which names exist is for your engine to say, as it has to anyway. Refuse an unknown name in `resolveQuery` or in your server: the message of the error it throws is shown in the component that asked, and can be given back to the model. Passing `dictionary` is now an error, so no Host believes it still applies.
+- The `dictionary` option of `embedDashboard`. The Host still checks the shape of every query (lists of plain names, plain filter values, bounded limits); which names exist is for your engine to say, as it has to anyway. Refuse an unknown name in `resolveQuery` or in your server: the message of the error it throws is shown in the component that asked, and can be given back to the model. Passing `dictionary` is now an error, so no Host believes it still applies.
+- The `allowTableMode` and `tables` options. Table-mode queries (SQL expressions on a table) reach `resolveQuery`, after the obvious checks the Host still makes: a plain table name, one expression each, no statement, sub-query, comment or `;`, no call to a function outside a list of safe ones. Which table and columns exist, and who may read them, is for `resolveQuery`: refuse `spec.mode === 'table'` there if your engine does not take it (the Python examples' servers do), or call `validateTableSpec(spec, { sales: ['date', 'revenue'] })`, now exported by `bi-components-host.js`, which refuses any other table or column as `tables` did. Passing either option is an error, with that explanation.
+- The `namedQueries` option. A named query reaches `resolveQuery` as `{ mode: 'named', name, filters, date_range, params }`, with the filters and period of the viewer as the Host holds them: build the query there, and throw for a name you do not know. `dashboard.query('region_profile')` still works in a dashboard: it is short for `{ mode: 'named', name: 'region_profile' }`. A Host that tested `typeof spec === 'string'` tests `spec.mode === 'named'` instead.
 
 ## 1.2.1
 

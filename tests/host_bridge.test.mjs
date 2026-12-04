@@ -51,36 +51,51 @@ test('ignores malformed messages', async () => {
   assert.equal(sent.length, 0);
 });
 
-test('rejects mode "table" when table mode is disabled', async () => {
+test('SQL is never sent as a string, and an unknown mode is refused', async () => {
   const { sent, resolved, receive } = setup();
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: ['region'] } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: 'select * from users' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'sql', sql: 'select 1' } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'select * from users' });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'sql', sql: 'select 1' } });
   assert.equal(resolved.length, 0);
-  assert.match(sent[0].error, /Table mode .* is disabled/);
-  assert.match(sent[1].error, /Unknown named query/);
-  assert.match(sent[2].error, /Unsupported query mode/);
+  assert.match(sent[0].error, /Invalid named query: select \* from users/);  // a string is only ever a name
+  assert.match(sent[1].error, /Unsupported query mode/);
   assert.equal(sent[0].rows, undefined);
 });
 
-test('table mode enabled: strict validation of every expression', async () => {
-  const { sent, resolved, receive } = setup({ allowTableMode: true, tables: { sales: ['region', 'revenue', 'date'] } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: ['region'], filters: { region: 'Bretagne' }, limit: 3 } });
+test('table mode: obvious checks before resolveQuery, which decides on the table and its columns', async () => {
+  const { sent, resolved, receive } = setup();
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)', 'count(*)'], dimensions: ["date_trunc('month', date)"], filters: { region: 'Bretagne' }, limit: 3 } });
   assert.equal(resolved.length, 1);
   assert.equal(resolved[0].table, 'sales');
+  assert.deepEqual(resolved[0].dimensions, ["date_trunc('month', date)"]);
+  // Any plain table and column names reach resolveQuery: its engine knows which exist
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'table', table: 'main.users', metrics: ['count(*)'], dimensions: ['password'] } });
+  assert.equal(resolved.length, 2);
   const attacks = [
-    { table: 'users', metrics: ['count(*)'] },
+    { table: 'users; drop table sales', metrics: ['count(*)'] },
+    { table: "read_csv('https://evil.example/x')", metrics: ['count(*)'] },
     { table: 'sales', metrics: ["(select count(*) from read_csv('https://evil.example/x'))"] },
+    { table: 'sales', metrics: ['read_parquet(1)'] },
+    { table: 'sales', metrics: ['sum(revenue) union select 1'] },
+    { table: 'sales', metrics: ['current_user'] },
+    { table: 'sales', metrics: ['sum(revenue) -- comment'] },
     { table: 'sales', metrics: ['sum(revenue)'], where: '1 = 1' },
-    { table: 'sales', metrics: ['sum(revenue)'], dimensions: ['password'] },
     { table: 'sales', metrics: ['sum(revenue)'], sort_by: 'region; drop table sales' },
+    { table: 'sales', metrics: ['sum(revenue)'], filters: { 'region) or (1': 'x' } },
     { table: 'sales', metrics: ['sum(revenue)'], limit: '10; drop table sales' },
   ];
   for (const attack of attacks) {
     await receive({ type: 'QUERY_REQ', reqId: 'x', spec: { mode: 'table', ...attack } });
     assert.ok(sent.at(-1).error, JSON.stringify(attack));
   }
-  assert.equal(resolved.length, 1);
+  assert.equal(resolved.length, 2);
+});
+
+test('validateTableSpec, for a Host that wants a list of tables and columns', () => {
+  const tables = { sales: ['region', 'revenue', 'date'] };
+  const spec = { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: ['region'] };
+  assert.equal(published.validateTableSpec(spec, tables), spec);
+  assert.throws(() => published.validateTableSpec({ ...spec, table: 'users' }, tables), /Unknown table: users/);
+  assert.throws(() => published.validateTableSpec({ ...spec, dimensions: ['password'] }, tables), /Unknown column or forbidden keyword "password"/);
 });
 
 test('fields added by the iframe are dropped; what depends on the user is added by resolveQuery', async () => {
@@ -119,7 +134,7 @@ test('params: dropped unless the Host validates them', () => {
   assert.equal('params' in sanitizeSpec(semantic({ params: { scope: 'all' } }), { sanitizeParams: () => ({}) }), false);
   // Table mode too
   const table = { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
-  assert.deepEqual(sanitizeSpec(table, { allowTableMode: true, tables: { sales: ['revenue'] }, sanitizeParams }).params, { scope: 'all' });
+  assert.deepEqual(sanitizeSpec(table, { sanitizeParams }).params, { scope: 'all' });
 });
 
 test('strict types: names are lists of strings, filters hold plain values', () => {
@@ -208,15 +223,38 @@ test('a time series can be sorted on its time column', () => {
   assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' }), config), /Invalid sort_by/);  // no time column without granularity
 });
 
-test('named queries are defined by the Host and reach resolveQuery as specs', async () => {
-  const { sent, resolved, receive, bridge } = setup({
-    namedQueries: { top: (state) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: state.filters }) },
+test('named queries reach resolveQuery with the selection the Host holds; it decides which names exist', async () => {
+  const QUERIES = { top: (spec) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: spec.filters }) };
+  const seen = [];
+  const { sent, receive, bridge } = setup({
+    sanitizeParams: (params) => (params.scope === 'all' ? { scope: 'all' } : {}),
+    resolveQuery: async (spec) => {
+      seen.push(spec);
+      if (spec.mode === 'named' && !Object.hasOwn(QUERIES, spec.name)) {
+        throw new Error(`Unknown named query: ${spec.name}`);
+      }
+      return { rows: [spec.mode === 'named' ? QUERIES[spec.name](spec) : spec] };
+    },
   });
   bridge.state.filters = { channel: 'Web' };
+  bridge.state.dateRange = ['2026-01-01', '2026-11-30'];
+  // dashboard.query('top') and its long form; filters sent by the dashboard are not taken
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'top' });
-  assert.deepEqual(resolved[0], { mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: 'constructor' });
-  assert.match(sent.at(-1).error, /Unknown named query/);
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'named', name: 'top', filters: { channel: 'Store' }, params: { scope: 'all' }, sql: 'x' } });
+  const expected = { mode: 'named', name: 'top', filters: { channel: 'Web' }, date_range: ['2026-01-01', '2026-11-30'] };
+  assert.deepEqual(seen[0], expected);
+  assert.deepEqual(seen[1], { ...expected, params: { scope: 'all' } });
+  assert.deepEqual(sent[0].rows, [{ mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } }]);
+  // Changing the copy does not change the state of the Host
+  seen[0].filters.channel = 'changed';
+  assert.deepEqual(bridge.state.filters, { channel: 'Web' });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: 'constructor' });
+  assert.match(sent.at(-1).error, /Unknown named query: constructor/);
+  for (const name of ['a b', '', 'x'.repeat(101), ['top'], undefined]) {
+    await receive({ type: 'QUERY_REQ', reqId: 'bad', spec: { mode: 'named', name } });
+    assert.match(sent.at(-1).error, /Invalid named query/);
+  }
+  assert.equal(seen.length, 3);
 });
 
 test('engine errors are sent back, not thrown', async () => {
@@ -380,8 +418,8 @@ function fakePage() {
   return { container, sent, listeners, receive };
 }
 
-test('bi-components-host.js exports embedDashboard and restrictFilters; its frames load the bi-components.js next to it', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters']);
+test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
+  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters', 'validateTableSpec']);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
@@ -431,11 +469,15 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   await receive({ type: 'FILTER_SET', filters: { region: 'East' } }, {});
   assert.deepEqual(dashboard.state.filters, {});
   // The rules can change for the next queries
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'] } });
-  assert.match(sent.at(-1).error, /Table mode/);
-  dashboard.configure({ allowTableMode: true, tables: { sales: ['revenue'] }, resolveQuery: async (spec) => ({ rows: [{ table: spec.table }] }) });
-  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)'] } });
-  assert.deepEqual(sent.at(-1).rows, [{ table: 'sales' }]);
+  dashboard.configure({ resolveQuery: async (spec) => ({ rows: [{ limit: spec.limit }] }) });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', metrics: ['revenue'], limit: 600 } });
+  assert.deepEqual(sent.at(-1).rows, [{ limit: 600 }]);
+  dashboard.configure({ maxLimit: 500 });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'semantic', metrics: ['revenue'], limit: 600 } });
+  assert.match(sent.at(-1).error, /limit/);
+  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { mode: 'semantic', metrics: ['revenue'], limit: 400 } });
+  assert.deepEqual(sent.at(-1).rows, [{ limit: 400 }]);
+  assert.throws(() => dashboard.configure({ allowTableMode: true }), /configure has no "allowTableMode" option: table-mode queries reach resolveQuery/);
   assert.throws(() => dashboard.configure({ dictionary: {} }), /configure has no "dictionary" option: check the names/);
   assert.throws(() => dashboard.configure({ state: {} }), /not "state"/);
   // setState goes to the running dashboard
@@ -459,11 +501,13 @@ test('relative resources are resolved once: a later change of the page address c
   }
 });
 
-test('HostBridge refuses enforce and dictionary too: rules given there would be ignored', () => {
+test('HostBridge refuses the removed options too: rules given there would be ignored', () => {
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, enforce: (spec) => spec, resolveQuery: async () => ({}) }),
     /HostBridge has no "enforce" option: apply your rules in resolveQuery/);
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, dictionary: {}, resolveQuery: async () => ({}) }),
     /HostBridge has no "dictionary" option: check the names of metrics, dimensions and attributes in resolveQuery/);
+  assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, tables: {}, resolveQuery: async () => ({}) }),
+    /HostBridge has no "tables" option: check the table and columns in resolveQuery, for instance with validateTableSpec/);
 });
 
 test('destroy removes the iframe and stops listening', () => {
@@ -484,6 +528,9 @@ test('embedDashboard refuses what it does not know, before showing anything', ()
     [{ resolveQuery, csp: '*' }, /has no "csp" option/],
     [{ resolveQuery, enforce: (spec) => spec }, /has no "enforce" option: apply your rules in resolveQuery/],
     [{ resolveQuery, dictionary: { metrics: ['revenue'] } }, /has no "dictionary" option: check the names/],
+    [{ resolveQuery, allowTableMode: false }, /has no "allowTableMode" option/],
+    [{ resolveQuery, tables: { sales: ['revenue'] } }, /has no "tables" option/],
+    [{ resolveQuery, namedQueries: ['top'] }, /has no "namedQueries" option: named queries reach resolveQuery as \{ mode: "named"/],
     [{ html: 'x' }, /needs resolveQuery/],
     [{ resolveQuery, components: BIC, resources: [`${CDN}/d3@7.9.0/+esm`] }, /neither a stylesheet/],
     [{ resolveQuery }, /needs components: the address of bi-components\.js/],

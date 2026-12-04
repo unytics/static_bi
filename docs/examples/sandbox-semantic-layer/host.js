@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + BI Components, and talks through postMessage.
 
-import { embedDashboard, restrictFilters } from '../../dist/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, restrictFilters, validateTableSpec } from '../../dist/bi-components-host.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 
@@ -56,6 +56,12 @@ function log({ direction, message }, isError = false) {
 
 // BI Components (the components and ECharts) is in the file imported above, and copied in the srcdoc:
 // the iframe itself has no network access.
+// Queries a dashboard can only ask by name: dashboard.query('region_profile'). The viewer's selection
+// (filters, period) comes with the name.
+const NAMED_QUERIES = {
+  region_profile: { metrics: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'], dimensions: ['region'] },
+};
+
 const dashboard = embedDashboard($('sandbox'), {
   css: await fetch('../examples.css').then((response) => response.text()),
   title: 'Sandboxed dashboard',
@@ -67,22 +73,27 @@ const dashboard = embedDashboard($('sandbox'), {
     theme: { mode: 'light' },
   },
 
-  // --- what a query may contain (the names themselves are checked by the engine, in resolveQuery) ---
-  allowTableMode: false,
-  tables: engine.TABLES,
-  namedQueries: {
-    region_profile: (state) => ({
-      mode: 'semantic',
-      metrics: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'],
-      dimensions: ['region'],
-      date_range: state.dateRange,
-      filters: state.filters,
-    }),
-  },
+  // --- what a query may contain (names, table mode: decided in resolveQuery, below) ---
 
   // --- every validated query, whatever the iframe sent: the viewer's rights, then the engine ---
   // In production, an HTTP call to the server that runs the measures engine, which checks the rights again.
   async resolveQuery(query) {
+    // A named query (dashboard.query('region_profile')): its definition stays here, with the Host
+    if (query.mode === 'named') {
+      const named = NAMED_QUERIES[query.name];
+      if (!named) {
+        throw new Error(`Unknown named query: ${query.name}`);
+      }
+      query = { mode: 'semantic', ...named, filters: query.filters, date_range: query.date_range };
+    }
+    // Table mode (SQL expressions) only when the checkbox allows it, and only on the columns of TABLES:
+    // the demo engine runs them as they are.
+    if (query.mode === 'table') {
+      if (!$('allow-table').checked) {
+        throw new Error('Table mode (raw SQL expressions) is disabled on this Host');
+      }
+      validateTableSpec(query, engine.TABLES);
+    }
     const profile = PROFILES[dashboard.state.variables.profile];
     // Intersection, not overwrite: a click on one allowed value keeps narrowing the result,
     // and asking only for values outside the user's scope is an access error.
@@ -118,7 +129,6 @@ $('profile').onchange = () => {
   dashboard.setState({ filters: {}, variables: { ...dashboard.state.variables, profile: $('profile').value } });
 };
 $('allow-table').onchange = () => {
-  dashboard.configure({ allowTableMode: $('allow-table').checked });
   dashboard.setState({ variables: { ...dashboard.state.variables, allow_table_mode: $('allow-table').checked } });
 };
 $('dark').onchange = () => {

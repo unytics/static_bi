@@ -13,7 +13,7 @@ from functools import lru_cache
 
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
-from .semantic_engine import METRICS, NAMED_QUERIES, SemanticEngine
+from .semantic_engine import METRICS, SemanticEngine
 
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
@@ -90,7 +90,6 @@ def static_data(server: str) -> dict:
         },
         "profiles": [{"id": profile_id, **{key: profile[key] for key in ("name", "initials", "description")}} for profile_id, profile in PROFILES.items()],
         "date_range": ["2026-06-01", "2026-11-29"],  # whole weeks, up to the last day of data
-        "named_queries": list(NAMED_QUERIES),
     }
 
 

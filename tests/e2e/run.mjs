@@ -306,7 +306,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   let attempts = await outcomes();
   assert.match(attempts[0], /^blocked: .*Table mode .* is disabled/);
   assert.match(attempts[1], /^blocked/);
-  assert.match(attempts[2], /^blocked: .*Unknown named query/);
+  assert.match(attempts[2], /^blocked: .*Invalid named query: select/);
   assert.match(attempts[3], /^blocked: .*Unknown metrics: salaries/);
   assert.match(attempts[4], /^answered: Regions returned: Bretagne /);   // "Head Office" may see every region
   assert.match(attempts[5], /^blocked: .*primitives/);
@@ -351,7 +351,7 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   const all = await states(frame);
   assert.deepEqual(all.slice(0, 6), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'data-table:ready']);
   assert.equal(all[6], 'score-card:error');  // the injection attempt is refused by the Host and shown in the card
-  assert.match(await text(frame, 'score-card', 3), /Unknown column or forbidden keyword "select"/);
+  assert.match(await text(frame, 'score-card', 3), /Forbidden keyword "select"/);
   assert.match(await text(frame, 'score-card', 0), /Revenue €1,121,103/);
   assert.match(await page.textContent('#log'), /select country as "country", sum\(revenue\)/);
 

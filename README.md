@@ -62,7 +62,7 @@ embedDashboard(document.getElementById('dashboard'), {
 });
 ```
 
-The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, never SQL unless you allow it), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
+The dashboard runs in `<iframe sandbox="allow-scripts">`, which can only download `bi-components.js` (once for all the dashboards of the page). Every query it makes is checked (plain names and values, SQL expressions without statements or unsafe functions), then answered by your `resolveQuery`: your backend refuses the names it does not know and applies the viewer's rights. → [Embed in your app](https://unytics.io/bi-components/integrations/)
 
 ### Where to get the files
 

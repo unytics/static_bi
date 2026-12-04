@@ -13,7 +13,7 @@
 // `embedDashboard` is the public API: dist/bi-components-host.js (src/host.js), which gives `components` the
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
-import { validateTableSpec } from './sql_compiler.js';
+import { checkTableSpec } from './sql_compiler.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -156,23 +156,32 @@ function sanitizeParams(params, config) {
 // add arguments to the query. What depends on the user (rights, cache keys...) is added by
 // `resolveQuery`, which is Host code.
 //
-// config: { valuesMetric, timeColumn, allowTableMode, tables: { name: [columns] },
-//           namedQueries: [ids] or { id: spec }, comparisons, sanitizeParams, maxLimit }
+// config: { valuesMetric, timeColumn, comparisons, sanitizeParams, maxLimit, state }
 export function sanitizeSpec(raw, config = {}) {
   const maxLimit = config.maxLimit || 10000;
   if (typeof raw === 'string') {
-    // A string is never SQL: it is the id of a query registered by the Host.
-    const known = Array.isArray(config.namedQueries) ? config.namedQueries.includes(raw) : Object.hasOwn(config.namedQueries || {}, raw);
-    return IDENTIFIER.test(raw) && known ? raw : fail(`Unknown named query: ${raw.slice(0, 50)}`);
+    raw = { mode: 'named', name: raw };  // dashboard.query('region_profile'): short for a named query
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     fail('Invalid query spec');
   }
 
+  if (raw.mode === 'named') {
+    // A query the Host defines, by its name: resolveQuery knows which exist. It gets the selection of the
+    // viewer as the Host holds it (`state`, already checked), not as the dashboard would describe it.
+    const name = typeof raw.name === 'string' && IDENTIFIER.test(raw.name) ? raw.name : fail(`Invalid named query: ${String(raw.name).slice(0, 50)}`);
+    const { filters = {}, dateRange = null } = config.state || {};
+    return {
+      mode: 'named',
+      name,
+      filters: Object.keys(filters).length ? structuredClone(filters) : null,
+      date_range: dateRange ? [...dateRange] : null,
+      ...sanitizeParams(raw.params, config),
+    };
+  }
+
   if (raw.mode === 'table') {
-    if (!config.allowTableMode) {
-      fail('Table mode (raw SQL expressions) is disabled on this Host');
-    }
+    // SQL expressions on a table. Refuse them in resolveQuery if your engine does not take them.
     const spec = {
       mode: 'table',
       table: typeof raw.table === 'string' ? raw.table : fail('Invalid table'),
@@ -196,8 +205,9 @@ export function sanitizeSpec(raw, config = {}) {
       fail('Raw "where" clauses are not allowed from an iframe');
     }
     Object.assign(spec, sanitizeParams(raw.params, config));
-    // Every expression must only reference known columns and safe functions.
-    return validateTableSpec(spec, config.tables || {});
+    // Obvious checks only: a plain table name, one expression each, no statement or unsafe function.
+    // Which table and columns exist, and who may read them, is for resolveQuery to say.
+    return checkTableSpec(spec);
   }
 
   if (raw.mode !== 'semantic') {
@@ -236,10 +246,14 @@ export function sanitizeSpec(raw, config = {}) {
 
 
 // Removed options: a Host that kept one would believe its rules apply, while they would be ignored.
-// `enforce` (1.2.0) and `dictionary` (1.3.0): both belong in resolveQuery, which gets every validated query.
+// `enforce` (1.2.0), `dictionary`, `allowTableMode`, `tables` and `namedQueries` (1.3.0): they belong in resolveQuery,
+// which gets every validated query.
 const REMOVED = {
   enforce: 'apply your rules in resolveQuery, which gets every validated query',
   dictionary: 'check the names of metrics, dimensions and attributes in resolveQuery (or your server): throw an Error, its message is shown in the component that asked',
+  allowTableMode: 'table-mode queries reach resolveQuery (spec.mode === "table"): throw there to refuse them',
+  tables: 'check the table and columns in resolveQuery, for instance with validateTableSpec(spec, tables) of bi-components-host.js',
+  namedQueries: 'named queries reach resolveQuery as { mode: "named", name, filters, date_range }: build the query there, and throw for a name you do not know',
 };
 
 function refuseRemoved(options, where) {
@@ -254,12 +268,12 @@ export class HostBridge {
 
   // options:
   // - iframe: the sandboxed <iframe> element
-  // - resolveQuery(spec): async, returns { rows, meta }. Gets every query once validated: a QuerySpec, or the id
-  //   of a named query the Host resolves itself. Where the Host's rules go (row-level security, cache keys...)
+  // - resolveQuery(spec): async, returns { rows, meta }. Gets every query once validated, by its `mode`:
+  //   'semantic', 'table' or 'named'. Where the Host's rules go (which names exist, row-level security...)
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
-  // - every `sanitizeSpec` config key (allowTableMode, tables, namedQueries, ...)
+  // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
@@ -339,12 +353,7 @@ export class HostBridge {
     const generation = this.generation;
     const post = (message) => generation === this.generation && this.post(message);
     try {
-      let clean = sanitizeSpec(spec, this);
-      if (typeof clean === 'string' && !Array.isArray(this.namedQueries)) {
-        // namedQueries: { id: spec | (state) => spec }, written by the Host (trusted)
-        const named = this.namedQueries[clean];
-        clean = typeof named === 'function' ? named(this.state) : { ...named };
-      }
+      const clean = sanitizeSpec(spec, this);
       const { rows, meta } = await this.resolveQuery(clean);
       post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
     }
@@ -524,7 +533,7 @@ export function buildSrcdoc(options = {}) {
 
 const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base'];
 const BRIDGE_OPTIONS = [
-  'resolveQuery', 'state', 'allowTableMode', 'tables', 'namedQueries', 'valuesMetric',
+  'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
 ];
@@ -535,7 +544,7 @@ const BRIDGE_OPTIONS = [
 //   dashboard.setState({ theme: { mode: 'dark' } });   // pushed to the running dashboard, no reload
 //   dashboard.load(otherHtml);                         // another dashboard: selection reset, late answers dropped
 //   dashboard.state                                    // { filters, dateRange, options, variables, theme }
-//   dashboard.configure({ allowTableMode: true });     // change a rule of the Host for the next queries
+//   dashboard.configure({ maxLimit: 500 });             // change a rule of the Host for the next queries
 //   dashboard.destroy();                               // removes the iframe and the listener
 export function embedDashboard(container, options = {}) {
   if (!container || typeof container.append !== 'function') {

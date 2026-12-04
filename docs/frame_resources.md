@@ -17,7 +17,7 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 
 | File | Runs | Size |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters` | 15 KB |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 15 KB |
 | `bi-components.js` | In each frame: the components, with ECharts. The same file puts the components in a page of your own ([Get started](get_started.md)) | 1.2 MB, about 330 KB compressed |
 
 Each frame loads `bi-components.js` by its address, as a classic script, like any resource of a page. The browser downloads it once and takes it from its cache for the other frames, and for the next dashboards. By default it is the file next to `bi-components-host.js`; the option `components` gives another address, for instance where your application serves it.
