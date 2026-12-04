@@ -783,10 +783,7 @@
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">order_by</span><span class="o">=</span><span class="s">"sum(revenue) desc"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineComponents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components.js'</span><span class="p">;</span>
-<span class="w">  </span><span class="nx">defineComponents</span><span class="p">();</span>
-<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 </div>
 </div>
@@ -849,10 +846,7 @@
 <p><br></p>
 <h2 id="open-source">Open source<a class="headerlink" href="#open-source" title="Permanent link">¶</a></h2>
 <p>BI Components is MIT licensed, on <a href="https://github.com/unytics/bi-components">GitHub</a>, and made by <a href="https://unytics.io">Unytics</a>. It is built on <a href="https://echarts.apache.org/">Apache ECharts</a>, <a href="https://duckdb.org/docs/api/wasm/overview">DuckDB-WASM</a> and standard <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Components">Web Components</a>.</p>
-<script type="module" src="src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="src/components/source_tables.js"></script>
-<script type="module" src="src/components/echarts.js"></script>
-<script type="module" src="src/components/score_cards.js"></script>
+<script type="module" src="src/bi-components.js"></script>
 
 
 

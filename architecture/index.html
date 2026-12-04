@@ -877,29 +877,34 @@ A component only knows one thing: <strong><code>window.dashboard</code></strong>
         DuckDB-WASM in the browser           postMessage  &lt;-&gt;  Host (connectors/host-bridge.js)
         (static files, zero backend)         (sandboxed iframe, queries run in the parent app)
 </code></pre></div>
-<p>The connector is the only thing that changes. <code>dist/bi-components.js</code>, built from <code>src/</code> by <code>npm run build</code>, holds the components once and picks the connector for you:</p>
+<p>The connector is the only thing that changes. <code>npm run build</code> makes two files from <code>src/</code>:</p>
 <table>
 <thead>
 <tr>
-<th>Call</th>
-<th>Where the components run</th>
+<th>File</th>
+<th>Where it runs</th>
 <th>Connector</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>defineComponents()</code></td>
+<td><code>bi-components.js</code>: <code>&lt;script src=".../bi-components.js" defer&gt;</code></td>
 <td>In your page</td>
 <td><code>duckdb-wasm.js</code>, with <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code></td>
 </tr>
 <tr>
-<td><code>embedDashboard(container, options)</code></td>
-<td>In a sandboxed frame it creates</td>
-<td><code>iframe-bridge.js</code> in the frame, <code>host-bridge.js</code> in your page</td>
+<td></td>
+<td>In a frame of <code>embedDashboard</code>, which marks its document with <code>&lt;meta name="bi-components" content="embedded"&gt;</code></td>
+<td><code>iframe-bridge.js</code></td>
+</tr>
+<tr>
+<td><code>bi-components-host.js</code>: <code>import { embedDashboard } from '.../bi-components-host.js'</code></td>
+<td>In your page, for dashboards in sandboxed frames</td>
+<td><code>host-bridge.js</code></td>
 </tr>
 </tbody>
 </table>
-<p>Without the built file, pick a connector with one script tag, then load the components you use:</p>
+<p><code>bi-components.js</code> holds the components and ECharts, and picks its connector from the marker: the other one never runs. Without the built file, <code>src/bi-components.js</code> does the same as a module. You can also pick a connector with one script tag, then load the components you use:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="cm">&lt;!-- or, inside a sandboxed iframe --&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/iframe-bridge.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
@@ -1067,7 +1072,7 @@ A global filter only applies to the tables that have the filtered column.
 <p>For untrusted or generated dashboards. The page runs in</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">iframe</span> <span class="na">sandbox</span><span class="o">=</span><span class="s">"allow-scripts"</span> <span class="na">referrerpolicy</span><span class="o">=</span><span class="s">"no-referrer"</span> <span class="na">srcdoc</span><span class="o">=</span><span class="s">"..."</span><span class="p">&gt;&lt;/</span><span class="nt">iframe</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>with a CSP <code>connect-src 'none'</code> as first element of its <code>&lt;head&gt;</code>: opaque origin, no network, no access to the parent DOM, cookies or storage.
+<p>with a CSP <code>connect-src 'none'</code> as first element of its <code>&lt;head&gt;</code>: opaque origin, no network but the files the Host names, no access to the parent DOM, cookies or storage.
 <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>
 <thead>
@@ -1121,7 +1126,7 @@ A global filter only applies to the tables that have the filtered column.
 <li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the <code>srcdoc</code> is never reloaded.</li>
 </ul>
 <p>On the Host side, <code>embedDashboard(container, options)</code> creates the sandboxed iframe in <code>container</code>, writes the dashboard in it and answers its queries:</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components.js'</span><span class="p">;</span><span class="w">   </span><span class="c1">// built from src/ by `npm run build`</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components-host.js'</span><span class="p">;</span><span class="w">   </span><span class="c1">// built from src/ by `npm run build`</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">html</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboardHtml</span><span class="p">,</span>
@@ -1147,6 +1152,10 @@ A global filter only applies to the tables that have the filtered column.
 <tr>
 <td><code>html</code></td>
 <td>The dashboard. Without it, nothing is shown until <code>load(html)</code>.</td>
+</tr>
+<tr>
+<td><code>components</code></td>
+<td>The address of <code>bi-components.js</code>, which each frame loads. <code>bi-components-host.js</code> gives the one next to it; set it when you serve the file elsewhere.</td>
 </tr>
 <tr>
 <td><code>resources</code>, <code>css</code>, <code>theme</code>, <code>lang</code>, <code>title</code></td>
@@ -1216,7 +1225,7 @@ A global filter only applies to the tables that have the filtered column.
 <li>a query with a dimension and no metric is "the values of this dimension" (asked by <code>&lt;ui-filter&gt;</code>); <code>valuesMetric</code> names the metric to use if your engine needs one;</li>
 <li>with <code>allowTableMode: true</code> and <code>tables: { name: [columns] }</code>, every SQL expression may only use known columns and a list of safe functions (no sub-query, no table function).</li>
 </ul>
-<p>The document of the frame starts with its CSP, then the components and ECharts as one script (carried by <code>bi-components.js</code> and copied in the <code>srcdoc</code>, since a sandboxed iframe can fetch nothing), then <a href="../frame_resources/">what else you give every dashboard</a>.</p>
+<p>The document of the frame starts with its CSP, which names each file it may download, then the marker of the frame, <code>bi-components.js</code> (the components and ECharts, one classic script, downloaded once by the browser for every frame), then <a href="../frame_resources/">what else you give every dashboard</a>.</p>
 <h3 id="calling-a-server-from-resolvequery">Calling a server from <code>resolveQuery</code><a class="headerlink" href="#calling-a-server-from-resolvequery" title="Permanent link">¶</a></h3>
 <p><code>resolveQuery</code> usually forwards the validated spec to your backend with an HTTP call (<code>fetch</code>), one call per <code>QUERY_REQ</code>.</p>
 <div class="admonition warning">
@@ -1226,7 +1235,7 @@ A global filter only applies to the tables that have the filtered column.
 </div>
 <h3 id="row-level-security">Row-level security<a class="headerlink" href="#row-level-security" title="Permanent link">¶</a></h3>
 <p>Apply the user's restrictions in <code>resolveQuery</code> with <code>restrictFilters</code>, which <strong>intersects</strong> them with what the iframe asked instead of overwriting it:</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dist/bi-components-host.js'</span><span class="p">;</span>
 
 <span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">callYourEngine</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="nx">restrictFilters</span><span class="p">(</span><span class="nx">spec</span><span class="p">.</span><span class="nx">filters</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">store_code</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'M001'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M002'</span><span class="p">,</span><span class="w"> </span><span class="s1">'M003'</span><span class="p">]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">})</span>
 </code></pre></div>
@@ -1259,7 +1268,7 @@ A global filter only applies to the tables that have the filtered column.
 </tr>
 <tr>
 <td>Send data out with <code>fetch</code>, images, CSS, fonts, forms, beacons</td>
-<td>The CSP of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>). When the Host gives the frame <a href="../frame_resources/#what-the-frame-can-reach">files to download</a>, the policy names each file: no other address can be requested.</td>
+<td>The CSP of the dashboard (<code>default-src 'none'</code>, <code>connect-src 'none'</code>, <code>form-action 'none'</code>). The frame downloads <code>bi-components.js</code> and the <a href="../frame_resources/#what-the-frame-can-reach">files the Host gives it</a>: the policy names each file, and no other address can be requested.</td>
 </tr>
 <tr>
 <td>Navigate itself to <code>https://evil.example/?data=...</code></td>

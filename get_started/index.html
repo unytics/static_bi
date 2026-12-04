@@ -532,6 +532,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#your-own-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#without-the-built-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -791,16 +802,13 @@
   <span class="na">by</span><span class="o">=</span><span class="s">"date_trunc('month', date)"</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineComponents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components.js'</span><span class="p">;</span>
-<span class="w">  </span><span class="nx">defineComponents</span><span class="p">();</span>
-<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>What each part does:</p>
 <ul>
 <li><code>&lt;source-table&gt;</code> loads a Parquet, CSV or JSON file into an in-browser database and names it.</li>
 <li>Each component describes what it shows: a <code>measure</code> (any SQL aggregate), split <code>by</code> a column.</li>
-<li>The <code>&lt;script&gt;</code> loads BI Components, a single file, and <code>defineComponents()</code> makes the tags work: every component, and DuckDB-WASM to run the queries in the browser (downloaded from jsDelivr when the page starts).</li>
+<li>The <code>&lt;script&gt;</code> loads BI Components, a single file with no code to write: it makes the tags work, and runs the queries in the browser with DuckDB-WASM (downloaded from jsDelivr when the first table loads). The tag can also go in the <code>&lt;head&gt;</code>.</li>
 </ul>
 <h2 id="2-open-it-in-a-browser">2. Open it in a browser<a class="headerlink" href="#2-open-it-in-a-browser" title="Permanent link">¶</a></h2>
 <p>Open the file in any recent browser. This is the same page, live:</p>
@@ -825,22 +833,25 @@
 <p>Two things to know:</p>
 <ul>
 <li><strong>Data files must be reachable by the browser.</strong> A file on another domain needs to allow cross-origin requests (CORS).</li>
-<li><strong>The file can be self-hosted.</strong> Download <code>bi-components.js</code> (from the address above, or <code>npm install bi-components</code>, in <code>dist/</code>) and import it from your own server. It contains ECharts; DuckDB-WASM still comes from jsDelivr, see <a href="../customization/#serving-the-libraries-yourself">Customization</a> to serve it yourself.</li>
+<li><strong>The file can be self-hosted.</strong> Download <code>bi-components.js</code> (from the address above, or <code>npm install bi-components</code>, in <code>dist/</code>) and load it from your own server. It contains ECharts; DuckDB-WASM still comes from jsDelivr, see <a href="../customization/#serving-the-libraries-yourself">Customization</a> to serve it yourself.</li>
 </ul>
 <h2 id="pin-a-version">Pin a version<a class="headerlink" href="#pin-a-version" title="Permanent link">¶</a></h2>
 <p>The address above always serves the latest version. For a page that must keep working as it is, load a fixed version instead, from npm through the jsDelivr CDN:</p>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineComponents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>; a change that could break a dashboard only happens in a new major version (<code>2.0.0</code>).</p>
+<p>Versions and their changes are listed in the <a href="https://github.com/unytics/bi-components/blob/main/CHANGELOG.md">changelog</a>; a change that could break a dashboard only happens in a new major version (<code>3.0.0</code>).</p>
+<h2 id="your-own-script">Your own script<a class="headerlink" href="#your-own-script" title="Permanent link">¶</a></h2>
+<p>The components put <a href="../architecture/#windowdashboard"><code>window.dashboard</code></a> and <code>window.echarts</code> in the page. A <code>&lt;script type="module"&gt;</code> runs after the deferred script above, so both are there:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">({</span><span class="w"> </span><span class="nx">table</span><span class="o">:</span><span class="w"> </span><span class="s1">'orders'</span><span class="p">,</span><span class="w"> </span><span class="nx">metrics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'count(*)'</span><span class="p">],</span><span class="w"> </span><span class="nx">dimensions</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'channel'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>See <a href="../customization/#custom-charts">Custom charts</a>.</p>
 <h2 id="without-the-built-file">Without the built file<a class="headerlink" href="#without-the-built-file" title="Permanent link">¶</a></h2>
-<p>Each component is also a plain ES module in <code>src/</code>, used as it is, without any build: load the connector and only the components you use. This is how the pages of this site load them.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/connectors/duckdb-wasm.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/source_tables.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/echarts.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/score_cards.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/components/filters.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. This is how the pages of this site load them.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.2.1/src/...</code>, the same version for every script of a page.</p>
+<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v2.0.0/src/bi-components.js</code>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../bi_components/">All the components</a> and their attributes.</li>
@@ -848,11 +859,7 @@
 <li><a href="../generative_ai/">Generative AI</a>: let a model write the dashboards.</li>
 <li><a href="../integrations/">Embed in your app</a>: run them on your own data engine, with your access rules.</li>
 </ul>
-<script type="module" src="../src/connectors/duckdb-wasm.js"></script>
-<script type="module" src="../src/components/source_tables.js"></script>
-<script type="module" src="../src/components/echarts.js"></script>
-<script type="module" src="../src/components/score_cards.js"></script>
-<script type="module" src="../src/components/filters.js"></script>
+<script type="module" src="../src/bi-components.js"></script>
 
 
 

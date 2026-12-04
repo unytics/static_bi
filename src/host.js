@@ -1,9 +1,17 @@
-// What a page imports: `npm run build` turns this file into dist/bi-components.js, with the components
-// inside (src/frame.js).
+// What a Host imports to show dashboards written by someone else: `npm run build` turns this file into
+// dist/bi-components-host.js, a small module without the components.
 //
-//   import { embedDashboard, restrictFilters } from 'https://unytics.io/bi-components/dist/bi-components.js';
-//   embedDashboard(container, { html, resolveQuery })    a dashboard written by someone else, in a sandboxed frame
+//   import { embedDashboard, restrictFilters } from 'https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js';
+//   embedDashboard(container, { html, dictionary, resolveQuery });
 //
-//   import { defineComponents } from 'https://unytics.io/bi-components/dist/bi-components.js';
-//   defineComponents();                                   the components in this page, on files read by DuckDB-WASM
-export { embedDashboard, defineComponents, restrictFilters } from './connectors/host-bridge.js';
+// Each frame loads bi-components.js. By default, the one next to this file: same place, same version.
+// `components` gives another address, for instance when a bundler moved this file.
+import { embedDashboard as embed, restrictFilters } from './connectors/host-bridge.js';
+
+const COMPONENTS = new URL('./bi-components.js', import.meta.url).href;
+
+export function embedDashboard(container, options = {}) {
+  return embed(container, { components: COMPONENTS, ...options });
+}
+
+export { restrictFilters };

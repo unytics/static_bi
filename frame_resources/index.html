@@ -722,10 +722,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#one-file" class="md-nav__link">
+  <a href="#two-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        One file
+        Two files
       
     </span>
   </a>
@@ -880,40 +880,61 @@
 
 
 <h1 id="libraries-and-css-of-the-frame">Libraries and CSS of the frame<a class="headerlink" href="#libraries-and-css-of-the-frame" title="Permanent link">¶</a></h1>
-<p>A dashboard written by a model or by another user runs in a <a href="../integrations/#dashboards-written-by-someone-else-the-sandboxed-frame">sandboxed frame</a> that has no network access. Everything it needs has to be given to it by your page, the <strong>Host</strong>:</p>
+<p>A dashboard written by a model or by another user runs in a <a href="../integrations/#dashboards-written-by-someone-else-the-sandboxed-frame">sandboxed frame</a> that can only download the files your page, the <strong>Host</strong>, names:</p>
 <ul>
-<li>BI Components: the components and the libraries they use (ECharts). They are in the file your page already imports, <code>bi-components.js</code>, and are copied into every frame;</li>
-<li>whatever you add for every dashboard: a CSS framework, your design system. The frame downloads these.</li>
+<li>BI Components: the components and the libraries they use (ECharts), in one file, <code>bi-components.js</code>;</li>
+<li>whatever you add for every dashboard: a CSS framework, your design system.</li>
 </ul>
 <p><code>embedDashboard</code> does it. This page covers what it gives the frame: its options for that, how it works, and what the frame can reach. Its other options, about queries, are in <a href="../architecture/#connector-2-iframe-bridgejs-host-bridgejs">Architecture</a>.</p>
 <p>The rule behind every option: <strong>the Host decides, the dashboard never does.</strong> The list of files is written in your code, the tags are written by the library, and the policy of the frame is fixed before the first line of the dashboard is read. A generated dashboard never writes a URL.</p>
-<h2 id="one-file">One file<a class="headerlink" href="#one-file" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components.js'</span><span class="p">;</span>
+<h2 id="two-files">Two files<a class="headerlink" href="#two-files" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
-<p><code>bi-components.js</code> holds the two things a Host needs: the code that runs in your page (<code>embedDashboard</code>, <code>restrictFilters</code>), and, as text, the code that runs in the frame (the components, with ECharts). The same file also puts the components in a page of your own, with <code>defineComponents()</code> (<a href="../get_started/">Get started</a>). <code>embedDashboard</code> writes that text into the frame: nothing is downloaded when a dashboard is displayed, by your page or by the frame.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Runs</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bi-components-host.js</code></td>
+<td>In your page: <code>embedDashboard</code>, <code>restrictFilters</code></td>
+<td>15 KB</td>
+</tr>
+<tr>
+<td><code>bi-components.js</code></td>
+<td>In each frame: the components, with ECharts. The same file puts the components in a page of your own (<a href="../get_started/">Get started</a>)</td>
+<td>1.2 MB, about 330 KB compressed</td>
+</tr>
+</tbody>
+</table>
+<p>Each frame loads <code>bi-components.js</code> by its address, as a classic script, like any resource of a page. The browser downloads it once and takes it from its cache for the other frames, and for the next dashboards. By default it is the file next to <code>bi-components-host.js</code>; the option <code>components</code> gives another address, for instance where your application serves it.</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Address</th>
+<th>Address of <code>bi-components-host.js</code> (<code>bi-components.js</code> is next to it)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Latest, with this site</td>
-<td><code>https://unytics.io/bi-components/dist/bi-components.js</code></td>
+<td><code>https://unytics.io/bi-components/dist/bi-components-host.js</code></td>
 </tr>
 <tr>
 <td>A fixed version, from npm</td>
-<td><code>https://cdn.jsdelivr.net/npm/bi-components@1.2.1/dist/bi-components.js</code></td>
+<td><code>https://cdn.jsdelivr.net/npm/bi-components@2.0.0/dist/bi-components-host.js</code></td>
 </tr>
 <tr>
 <td>Your own application</td>
-<td><code>npm install bi-components</code>, then <code>import { embedDashboard } from 'bi-components'</code></td>
+<td><code>npm install bi-components</code>, then <code>import { embedDashboard } from 'bi-components'</code>, and serve <code>node_modules/bi-components/dist/bi-components.js</code>: give its address in <code>components</code></td>
 </tr>
 </tbody>
 </table>
-<p>The file weighs 1.2 MB, about 330 KB once compressed by the server, and is downloaded once by the browser. Each frame then carries its own copy, built in the browser: this costs memory, not network. What you store or share is the HTML of a dashboard, a few kilobytes; the <code>srcdoc</code> is written again each time it is displayed.</p>
+<p>What you store or share is the HTML of a dashboard, a few kilobytes; the <code>srcdoc</code> is written again each time it is displayed.</p>
 <p>It is built from <code>src/</code> by <code>npm run build</code>, and holds <a href="https://echarts.apache.org/">Apache ECharts</a> and <a href="https://github.com/SheetJS/ssf">ssf</a> (number formats), both under the Apache 2.0 licence. The version of ECharts is the one written in the sources: a version of BI Components was tested with it, on every example.</p>
 <h2 id="the-options-of-the-frame">The options of the frame<a class="headerlink" href="#the-options-of-the-frame" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
@@ -941,6 +962,11 @@
 <td><code>html</code></td>
 <td>string</td>
 <td>The HTML of the dashboard. It is the only part you did not write. <code>load(html)</code> shows another one.</td>
+</tr>
+<tr>
+<td><code>components</code></td>
+<td>URL</td>
+<td>The address of <code>bi-components.js</code>. By default, the file next to <code>bi-components-host.js</code>.</td>
 </tr>
 <tr>
 <td><code>resources</code></td>
@@ -982,26 +1008,30 @@
 <p>A dashboard cannot import a module by its address: the policy of the frame refuses it. A library you want every dashboard to have goes in <code>resources</code>, as a classic script (the build that sets a global variable, often named <code>.min.js</code> or <code>.global.js</code>).</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p><code>embedDashboard</code> writes two documents in the iframe it creates, one inside the other. The outer one only holds a second sandboxed frame and forwards the messages; it is what stops a dashboard from navigating away with data. The inner one is the dashboard:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">http-equiv</span><span class="o">=</span><span class="s">"Content-Security-Policy"</span> <span class="na">content</span><span class="o">=</span><span class="s">"default-src 'none'; script-src 'unsafe-inline' data: ..."</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">http-equiv</span><span class="o">=</span><span class="s">"Content-Security-Policy"</span> <span class="na">content</span><span class="o">=</span><span class="s">"default-src 'none'; script-src 'unsafe-inline' https://.../bi-components.js ..."</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"bi-components"</span> <span class="na">content</span><span class="o">=</span><span class="s">"embedded"</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"</span> <span class="na">crossorigin</span><span class="o">=</span><span class="s">"anonymous"</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">style</span><span class="p">&gt;</span><span class="c">/* your css */</span><span class="p">&lt;/</span><span class="nt">style</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span><span class="cm">/* removes what a policy does not cover: WebRTC, nested frames */</span><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"</span> <span class="na">crossorigin</span><span class="o">=</span><span class="s">"anonymous"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"data:text/javascript;base64,..."</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>   <span class="cm">&lt;!-- BI Components --&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>   <span class="cm">&lt;!-- BI Components --&gt;</span>
 <span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>... the dashboard ...<span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
-<li><strong>The policy comes first</strong>, before any byte of the dashboard. Without <code>resources</code> it allows no address at all. With <code>resources</code> it lists their addresses, and nothing else: not their domain, not another version, not another file.</li>
-<li><strong>The components are one classic script</strong>, carried as a <code>data:</code> address. It has nothing to import, so nothing has to be resolved in the frame.</li>
-<li><strong>A resource must be served with <code>Access-Control-Allow-Origin</code></strong>, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes is a cross-origin one.</li>
+<li><strong>The policy comes first</strong>, before any byte of the dashboard. It lists the address of <code>bi-components.js</code> and those of <code>resources</code>, and nothing else: not their domain, not another version, not another file.</li>
+<li><strong>The marker says where the components run.</strong> <code>bi-components.js</code> reads it: in a frame it asks the Host for data, and never starts DuckDB-WASM.</li>
+<li><strong>The components are one classic script.</strong> It has nothing to import, so nothing has to be resolved in the frame, and it needs no particular header from the server that serves it.</li>
+<li><strong>A resource must be served with <code>Access-Control-Allow-Origin</code></strong>, as jsDelivr and GitHub Pages do: a sandboxed frame has no origin of its own, so every request it makes for a resource (<code>crossorigin</code>) is a cross-origin one.</li>
 </ul>
 <h2 id="what-the-frame-can-reach">What the frame can reach<a class="headerlink" href="#what-the-frame-can-reach" title="Permanent link">¶</a></h2>
 <p>A dashboard can already run any script of its own, so giving it a library gives it no new power. What matters is the network: which requests the frame can make, and who receives them.</p>
+<p>The frame can request <code>bi-components.js</code> and the files of <code>resources</code>, nothing else. Two things remain:</p>
 <ul>
-<li><strong>Without <code>resources</code>.</strong> No request at all. Nobody outside your application knows a dashboard was opened.</li>
-<li><strong>With <code>resources</code>.</strong> The frame can request the files you listed, nothing else. Two things remain. The server sees the address of the viewer, as for any page that uses a CDN. And a dashboard can add a query string to an allowed address (<code>.../daisyui.css?anything</code>): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read. Serve the files from your own domain to keep third parties out, and only list files served as they are: an address whose answer depends on its query string must not be given to the frame.</li>
+<li><strong>The servers of these files see the viewer's address</strong>, as for any page that uses a CDN. <code>bi-components.js</code> is usually answered by the browser cache.</li>
+<li><strong>A dashboard can add a query string to an allowed address</strong> (<code>.../bi-components.js?anything</code>): a policy does not compare query strings. Those bytes reach the logs of that server, which the author of the dashboard cannot read.</li>
 </ul>
-<p>To give every dashboard a small stylesheet without any request, put its text in <code>css</code>.</p>
+<p>Serve the files from your own domain (<code>components</code> for <code>bi-components.js</code>) to keep third parties out: nobody outside your application then knows a dashboard was opened. Only list files served as they are: an address whose answer depends on its query string must not be given to the frame.</p>
+<p>To give every dashboard a small stylesheet without another request, put its text in <code>css</code>.</p>
 <h2 id="a-css-framework-for-generated-dashboards">A CSS framework for generated dashboards<a class="headerlink" href="#a-css-framework-for-generated-dashboards" title="Permanent link">¶</a></h2>
 <p>Without a stylesheet, a model has to write CSS, or you have to describe your own classes in the prompt. Giving the frame a framework the model already knows removes both: it writes class names.</p>
 <p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> does this with <a href="https://daisyui.com/">daisyUI</a> (components: cards, tabs, badges) and the <a href="https://tailwindcss.com/docs/installation/play-cdn">Tailwind browser runtime</a> (layout classes, generated in the frame from the classes a dashboard uses):</p>
