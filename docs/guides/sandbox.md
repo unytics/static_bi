@@ -154,6 +154,22 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](security.md#what-your-application-must-do).
 
+### The selection in the address
+
+A frame cannot read or write the address of your page, and `<url-state>` does nothing in it. Two functions do it on your side, so a viewer can share a view as a link:
+
+``` js
+import { embedDashboard, readUrlState, writeUrlState } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+embedDashboard(element, {
+  html, resolveQuery,
+  state: readUrlState(),          // ?f.region=North&from=2026-01-01&to=2026-03-31
+  onStateChange: writeUrlState,   // rewrites the address in place: no reload, no history entry
+});
+```
+
+`readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
+
 ## 6. Give dashboards a look
 
 A frame starts empty: it gets the components, and what you add for every dashboard.

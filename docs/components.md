@@ -355,6 +355,34 @@ With `option` instead of `dimension`, the control sets an option of the page rat
 
 How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
 
+### Selection in the address
+
+With `<url-state>`, the filters, the period and the options live in the address of the page. A viewer filters, copies the address and sends it: the link opens the same view. A reload keeps the view too.
+
+``` html
+<url-state></url-state>
+```
+
+```
+/dashboard?f.region=North&f.channel=Web&f.channel=Store&from=2026-01-01&to=2026-03-31&o.date_granularity=month
+```
+
+| Attribute | |
+|---|---|
+| `prefix` | For several dashboards in one page: `prefix="sales"` gives `?sales.f.region=North`. |
+| `mode` | `mode="hash"` uses the fragment (`#f.region=North`) instead of the query string, for a site whose server refuses parameters it does not know. |
+
+- A filter is `f.<dimension>=<value>`, repeated for several values. The period is `from` and `to`. An option is `o.<name>=<value>`.
+- A value is a text. A number or a boolean is written `json:2026`, `json:true`.
+- The element shows nothing, and its place in the page does not matter. The address wins over the `default` of a filter. A filter that has a `default` and is not in the address starts from its default: a link cannot say "no filter" for it.
+- Each change rewrites the address in place: no reload, no new entry in the history of the browser. The other parameters of the address are kept.
+- The address holds two dates, not a preset. "Last 30 days" opened a month later shows the dates of the day the link was made, and the period control shows "Custom".
+- The sort order of a table and other choices made inside one component are not in the address.
+
+The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
+
+With the files of `src/` loaded one by one, add `components/url_state.js` before `components/filters.js`. In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there, and the Host uses `readUrlState` and `writeUrlState`.
+
 ## Data sources
 
 Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers.
