@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { compileSQL } from '../src/connectors/sql_compiler.js';
 import { sanitizeSpec } from '../src/connectors/host-bridge.js';
-import { totalsSpec } from '../src/components/table_helpers.js';
+import { foldText, searchRows, totalsSpec } from '../src/components/table_helpers.js';
 
 const state = { filters: { country: 'France', channel: ['Web'] }, dateRange: ['2026-01-01', '2026-11-30'] };
 
@@ -81,4 +81,35 @@ test('totalsSpec: a table of periods gets one total, not one per period', () => 
   const spec = buildQuerySpec({ by: 'store', measures: 'revenue', granularity: 'month' }, {}, { multi: true });
   assert.equal(spec.date_granularity, 'month');
   assert.equal(totalsSpec(spec).date_granularity, null);
+});
+
+const STORES = [
+  { store: 'Orléans Centre', city: 'Orléans', revenue: 1200 },
+  { store: 'Lyon Part-Dieu', city: 'Lyon', revenue: 3400.5 },
+  { store: 'ÎLE DE RÉ', city: 'La Flotte', revenue: null },
+];
+const display = (row, column) => (column === 'revenue' ? (row.revenue === null ? '—' : `€${row.revenue.toLocaleString('en-US')}`) : String(row[column]));
+
+test('searchRows: the text of every cell as displayed, whatever the case and the accents', () => {
+  const search = (text) => searchRows(STORES, ['store', 'city', 'revenue'], text, display).map((row) => row.city);
+  assert.equal(foldText('ÎLE DE RÉ'), 'ile de re');
+  assert.deepEqual(search('orleans'), ['Orléans']);
+  assert.deepEqual(search('ORLÉANS'), ['Orléans']);
+  assert.deepEqual(search('île'), ['La Flotte']);
+  assert.deepEqual(search('part-dieu'), ['Lyon']);
+  // A number is searched as it is written in the table, not as the value behind it
+  assert.deepEqual(search('€1,200'), ['Orléans']);
+  assert.deepEqual(search('1200'), []);
+  // Several words: all of them, in any cell
+  assert.deepEqual(search('lyon 3,400'), ['Lyon']);
+  assert.deepEqual(search('lyon orleans'), []);
+  assert.deepEqual(search('nothing'), []);
+});
+
+test('searchRows: no text, every row, in the same order', () => {
+  for (const text of ['', '   ', undefined, null]) {
+    assert.equal(searchRows(STORES, ['store'], text, display), STORES);
+  }
+  // Only the columns given are searched
+  assert.deepEqual(searchRows(STORES, ['store'], 'flotte', display), []);
 });

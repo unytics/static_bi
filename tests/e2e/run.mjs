@@ -761,6 +761,72 @@ await check('data table · totals: one row computed by the engine, in the three 
   await api.close();
 });
 
+await check('data table · search: narrows the rows loaded, without a query and without a filter', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/data_table.html`);
+  await settle(page);
+  const total = await totalRow(page, '#full');
+  await page.evaluate(() => {
+    window.asked = 0;
+    const query = window.dashboard.query;
+    window.dashboard.query = (...args) => { window.asked += 1; return query(...args); };
+  });
+  const box = page.locator('#full .bic-search');
+  const firstCells = async (frame = page, selector = '#full') => [...new Set((await tableRows(frame, selector)).map((cells) => cells[0]))];
+
+  step('a word, whatever its case');
+  await box.fill('FRANCE');
+  assert.deepEqual(await firstCells(), ['France']);
+  const france = await page.evaluate(() => document.getElementById('full').last_result.rows.filter((row) => row.country === 'France').length);
+  assert.equal((await tableRows(page, '#full')).length, france);
+  // The box is the same element: it keeps the text and the focus while the rows change
+  assert.equal(await page.evaluate(() => { const table = document.getElementById('full'); return table.shadowRoot.activeElement?.value; }), 'FRANCE');
+
+  step('two words and accents: every word, in any cell');
+  await box.fill('sünglasses  géRmany');
+  assert.deepEqual((await tableRows(page, '#full')).map((cells) => cells.slice(0, 2)), [['Germany', 'Sunglasses']]);
+
+  step('a click on the row found filters on its value');
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), {});  // the search is not a filter of the page
+  await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('tbody tr').click());
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'Germany' });
+  assert.equal(await box.inputValue(), 'sünglasses  géRmany');
+  assert.equal(await page.evaluate(() => document.getElementById('full').shadowRoot.querySelectorAll('tbody tr.selected').length), 1);
+
+  step('nothing found: a line says so, the total row stays');
+  await box.fill('no such thing');
+  assert.deepEqual(await tableRows(page, '#full'), [['No matching row']]);
+  await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('tbody tr').click());
+  assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'Germany' });
+  assert.deepEqual(await totalRow(page, '#full'), total);
+  assert.equal(await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('.bic-note').textContent), 'Search covers the first 15 rows');
+
+  step('the box emptied: every row again; the search asked nothing');
+  await box.fill('');
+  assert.equal((await firstCells()).length, 5);
+  // (nor did the click on a row: both tables are by country, and leave the filter on it out of their query)
+  assert.equal(await page.evaluate(() => window.asked), 0);
+
+  step('a table of another kind of query, with no limit: no note');
+  await page.locator('#columns .bic-search').fill('REVEN');
+  assert.deepEqual(await tableRows(page, '#columns'), [['revenue', 'DOUBLE']]);
+  assert.equal(await page.evaluate(() => document.getElementById('columns').shadowRoot.querySelector('.bic-foot').hidden), true);
+  assert.equal(await page.evaluate(() => document.getElementById('tables').shadowRoot.querySelector('.bic-search')), null);
+
+  step('search removed: the rows come back, the box goes');
+  await page.evaluate(() => document.getElementById('columns').removeAttribute('search'));
+  await page.waitForFunction(() => document.getElementById('columns').shadowRoot.querySelectorAll('tbody tr').length > 1);
+  assert.equal(await page.evaluate(() => document.getElementById('columns').shadowRoot.querySelector('.bic-tools:not([hidden])')), null);
+
+  step('sandbox');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('data-table .bic-search').fill('spain');
+  assert.deepEqual(await firstCells(frame, 'data-table'), ['Spain']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

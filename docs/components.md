@@ -284,6 +284,7 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. |
 | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
 | `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by `limit` are counted. It follows the filters of the page as the rows do. |
+| `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
 
 ## Filters
 

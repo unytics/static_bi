@@ -40,3 +40,20 @@ export function totalsSpec(spec) {
   delete totals.breakdown_limit;
   return totals;
 }
+
+
+// A text as it is compared in a search: no case, no accent ("Orléans" is found by "orleans")
+export const foldText = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// The rows that hold every word of `text`, in any of their cells. `format(row, column)` gives the text of a
+// cell as the table displays it: a person searches what they read ("€1,200"), not the value behind it.
+export function searchRows(rows, columns, text, format) {
+  const words = foldText(text).split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    return rows;
+  }
+  return rows.filter((row) => {
+    const cells = columns.map((column) => foldText(format(row, column)));
+    return words.every((word) => cells.some((cell) => cell.includes(word)));
+  });
+}
