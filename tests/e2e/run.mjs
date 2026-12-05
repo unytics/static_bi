@@ -673,6 +673,11 @@ await check('data table · totals: one row computed by the engine, in the three 
     return [...content.children].map((child) => child.localName).join() + ' ' + [...content.firstElementChild.children].map((child) => child.localName).join();
   }), 'table thead,tbody');
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('plain').contentElement).overflow), 'auto');
+  // The markup of main, to the character: one row is `<tr data-index data-value class>` and its cells, with no style
+  const plain = await page.evaluate(() => document.getElementById('plain').contentElement.innerHTML);
+  assert.ok(plain.startsWith('<table><thead><tr>\n      <th class="" data-column="country">country</th>\n    \n      <th class="number" data-column="sum(revenue) as Revenue">Revenue ▼</th>\n    </tr></thead><tbody>\n      <tr data-index="0" data-value="" class="">\n        <td class="">France</td><td class="number">'), plain.slice(0, 400));
+  assert.ok(plain.endsWith('</td>\n      </tr>\n    </tbody></table>'), plain.slice(-100));
+  assert.doesNotMatch(plain, /style=|<tfoot|bic-/);
 
   step('static page: the total covers the rows cut by limit, and a rate is the rate of the whole');
   const total = await totalRow(page, '#full');
@@ -800,6 +805,18 @@ await check('data table · search: narrows the rows loaded, without a query and 
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getAll()), { country: 'Germany' });
   assert.deepEqual(await totalRow(page, '#full'), total);
   assert.equal(await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('.bic-note').textContent), 'Search covers the first 15 rows');
+
+  step('another format while a text is searched: the search reads the cells as they are written now');
+  const first = await page.evaluate(() => document.getElementById('full').last_result.rows.length);
+  await box.fill('glasses');
+  const glasses = (await tableRows(page, '#full')).length;
+  assert.ok(glasses > 0 && glasses < first);
+  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:eur, Price:dec, Growth:pct'));
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.bar').textContent.startsWith('€'));
+  await box.fill('glasses €');
+  assert.equal((await tableRows(page, '#full')).length, glasses);
+  await page.evaluate(() => document.getElementById('full').setAttribute('formats', 'Revenue:int, Price:dec, Growth:pct'));
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('.bic-none'));  // no "€" any more
 
   step('the box emptied: every row again; the search asked nothing');
   await box.fill('');

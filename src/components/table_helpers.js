@@ -47,14 +47,28 @@ export const foldText = (text) => String(text ?? '').normalize('NFD').replace(/\
 
 // The rows that hold every word of `text`, in any of their cells. `format(row, column)` gives the text of a
 // cell as the table displays it: a person searches what they read ("€1,200"), not the value behind it.
-export function searchRows(rows, columns, text, format) {
+// `cache` (a Map, optional) keeps the text of each row from one search to the next: formatting every cell
+// again at each key pressed is what makes a search slow on thousands of rows. Give a new one when the rows,
+// the columns or their formats change.
+export function searchRows(rows, columns, text, format, cache) {
   const words = foldText(text).split(/\s+/).filter(Boolean);
   if (!words.length) {
     return rows;
   }
+  // (cells are joined by a line break, which no word holds: a word cannot be found across two cells)
+  const read = (row) => columns.map((column) => foldText(format(row, column))).join('\n');
+  const textOf = (row) => {
+    if (!cache) {
+      return read(row);
+    }
+    if (!cache.has(row)) {
+      cache.set(row, read(row));
+    }
+    return cache.get(row);
+  };
   return rows.filter((row) => {
-    const cells = columns.map((column) => foldText(format(row, column)));
-    return words.every((word) => cells.some((cell) => cell.includes(word)));
+    const cells = textOf(row);
+    return words.every((word) => cells.includes(word));
   });
 }
 
@@ -87,12 +101,19 @@ export function pickColumns(raw, columns) {
 // The smallest and the largest number of a column, and the largest absolute value: what the bars and the
 // colors of its cells are measured against. null when the column holds no number.
 export function columnScale(rows, column) {
-  const values = rows.map((row) => row[column]).filter(isNumber);
-  if (!values.length) {
+  // (a loop, not Math.min(...values): a call cannot take hundreds of thousands of arguments)
+  let min = Infinity;
+  let max = -Infinity;
+  for (const row of rows) {
+    const value = row[column];
+    if (isNumber(value)) {
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  if (min > max) {
     return null;
   }
-  const min = Math.min(...values);
-  const max = Math.max(...values);
   return { min, max, maxAbs: Math.max(Math.abs(min), Math.abs(max)) };
 }
 

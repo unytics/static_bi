@@ -114,6 +114,20 @@ test('searchRows: no text, every row, in the same order', () => {
   assert.deepEqual(searchRows(STORES, ['store'], 'flotte', display), []);
 });
 
+test('searchRows: with a cache, the text of a row is read once, and the rows found are the same', () => {
+  let read = 0;
+  const counted = (row, column) => { read += 1; return display(row, column); };
+  const cache = new Map();
+  const columns = ['store', 'city', 'revenue'];
+  for (const text of ['o', 'or', 'orleans', 'lyon 3,400', 'île', 'nothing', '€1,200']) {
+    assert.deepEqual(searchRows(STORES, columns, text, counted, cache), searchRows(STORES, columns, text, display), text);
+  }
+  assert.equal(read, STORES.length * columns.length);
+  // A word is not found across two cells
+  assert.deepEqual(searchRows([{ store: 'ab', city: 'cd' }], ['store', 'city'], 'bc', (row, column) => row[column], new Map()), []);
+  assert.deepEqual(searchRows([{ store: 'ab', city: 'cd' }], ['store', 'city'], 'bc', (row, column) => row[column]), []);
+});
+
 test('pageOf: the rows of a page and what the pager says', () => {
   const rows = Array.from({ length: 143 }, (_, index) => index + 1);
   const first = pageOf(rows, 0, 20);
@@ -164,6 +178,9 @@ test('columnScale: the numbers of the rows given, and nothing else', () => {
   assert.deepEqual(columnScale([{ v: 3 }], 'v'), { min: 3, max: 3, maxAbs: 3 });
   assert.equal(columnScale(rows, 'other'), null);
   assert.equal(columnScale([], 'v'), null);
+  // A long table: more rows than a function call takes arguments
+  const many = Array.from({ length: 300000 }, (_, index) => ({ v: index - 1000 }));
+  assert.deepEqual(columnScale(many, 'v'), { min: -1000, max: 298999, maxAbs: 298999 });
 });
 
 test('barOf: the value over the largest absolute value of the column', () => {

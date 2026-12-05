@@ -200,7 +200,12 @@ class DataTable extends ChartElement {
       return (column.delta && signed(number) ? '+' : '') + formatValue(number, column.format);
     };
     // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
-    const found = this.has_search ? searchRows(rows, columns, this.search_text, text) : rows;
+    // The text of the rows is read once per answer, not at each key pressed in the search box
+    const stamp = JSON.stringify([names, formats, deltas]);
+    if (this.search_cache?.result !== result || this.search_cache.stamp !== stamp) {
+      this.search_cache = { result, stamp, texts: new Map() };
+    }
+    const found = this.has_search ? searchRows(rows, columns, this.search_text, text, this.search_cache.texts) : rows;
     const page = pageOf(found, this.page, this.page_size);
     const shown = page.rows;
     this.page = page.page;
