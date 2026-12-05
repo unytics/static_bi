@@ -119,7 +119,7 @@ function firstRenderDone() {
 
 class ChartElement extends HTMLElement {
 
-  // Several measures (`measures="a, b"`) are only accepted by tables.
+  // Several measures (`measures="a, b"`): accepted by tables, and by bar, line and area charts.
   get multi_measures() {
     return false;
   }

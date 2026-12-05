@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- Several measures in a chart: `<line-chart>`, `<bar-chart>` and the new `<area-chart>` (a line chart whose series are filled) take `measures="revenue, margin_rate"`, one series per measure, with `lines` (on bars: the measures drawn as lines), `right-axis` (the measures on a second value axis) and `formats="revenue:eur, margin_rate:pct"`. `stacked="percent"` makes each bar or point add up to 100 %, and `reference-line="100000" reference-label="Target"` draws a target. `measures` with `breakdown-by`, several measures on a pie, or a name in `lines`, `right-axis` or `formats` that is not a measure of the chart show an error in the component; with several measures `compare` draws no comparison period. Charts with one measure are drawn as before. The series are built by a new module without ECharts, `src/components/series.js`.
 
 ## 1.4.0
 

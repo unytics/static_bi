@@ -31,7 +31,11 @@ Period                <date-range-filter presets="all,30d,90d,365d,ytd"></date-r
 Filter on a dimension <ui-filter dimension="D" type="select" label="..."></ui-filter>   (type: select | segmented)
 Business switch       <ui-filter option="exclude_discounts" type="toggle" label="..."></ui-filter>
 
-- One measure per chart; a table can show several.
+- Several measures in a bar, line or area chart: <bar-chart measures="M1,M2" by="D" lines="M2" right-axis="M2"></bar-chart>
+  (lines: drawn as lines over the bars; right-axis: on a second axis, for a rate next to an amount).
+  Two at most, never with breakdown-by, never on a pie.
+- Shares over time: <area-chart measure="M" granularity="month" breakdown-by="D" stacked="percent"></area-chart>.
+  A target: reference-line="100000" reference-label="Target" on a bar, line or area chart.
 - granularity: day | week | month | quarter | year.   compare: yoy | mom | prev_period.
 - Optional on charts: height="300px", title="...".
 - Clicking a bar, a point or a table row filters the other components. You have nothing to code for that.

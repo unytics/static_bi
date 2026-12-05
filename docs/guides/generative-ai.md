@@ -63,7 +63,7 @@ Things that work well in practice:
 - **Give labels and units** with each measure (`avg_order_value: Average order value (eur)`), so the model picks the right one from a business question.
 - **Give the frame a CSS framework, and forbid CSS.** The playground gives every dashboard [daisyUI and Tailwind](sandbox.md#a-css-framework-for-generated-dashboards), which models already know: the prompt names them and a few patterns (a card, a grid), and the model writes class names only. To make generated pages look like your product instead, give the frame your own stylesheet and describe its classes.
 - **Feed errors back.** When a component shows "Unknown metrics: profit_margin", send that text to the model: it corrects the page in one turn. The playground has a recorded example of this.
-- **Keep one measure per chart.** It is a rule of the components, and it keeps generated charts readable.
+- **Keep charts to one or two measures.** A bar, line or area chart takes several (`measures="revenue, margin_rate"`), and a second axis for a rate; more than two makes generated charts hard to read.
 
 ## Connect a model
 

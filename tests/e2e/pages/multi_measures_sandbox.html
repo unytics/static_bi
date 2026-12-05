@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Several measures in a chart, in a sandboxed frame</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 1200px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The data lives on the Host side only -->
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date) as week" date-column="date"></source-table>
+
+  <!-- The dashboard given to the frame -->
+  <template id="dashboard-template">
+    <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+    <line-chart id="lines" table="orders" measures="sum(revenue) as revenue, sum(quantity) as quantity" by="week" height="240px"></line-chart>
+    <bar-chart id="combo" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="country" lines="orders" right-axis="orders"
+      formats="revenue:eur, orders:int" sort-by="orders desc" height="240px"></bar-chart>
+    <area-chart id="areas" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" height="240px"></area-chart>
+    <bar-chart id="target" table="orders" measure="sum(revenue)" by="country" reference-line="40000" reference-label="Target" height="240px"></bar-chart>
+  </template>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module">
+    import { embedDashboard, validateTableSpec } from '../../../dist/bi-components-host.js';
+
+    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+    const tables = { orders: columns.map((column) => column.column_name) };
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      title: 'Several measures',
+      // The queries of the frame, checked then run by the DuckDB-WASM of this page
+      async resolveQuery(spec) {
+        validateTableSpec(spec, tables);
+        window.specs.push(spec);
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>

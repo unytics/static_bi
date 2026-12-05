@@ -8,7 +8,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 
 | | Tags |
 |---|---|
-| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<pie-chart>` `<doughnut-chart>` |
+| [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` |
 | [Key figures](#key-figures) | `<score-card>` `<simple-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<date-range-filter>` `<ui-filter>` |
@@ -56,8 +56,8 @@ Shared by charts, key figures and tables. An attribute changed after the first r
 | Attribute | | SQL expressions | Named measures |
 |---|---|:-:|:-:|
 | `table` | The table to query: a `<source-table>` or `<source-view>` of the page, or a table your Host exposes. Its presence selects SQL expressions. | ✓ | |
-| `measure` | What to compute. One per chart or key figure. | ✓ | ✓ |
-| `measures` | Several, separated by commas. `<data-table>` only. | ✓ | ✓ |
+| `measure` | What to compute: one measure. | ✓ | ✓ |
+| `measures` | Instead of `measure`: several, separated by commas. The columns of a `<data-table>`, the [series](#several-measures) of a bar, line or area chart. | ✓ | ✓ |
 | `by` | The dimension to split by. Clicking one of its values filters the other components. | ✓ | ✓ |
 | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
 | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. Also written `order_by`. | ✓ | ✓ |
@@ -79,6 +79,19 @@ An alias gives the displayed name of an expression: `measure="sum(revenue) as Re
 ## Charts
 
 Charts take `height` (`400px` by default) and `hide-axis-names`. Without `sort-by`, a chart follows its dimension (time, then A to Z); horizontal bars and pies show the biggest values first.
+
+Bar, line and area charts share these attributes:
+
+| Attribute | |
+|---|---|
+| `measures` | Several measures, one series each: `measures="revenue, gross_margin"`. See [several measures](#several-measures). |
+| `breakdown-by` | One measure, one series per value of a second dimension. |
+| `stacked` | The series are added up. `stacked="percent"`: each bar or point adds up to 100 %. |
+| `formats` | With `measures`, a format per measure: `formats="revenue:eur, margin_rate:pct"`. `format` applies to the others. |
+| `right-axis` | The measures that get their own value axis, on the right: `right-axis="margin_rate"`. |
+| `lines` | `<bar-chart>` only: the measures drawn as lines over the bars. |
+| `reference-line` | A dashed line across the chart at this value: `reference-line="100000"`. Several: `reference-line="80000, 100000"`. |
+| `reference-label` | The text on the line: `reference-label="Target"`. Several, in the same order. Without it, the value. |
 
 ### Bar chart
 
@@ -156,6 +169,67 @@ Charts take `height` (`400px` by default) and `hide-axis-names`. Without `sort-b
     </bar-chart>
     ```
 
+`reference-line` draws a target, with its `reference-label`. The axis goes as far as the line when the bars do not reach it:
+
+=== "Result"
+    <bar-chart
+      table="orders"
+      measure="sum(revenue)"
+      by="country"
+      reference-line="300000"
+      reference-label="Target"
+      format="eur"
+      height="260px">
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      table="orders"
+      measure="sum(revenue)"
+      by="country"
+      reference-line="300000"
+      reference-label="Target"
+      format="eur"
+      height="260px">
+    </bar-chart>
+    ```
+
+### Several measures
+
+`measures` draws one series per measure, named by its alias. On a `<bar-chart>`, `lines` draws some of them as lines, and `right-axis` gives them their own axis: bars and a line, for an amount and a rate, or two amounts of different sizes.
+
+=== "Result"
+    <bar-chart
+      table="orders"
+      measures="sum(revenue) as Revenue, avg(revenue) as Basket"
+      by="month"
+      lines="Basket"
+      right-axis="Basket"
+      format="eur"
+      height="300px">
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      table="orders"
+      measures="sum(revenue) as Revenue, avg(revenue) as Basket"
+      by="month"
+      lines="Basket"
+      right-axis="Basket"
+      format="eur"
+      height="300px">
+    </bar-chart>
+    ```
+
+- A measure is named in `lines`, `right-axis` and `formats` by its alias (`Basket`), or by its whole text when it has none (`avg(revenue)`).
+- Each axis takes the format of its first measure, and the tooltip shows each value in the format of its measure.
+- `measures` and `breakdown-by` do not go together: the chart says so. Keep several measures, or one measure and `breakdown-by`.
+- With several measures, `compare` draws no comparison period: the legend would be unreadable.
+- Horizontal bars are sorted on the first measure. Clicking a bar or a point filters on the value of `by`, whichever series it belongs to.
+- A pie shows one measure: `measures` with several names is refused on `<pie-chart>` and `<doughnut-chart>`.
+
 ### Line chart
 
 A dimension holding dates gets a time axis.
@@ -182,11 +256,65 @@ A dimension holding dates gets a time axis.
     </line-chart>
     ```
 
-`stacked` adds the series up. With named measures, a time series needs no `by`, and `compare` draws the other period as a dashed line:
+`measures` draws one line per measure:
+
+=== "Result"
+    <line-chart
+      table="orders"
+      measures="sum(revenue) as Revenue, sum(revenue) filter (where channel = 'Web') as Web"
+      by="month"
+      format="eur"
+      height="300px">
+    </line-chart>
+
+=== "HTML"
+    ``` html
+    <line-chart
+      table="orders"
+      measures="sum(revenue) as Revenue, sum(revenue) filter (where channel = 'Web') as Web"
+      by="month"
+      format="eur"
+      height="300px">
+    </line-chart>
+    ```
+
+`stacked` adds the series up. With named measures, a time series needs no `by`, and `compare` draws the other period as a dashed line (with one measure):
 
 ``` html
 <line-chart measure="revenue" granularity="month" compare="yoy"></line-chart>
+
+<line-chart measures="revenue, gross_margin" granularity="month"></line-chart>
 ```
+
+### Area chart
+
+A `<line-chart>` whose series are filled, with the same attributes. `stacked` adds the series up; `stacked="percent"` shows their shares, each point adding up to 100 %. The tooltip gives the share and the value.
+
+=== "Result"
+    <area-chart
+      table="orders"
+      measure="sum(revenue)"
+      by="month"
+      breakdown-by="channel"
+      format="eur"
+      height="300px"
+      stacked="percent">
+    </area-chart>
+
+=== "HTML"
+    ``` html
+    <area-chart
+      table="orders"
+      measure="sum(revenue)"
+      by="month"
+      breakdown-by="channel"
+      format="eur"
+      height="300px"
+      stacked="percent">
+    </area-chart>
+    ```
+
+The shares are computed in the browser, for each value of `by`, on the rows the chart received. `stacked="percent"` also works on a `<bar-chart>`.
 
 ### Pie and doughnut chart
 

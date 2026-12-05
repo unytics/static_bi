@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Several measures in a chart, areas, shares and reference lines</title>
+</head>
+<body>
+  <source-table name="orders" url="../data/orders_sample.parquet" columns="*, date_trunc('week', date)::date as week" date-column="date"></source-table>
+
+  <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
+
+  <!-- two lines -->
+  <line-chart id="lines" table="orders" by="week" height="260px"
+    measures="sum(revenue) as revenue, sum(revenue) filter (where channel = 'Web') as web_revenue" format="eur"></line-chart>
+
+  <!-- bars and a line, the line on its own axis -->
+  <bar-chart id="combo" table="orders" by="country" height="260px"
+    measures="sum(revenue) as revenue, avg((channel = 'Web')::int) as web_share"
+    lines="web_share" right-axis="web_share" formats="revenue:eur, web_share:pct"></bar-chart>
+
+  <!-- areas, stacked to 100 % -->
+  <area-chart id="areas" table="orders" measure="sum(revenue)" by="week" breakdown-by="channel" stacked="percent" format="eur" height="260px"></area-chart>
+
+  <!-- a target, above the highest bar -->
+  <bar-chart id="target" table="orders" measure="sum(revenue)" by="country" reference-line="40000" reference-label="Target" format="eur" height="260px"></bar-chart>
+
+  <!-- a ranking on the first of several measures, with two reference lines -->
+  <bar-chart id="ranking" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="category" right-axis="orders"
+    formats="revenue:eur" reference-line="10000, 20000" horizontal height="260px"></bar-chart>
+
+  <!-- a line under the bars, and one above bars that go down: the axis still starts at zero -->
+  <bar-chart id="floor" table="orders" measure="sum(revenue)" by="country" reference-line="2000" reference-label="Minimum" format="eur" height="260px"></bar-chart>
+  <bar-chart id="losses" table="orders" measure="-sum(revenue) as loss" by="country" reference-line="-5000" format="eur" height="260px"></bar-chart>
+
+  <!-- no measure: nothing to draw, and no reference line either -->
+  <bar-chart id="unmeasured" table="orders" by="country" reference-line="2000" height="120px"></bar-chart>
+
+  <!-- refused, each with a message -->
+  <bar-chart id="refused-breakdown" table="orders" measures="sum(revenue), count(*)" by="country" breakdown-by="channel" height="80px"></bar-chart>
+  <pie-chart id="refused-pie" table="orders" measures="sum(revenue), count(*)" by="country" height="80px"></pie-chart>
+  <bar-chart id="refused-lines" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="country" lines="margin" height="80px"></bar-chart>
+  <line-chart id="refused-formats" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="week" formats="margin:pct" height="80px"></line-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+</body>
+</html>
