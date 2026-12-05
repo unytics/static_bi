@@ -10,6 +10,15 @@
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-playground                      # http://localhost:8080
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= -e SERVER=streamlit bi-components-playground
 
+# dist/bi-components.js and dist/bi-components-host.js: the Python package carries them (python/setup.py)
+FROM node:22-slim AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY scripts/ scripts/
+COPY src/ src/
+RUN npm run build
+
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -25,6 +34,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CONTACT_LABEL="Get in touch"
 
 WORKDIR /app
+
+# The Python package of BI Components is installed from the repository (./python in the requirements):
+# its build reads the version in package.json and copies dist/
+COPY package.json package.json
+COPY --from=build /repo/dist/ dist/
+COPY python/ python/
 
 # An application needs only one of the two servers; the image carries both, and httpx for the tests
 COPY docs/examples/playground/servers/fastapi/requirements.txt requirements-fastapi.txt

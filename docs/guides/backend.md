@@ -180,24 +180,44 @@ def named(spec: dict, countries: list[str]) -> dict:
 - each expression is one expression: no statement, sub-query, comment or `;`;
 - the viewer's rights are added as filters, which apply to every row before any expression is computed.
 
-The library does exactly this, and builds the SQL (DuckDB dialect) from the query. Its functions are plain JavaScript, with no browser needed. In a Node server:
+The library does exactly this, and builds the SQL (DuckDB dialect) from the query. It does so in Python (`pip install bi-components`) and in JavaScript, where its functions need no browser. Both run the same test cases:
 
-``` js
-import { compileSQL } from 'bi-components/src/connectors/sql_compiler.js';
-import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+=== "Python"
 
-const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
+    ``` python
+    from bi_components import compile_sql, restrict_filters, validate_spec
 
-function expressions(spec, countries) {
-  const sql = compileSQL(
-    { ...spec, filters: restrictFilters(spec.filters, { country: countries }) },  // the viewer's rights
-    { tables: TABLES, dateColumns: { orders: 'date' } },                         // throws for anything else
-  );
-  return { rows: runOnYourDatabase(sql), meta: {} };   // keyed by the expressions: row['sum(revenue)']
-}
-```
+    TABLES = {"orders": ["date", "country", "channel", "category", "quantity", "revenue"]}
 
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<ui-filter>` and clicks instead. `restrictFilters` keeps a click on an allowed country and refuses one outside the viewer's scope. In another language, apply the same rules with a SQL parser before writing the query, or let a small Node service answer this mode.
+    def expressions(spec: dict, countries: list[str]) -> dict:
+        spec = validate_spec(spec, max_limit=1000)                                    # a clean copy, or a QueryError
+        spec["filters"] = restrict_filters(spec["filters"], {"country": countries})   # the viewer's rights
+        sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"})       # raises for anything else
+        cursor = db.cursor().execute(sql)
+        names = [column[0] for column in cursor.description]                          # the expressions: row["sum(revenue)"]
+        return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
+    ```
+
+=== "JavaScript"
+
+    ``` js
+    import { compileSQL } from 'bi-components/src/connectors/sql_compiler.js';
+    import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+
+    const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
+
+    function expressions(spec, countries) {
+      const sql = compileSQL(
+        { ...spec, filters: restrictFilters(spec.filters, { country: countries }) },  // the viewer's rights
+        { tables: TABLES, dateColumns: { orders: 'date' } },                         // throws for anything else
+      );
+      return { rows: runOnYourDatabase(sql), meta: {} };   // keyed by the expressions: row['sum(revenue)']
+    }
+    ```
+
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition): the page filters with `<ui-filter>` and clicks instead. `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query. In another language, apply the same rules with a SQL parser before writing the query.
+
+The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
 
 **Refuse what you do not want.** A server with no dictionary of measures refuses `semantic`; one that exposes no table refuses `table`. The error text is shown in the component that asked.
 

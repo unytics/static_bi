@@ -167,13 +167,21 @@ const SAFE_WORDS = new Set(`
   date timestamp varchar text integer int bigint double float decimal numeric boolean interval
 `.trim().split(/\s+/));
 
+// What an expression never holds outside its string literals. Quotes, `;`, comments and `\` (statements, and
+// text the checks below would not read as the engine does). `$`: in DuckDB $$...$$ is a string too, so
+// $$'$$ || (select ...) || $$'$$ would hide a sub-query between what looks like two quotes. U+200B and U+2060:
+// invisible characters DuckDB reads as a space and `\s` does not, so read_csv\u200b('x') would not look like a call.
+const FORBIDDEN_CHARACTERS = /['"`;$\\\u200b\u2060]|--|\/\*/;
+// "(from sales)" is a whole sub-query in DuckDB (select * from sales): `from` never comes first after a parenthesis.
+const opensGroup = (before) => /\(\s*$/.test(before);
+
 export function validateExpression(expression, columns = []) {
   if (typeof expression !== 'string' || !expression.trim() || expression.length > 500) {
     throw new Error('Invalid expression');
   }
   // A trailing alias ("sum(ca) as ca") only ever becomes a quoted column name: the SQL part is what is checked.
   const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' ');
-  if (/['";\\]|--|\/\*/.test(withoutStrings)) {
+  if (FORBIDDEN_CHARACTERS.test(withoutStrings)) {
     throw new Error(`Forbidden characters in expression: ${expression}`);
   }
   let depth = 0;
@@ -187,12 +195,15 @@ export function validateExpression(expression, columns = []) {
     throw new Error(`Forbidden unbalanced parentheses in expression: ${expression}`);
   }
   const known = new Set(columns.map((column) => column.toLowerCase()));
-  for (const match of withoutStrings.matchAll(/[A-Za-z_]\w*/g)) {
+  // A word: letters of any alphabet (every character that is neither ASCII nor a space), since DuckDB takes them in
+  // a name. With ASCII letters only, a column whose whole name is in another alphabet was never looked at.
+  for (const match of withoutStrings.matchAll(/(?:[A-Za-z_]|[^\x00-\x7f\s])(?:\w|[^\x00-\x7f\s])*/g)) {
     const word = match[0].toLowerCase();
     // `from` is only accepted inside a call: extract(year from date), substring(x from 2)
     const before = withoutStrings.slice(0, match.index);
     const inCall = before.split('(').length > before.split(')').length;
-    if (!known.has(word) && !SAFE_WORDS.has(word) && !(word === 'from' && inCall)) {
+    const fromInCall = word === 'from' && inCall && !opensGroup(before);
+    if (word === 'from' ? !fromInCall : !known.has(word) && !SAFE_WORDS.has(word)) {
       throw new Error(`Unknown column or forbidden keyword "${match[0]}" in expression: ${expression}`);
     }
   }
@@ -205,11 +216,14 @@ export function validateExpression(expression, columns = []) {
 // the engine behind `resolveQuery` knows, or refuses.
 const FORBIDDEN_WORDS = new Set(`
   select from where union intersect except join with values returning
+  table pivot unpivot show describe summarize
   insert update delete merge drop create alter truncate rename replace
   attach detach copy export import pragma install load call set reset use
   execute exec prepare deallocate grant revoke vacuum checkpoint begin commit rollback
   current_user session_user user current_role current_catalog current_schema system_user
 `.trim().split(/\s+/));
+// The second line: in DuckDB each starts a sub-query with no `select`, as (pivot other_table using max(secret)).
+// All six are reserved words there: none can be the name of a column in an expression.
 // `replace` is also a string function: allowed when it is called, as replace(name, 'a', 'b')
 const SAFE_CALLS = new Set(['replace']);
 
@@ -218,7 +232,7 @@ export function checkExpression(expression) {
     throw new Error('Invalid expression');
   }
   const withoutStrings = sql(expression).replace(/'(?:[^']|'')*'/g, ' ');
-  if (/['"`;$\\]|--|\/\*/.test(withoutStrings)) {
+  if (FORBIDDEN_CHARACTERS.test(withoutStrings)) {
     throw new Error(`Forbidden characters in expression: ${expression}`);
   }
   let depth = 0;
@@ -236,8 +250,8 @@ export function checkExpression(expression) {
     const before = withoutStrings.slice(0, match.index);
     const inCall = before.split('(').length > before.split(')').length;
     const called = /^\s*\(/.test(withoutStrings.slice(match.index + match[0].length));
-    if (word === 'from' && inCall) {
-      continue;  // extract(year from date), substring(x from 2); a sub-query is refused by its `select`
+    if (word === 'from' && inCall && !opensGroup(before)) {
+      continue;  // extract(year from date), substring(x from 2); a sub-query is refused by its `select`, or by `from` coming first
     }
     if (FORBIDDEN_WORDS.has(word) && !(called && SAFE_CALLS.has(word))) {
       throw new Error(`Forbidden keyword "${match[0]}" in expression: ${expression}`);

@@ -12,14 +12,14 @@ The interface and the logic are shared. Only the server differs, and **you only 
 
 | Server | Choose it when | Run it (from the root of the repository) |
 |---|---|---|
-| **[FastAPI](servers/fastapi)** | Your application is a web page with an HTTP backend. This is the one behind the live address. | `pip install -r docs/examples/playground/servers/fastapi/requirements.txt` then `uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000` |
-| **[Streamlit](servers/streamlit)** | Your team already builds with Streamlit. [Live](https://unytics.io/bi-components/examples/playground-streamlit/) | `pip install -r docs/examples/playground/servers/streamlit/requirements.txt` then `streamlit run docs/examples/playground/servers/streamlit/app.py` |
+| **[FastAPI](servers/fastapi)** | Your application is a web page with an HTTP backend. This is the one behind the live address. | `npm ci && npm run build`, `pip install -r docs/examples/playground/servers/fastapi/requirements.txt` then `uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000` |
+| **[Streamlit](servers/streamlit)** | Your team already builds with Streamlit. [Live](https://unytics.io/bi-components/examples/playground-streamlit/) | `npm ci && npm run build`, `pip install -r docs/examples/playground/servers/streamlit/requirements.txt` then `streamlit run docs/examples/playground/servers/streamlit/app.py` |
 
 Both serve the same page and give the same answers (a test checks it). The page says which one served it, under the reply box.
 
 The FastAPI server also answers [`fastapi-direct.md`](../fastapi-direct.md), a Markdown page of the documentation site that calls its `POST api/queries` without a frame: the same endpoint, nothing more to deploy.
 
-The first start downloads two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. No npm needed: the page imports the published build of BI Components.
+The first start downloads two open-source fonts from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The data is `docs/examples/data/orders.csv`. The page imports the published build of BI Components. `npm run build` is for the Python package (`python/`), which the requirements install from this repository and which carries the built files; an application of your own writes `bi-components` in its requirements and needs no npm.
 
 The visitor's browser needs internet access: each dashboard loads BI Components from this site, daisyUI and the Tailwind runtime from jsDelivr (see [What the frame loads](#what-the-frame-loads)).
 
@@ -32,7 +32,7 @@ playground/
 │   └── playground_ui.css
 ├── core/                what any server needs; no web framework in it
 │   ├── playground.py        viewer profiles, what the interface shows, how a batch of queries is answered
-│   ├── semantic_engine.py   DuckDB engine, validation of every query, fail-closed row-level security
+│   ├── semantic_engine.py   DuckDB engine; every query validated and row-level security applied with the Python package
 │   ├── bundler.py           the code of the interface, with where it imports BI Components from
 │   ├── conversations.py     the recorded conversations and the HTML of each dashboard
 │   ├── system_prompt.md     what a model is given: the components, the CSS framework and the data dictionary

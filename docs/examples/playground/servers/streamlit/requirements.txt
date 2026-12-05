@@ -1,2 +1,5 @@
 streamlit>=1.56.0
 duckdb>=2.0.1
+# The Python package of BI Components, from this repository. Install from its root, after `npm ci && npm run build`:
+# the package carries dist/. In an application of your own, write: bi-components[streamlit]
+./python

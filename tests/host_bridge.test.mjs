@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HostBridge, sanitizeSpec, sanitizeFilters, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
+import { readFileSync } from 'node:fs';
+import { HostBridge, sanitizeSpec, sanitizeFilters, sanitizeDateRange, restrictFilters, buildSrcdoc, buildDashboardDocument, buildCsp, DEFAULT_CSP, embedDashboard } from '../src/connectors/host-bridge.js';
 import * as published from '../src/bi-components-host.js';
 
 function setup(options = {}) {
@@ -137,40 +138,38 @@ test('params: dropped unless the Host validates them', () => {
   assert.deepEqual(sanitizeSpec(table, { sanitizeParams }).params, { scope: 'all' });
 });
 
-test('strict types: names are lists of strings, filters hold plain values', () => {
-  const config = {};
-  const bad = [
-    semantic({ metrics: [] }),
-    semantic({ metrics: 'revenue' }),
-    semantic({ metrics: [{ sql: '1' }] }),
-    semantic({ dimensions: 'region' }),
-    semantic({ attributes: [42] }),
-    semantic({ filters: { ['x'.repeat(201)]: 'x' } }),
-    semantic({ filters: { region: { $ne: null } } }),
-    semantic({ filters: { region: [['nested']] } }),
-    semantic({ filters: ['region'] }),
-    semantic({ date_range: ['2026-01-01'] }),
-    semantic({ date_range: ['2026-01-01', "2026-11-30' or 1=1"] }),
-    semantic({ date_granularity: 'second' }),
-    semantic({ period_comparison_method: 'drop' }),
-    semantic({ sort_by: 'gross_margin' }),  // not part of the query
-    semantic({ limit: 1e9 }),
-    semantic({ limit: '5' }),
-    null, 42, [], { mode: 'other' },
-  ];
-  for (const spec of bad) {
-    assert.throws(() => sanitizeSpec(spec, config), Error, JSON.stringify(spec));
+// What a query, its filters and the rights of a viewer become: the cases are data, in tests/fixtures/. The Python
+// package (python/src/bi_components/spec.py) is a port of these functions, and python/tests/test_fixtures.py
+// reads the same files. A case added here fails there until it is ported. `error` is the whole message.
+const fixtures = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+
+function checkFixture(fixture, run, expected) {
+  if ('error' in fixture) {
+    assert.throws(run, { message: fixture.error });
   }
-  const good = sanitizeSpec(semantic({
-    dimensions: ['store_code'], attributes: ['city'], date_granularity: 'month', period_comparison_method: 'yoy',
-    sort_by: 'city', sort_ascending: true, filters: {},
-  }), config);
-  assert.equal(good.sort_by, 'city');
-  assert.equal(good.filters, null);
-  assert.deepEqual(sanitizeFilters({ region: 'a', channel: ['b', 3, true] }), { region: 'a', channel: ['b', 3, true] });
-  // Which names exist is for resolveQuery to say: they reach it as they are
-  assert.deepEqual(sanitizeSpec(semantic({ metrics: ['salaries'], dimensions: ['password'], filters: { secret: 'x' } }), config).metrics, ['salaries']);
-});
+  else {
+    assert.deepEqual(run(), expected);
+  }
+}
+
+for (const fixture of fixtures('validate_spec')) {
+  test(`sanitizeSpec, ${fixture.name}`, () => {
+    const { max_limit: maxLimit, time_column: timeColumn, values_metric: valuesMetric, comparisons, state } = fixture.config || {};
+    const config = { maxLimit, timeColumn, valuesMetric, comparisons, state: state && { filters: state.filters, dateRange: state.date_range } };
+    checkFixture(fixture, () => sanitizeSpec(fixture.raw, config), fixture.spec);
+  });
+}
+
+for (const fixture of fixtures('filters')) {
+  test(fixture.name, () => {
+    const run = {
+      sanitize_filters: () => sanitizeFilters(fixture.filters),
+      sanitize_date_range: () => sanitizeDateRange(fixture.date_range),
+      restrict_filters: () => restrictFilters(fixture.filters, fixture.row_level_filters),
+    }[fixture.function];
+    checkFixture(fixture, run, fixture.result);
+  });
+}
 
 test('resolveQuery refuses the names it does not know: its error reaches the component', async () => {
   const { sent, receive } = setup({
@@ -186,41 +185,6 @@ test('resolveQuery refuses the names it does not know: its error reaches the com
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ metrics: ['salaries'] }) });
   assert.equal(sent.at(-1).reqId, 'q1');
   assert.equal(sent.at(-1).error, 'Unknown metric: salaries');
-});
-
-test('a dimension without metric asks for the values of that dimension (ui-filter)', () => {
-  const values = { mode: 'semantic', metrics: [], dimensions: ['region'], filters: null, date_range: null, sort_by: 'region', sort_ascending: true };
-  const clean = sanitizeSpec(values);
-  assert.deepEqual(clean.metrics, []);
-  assert.deepEqual(clean.dimensions, ['region']);
-  assert.equal(clean.sort_by, 'region');
-  // Engines that need a metric: the Host names the one to use
-  assert.deepEqual(sanitizeSpec(values, { valuesMetric: 'revenue' }).metrics, ['revenue']);
-  assert.deepEqual(sanitizeSpec({ ...values, metrics: undefined }).metrics, []);
-  // Still refused: neither metric nor dimension
-  assert.throws(() => sanitizeSpec({ mode: 'semantic', metrics: [] }), /metrics is required/);
-});
-
-test('row-level security is an intersection: a click on an allowed value still narrows the result', () => {
-  const allowed = { store_code: ['M001', 'M002', 'M003'] };
-  assert.deepEqual(restrictFilters(null, allowed), { store_code: ['M001', 'M002', 'M003'] });
-  assert.deepEqual(restrictFilters({ channel: 'Web' }, allowed), { channel: 'Web', store_code: ['M001', 'M002', 'M003'] });
-  assert.deepEqual(restrictFilters({ store_code: 'M001' }, allowed), { store_code: 'M001' });               // the user's click is kept
-  assert.deepEqual(restrictFilters({ store_code: ['M003', 'M001'] }, allowed), { store_code: ['M003', 'M001'] });
-  assert.deepEqual(restrictFilters({ store_code: ['M001', 'M999'] }, allowed), { store_code: 'M001' });     // out of scope values are dropped
-  assert.deepEqual(restrictFilters({ store_code: [] }, allowed), { store_code: ['M001', 'M002', 'M003'] });
-  assert.throws(() => restrictFilters({ store_code: 'M999' }, allowed), /Access denied/);
-  assert.throws(() => restrictFilters({ store_code: ['M998', 'M999'] }, allowed), /Access denied/);
-  assert.deepEqual(restrictFilters({ region: 'Bretagne' }, { region: 'Bretagne' }), { region: 'Bretagne' });
-  assert.throws(() => restrictFilters({ region: 'Bretagne' }, { region: 'Île-de-France' }), /Access denied/);
-  assert.deepEqual(restrictFilters({ region: 'Bretagne' }, {}), { region: 'Bretagne' });
-});
-
-test('a time series can be sorted on its time column', () => {
-  const config = {};
-  assert.equal(sanitizeSpec(semantic({ date_granularity: 'month', sort_by: 'date' }), config).sort_by, 'date');
-  assert.equal(sanitizeSpec(semantic({ date_granularity: 'month', sort_by: 'mois' }), { ...config, timeColumn: 'mois' }).sort_by, 'mois');
-  assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' }), config), /Invalid sort_by/);  // no time column without granularity
 });
 
 test('named queries reach resolveQuery with the selection the Host holds; it decides which names exist', async () => {
@@ -551,7 +515,8 @@ test('the dashboard document escapes what the Host gives, and blocks declarative
 });
 
 test('row-level security fails closed: an empty scope is an access error, never "no filter"', () => {
-  for (const empty of [[], null, undefined]) {
+  // [] and null are in tests/fixtures/filters.json; undefined cannot be written in JSON
+  for (const empty of [undefined]) {
     assert.throws(() => restrictFilters(null, { store_code: empty }), /Access denied: no access to any store_code/);
     assert.throws(() => restrictFilters({ store_code: 'M001' }, { store_code: empty }), /Access denied/);
     assert.throws(() => restrictFilters({ region: 'Bretagne' }, { region: ['Bretagne'], store_code: empty }), /Access denied/);
@@ -584,11 +549,7 @@ test('refuses an iframe that is not sandbox="allow-scripts" only', () => {
 });
 
 test('what the iframe sends is bounded: filter values, number of filters, error reports', async () => {
-  const long = 'x'.repeat(257);
-  assert.throws(() => sanitizeFilters({ region: long }), /at most 256 characters/);
-  assert.throws(() => sanitizeFilters({ region: ['ok', long] }), /at most 256 characters/);
-  assert.throws(() => sanitizeFilters(Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`d${i}`, 'x']))), /Too many filters/);
-  assert.deepEqual(sanitizeFilters({ region: 'x'.repeat(256) }), { region: 'x'.repeat(256) });
+  const long = 'x'.repeat(257);  // what sanitizeFilters makes of it: tests/fixtures/filters.json
 
   const errors = [];
   const changes = [];

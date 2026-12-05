@@ -11,6 +11,8 @@ import os
 import time
 from functools import lru_cache
 
+from bi_components import QueryError
+
 from .bundler import FRONTEND, REPO_ROOT, build_host_component_js, components_url
 from .conversations import CONVERSATIONS
 from .semantic_engine import METRICS, SemanticEngine
@@ -101,7 +103,7 @@ def run_query(payload, profile_id) -> dict:
     """One answer. Errors go back to the component that asked."""
     try:
         return engine().query(payload, row_level_filters(profile_id))
-    except PermissionError as error:
+    except QueryError as error:  # refused by the package: its message is written for the dashboard
         return {"error": str(error)}
     except Exception as error:  # noqa: BLE001 - shown in the component, like any refused query
         return {"error": f"Invalid query: {error}"}

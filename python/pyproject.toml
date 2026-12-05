@@ -1,0 +1,39 @@
+# The Python package of BI Components: `pip install bi-components`, `import bi_components`.
+#
+# setup.py does the two things this file cannot say: it takes the version from the package.json of the
+# repository, and copies dist/bi-components.js and dist/bi-components-host.js into the package.
+# So, from the root of the repository: `npm ci && npm run build`, then `pip install ./python`.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bi-components"
+dynamic = ["version"]
+description = "BI Components for a Python server: checks the queries of the dashboards, compiles them to SQL, answers them from FastAPI or Streamlit."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["dashboard", "bi", "analytics", "web-components", "fastapi", "streamlit", "duckdb"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+
+[project.optional-dependencies]
+# `bi_components.streamlit.dashboard`. The rest of the package needs nothing.
+streamlit = ["streamlit>=1.56"]
+
+[project.urls]
+Documentation = "https://unytics.io/bi-components/guides/python/"
+Repository = "https://github.com/unytics/bi-components"
+Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# frontend/: the Streamlit component and the two built files. pyproject.toml: read by Streamlit (see that file).
+bi_components = ["frontend/*.js", "pyproject.toml"]

@@ -1,0 +1,7 @@
+[
+  {"name":"columns in any case, expressions on known columns","filters":{"1":"x","channel":"Web","Country":["FR"],"date_trunc('month', date)":"2026-01-01","date_trunc('month', created_at)":"2026-01-01"},"columns":["date","country","revenue"],"result":{"Country":["FR"],"date_trunc('month', date)":"2026-01-01"}},
+  {"name":"no filter","filters":null,"columns":["a"],"result":{}},
+  {"name":"SQL keywords and type names are not columns","filters":{"cast(created_at as date)":"2026-01-01","extract(year from created_at)":2026,"cast(other as date)":"x","date":"not a column here"},"columns":["created_at","revenue"],"result":{"cast(created_at as date)":"2026-01-01","extract(year from created_at)":2026}},
+  {"name":"columns named like keywords","filters":{"date":"2026-01-01","year":2026},"columns":["date","year"],"result":{"date":"2026-01-01","year":2026}},
+  {"name":"a column name inside a string is text","filters":{"'date'":"x","concat(country, 'date')":"y"},"columns":["date","country"],"result":{"concat(country, 'date')":"y"}}
+]

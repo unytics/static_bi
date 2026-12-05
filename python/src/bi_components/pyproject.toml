@@ -1,0 +1,10 @@
+# Read by Streamlit, not by pip. Streamlit looks for this file in the installed packages to learn which
+# components they bring and where their files are: `st.components.v2.component("bi-components.dashboard", ...)`
+# (bi_components/streamlit.py) then gets the files of frontend/ served by the Streamlit server.
+# The package itself is described by the pyproject.toml of the python/ folder of the repository.
+[project]
+name = "bi-components"
+
+[[tool.streamlit.component.components]]
+name = "dashboard"
+asset_dir = "frontend"

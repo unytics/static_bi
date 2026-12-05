@@ -18,6 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from bi_components import QueryError  # noqa: E402
+
 from core import bundler, playground  # noqa: E402
 from core.conversations import CONVERSATIONS  # noqa: E402
 from core.semantic_engine import DIMENSIONS, METRICS, NAMED_QUERIES, PARAMS, SemanticEngine, restrict_filters, validate_spec  # noqa: E402
@@ -92,14 +94,13 @@ class BundlerTest(unittest.TestCase):
         self.assertIn("return escapeHtml(source)", js)
         self.assertIn("profile: inst.ui.profile, queries:", js)  # who is looking travels with every batch
 
-    def test_the_streamlit_example_follows_the_same_rules(self):
-        js = self.build(template=HERE.parent / "streamlit-basic" / "dashboard_component.js")
-        for left in ("__BI_COMPONENTS_HOST__", "__RESOURCES__"):
-            self.assertNotIn(left, js)
-        self.assertIn(f'import {{ embedDashboard }} from "{HOST}";', js)
-        self.assertIn('embedDashboard(parentElement.querySelector(".bic-host-root"), {', js)
-        self.assertNotIn("srcdoc", js)
-        self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
+    def test_the_streamlit_example_uses_the_package(self):
+        example = HERE.parent / "streamlit-basic"
+        source = (example / "app.py").read_text(encoding="utf-8")
+        self.assertIn("from bi_components.streamlit import dashboard", source)
+        self.assertEqual(list(example.glob("*.js")), [])  # the component and its JavaScript come with the package
+        for own in ("st.components", "embedDashboard(", "srcdoc", "pending_queries"):
+            self.assertNotIn(own, source)
 
     def test_fonts_are_embedded_when_they_can_be_fetched(self):
         css = bundler.font_faces(self.cache, lambda url: b"font")
@@ -157,19 +158,19 @@ class RowLevelSecurityTest(unittest.TestCase):
     def test_intersection(self):
         self.assertEqual(restrict_filters(None, self.ALLOWED), {"country": ["France", "Germany", "Spain"]})
         self.assertEqual(restrict_filters({"channel": "Web"}, self.ALLOWED), {"channel": "Web", "country": ["France", "Germany", "Spain"]})
-        self.assertEqual(restrict_filters({"country": "France"}, self.ALLOWED), {"country": ["France"]})  # a click still narrows
-        self.assertEqual(restrict_filters({"country": ["Spain", "Italy"]}, self.ALLOWED), {"country": ["Spain"]})
+        self.assertEqual(restrict_filters({"country": "France"}, self.ALLOWED), {"country": "France"})  # a click still narrows
+        self.assertEqual(restrict_filters({"country": ["Spain", "Italy"]}, self.ALLOWED), {"country": "Spain"})
         self.assertEqual(restrict_filters({"country": "Italy"}, {}), {"country": "Italy"})
 
     def test_fails_closed(self):
         for empty in ([], None):
-            with self.subTest(allowed=empty), self.assertRaisesRegex(PermissionError, "Access denied"):
+            with self.subTest(allowed=empty), self.assertRaisesRegex(QueryError, "Access denied"):
                 restrict_filters(None, {"country": empty})
-            with self.subTest(allowed=empty, asked="France"), self.assertRaisesRegex(PermissionError, "Access denied"):
+            with self.subTest(allowed=empty, asked="France"), self.assertRaisesRegex(QueryError, "Access denied"):
                 restrict_filters({"country": "France"}, {"country": empty})
-        with self.assertRaisesRegex(PermissionError, "Access denied"):
+        with self.assertRaisesRegex(QueryError, "Access denied"):
             restrict_filters({"country": "Italy"}, self.ALLOWED)
-        with self.assertRaisesRegex(PermissionError, "Access denied"):
+        with self.assertRaisesRegex(QueryError, "Access denied"):
             restrict_filters({"country": ["Italy", "Belgium"]}, self.ALLOWED)
 
 
@@ -272,9 +273,9 @@ class EngineTest(unittest.TestCase):
         values = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["country"]}, western_europe)["rows"]
         self.assertEqual(len(values), 3)  # filter controls only list what the user may see
         for filters, allowed in (({"country": "Italy"}, western_europe), (None, {"country": []}), (None, {"country": None})):
-            with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(PermissionError, "Access denied"):
+            with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(QueryError, "Access denied"):
                 self.engine.query(semantic(filters=filters) if filters else semantic(), allowed)
-        with self.assertRaisesRegex(PermissionError, "Access denied"):
+        with self.assertRaisesRegex(QueryError, "Access denied"):
             self.engine.query({"mode": "named", "name": "category_mix"}, {"country": []})
 
 

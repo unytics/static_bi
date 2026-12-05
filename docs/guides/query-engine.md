@@ -131,7 +131,7 @@ A score card shows the variation as a colored badge; a line or bar chart draws t
 }
 ```
 
-Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })` does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
+Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. Accept this mode once your server checks it: the table is one you expose, every word of every expression is one of its columns or a safe function, and the viewer's rights are added as filters. The library's `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, does all of it and writes the SQL: see [SQL expressions and named queries](backend.md#3-sql-expressions-and-named-queries). In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check.
 
 **`"named"`: a query by its name.** A script calls `dashboard.query('category_mix')`, and your code receives `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }` with the selection of the page. The definition stays on your side; answer `{ rows, meta }` of any shape, and refuse a name you do not know.
 
@@ -151,23 +151,42 @@ The library carries them without reading them. In the sandbox they are **dropped
 
 A switch for the whole page is an *option*: `<ui-filter option="exclude_discounts" type="toggle">`. Options are not part of a query; read them where you send it, and every component asks again when one changes:
 
-``` js
-// Sandbox: the Host holds the state of the dashboard
-resolveQuery: (query) => callYourEngine({ ...query, options: dashboard.state.options }),
+=== "JavaScript"
 
-// <source-api>: `body` can be a function of the dashboard
-document.querySelector('source-api').body = (dashboard) => ({ options: dashboard.filters.getOptions() });
-```
+    ``` js
+    // Sandbox: the Host holds the state of the dashboard
+    resolveQuery: (query) => callYourEngine({ ...query, options: dashboard.state.options }),
+
+    // <source-api>: `body` can be a function of the dashboard
+    document.querySelector('source-api').body = (dashboard) => ({ options: dashboard.filters.getOptions() });
+    ```
+
+=== "Python"
+
+    ``` python
+    # Streamlit: `dashboard` of the package puts the options next to each query
+    def resolve(spec):
+        options = spec.get("options") or {}
+        ...
+
+    # <source-api>, with the `body` of the JavaScript tab: they come once, in the body of the request
+    @app.post("/api/queries")
+    def queries(body: dict):
+        options = body.get("options") or {}
+        return answer_batch(body, lambda spec: resolve(spec, options))
+    ```
 
 ## What your server must check
 
 The page, and the Host of a sandbox, run in the viewer's browser. Whatever they check, anyone can call your endpoint with any query. Treat it as any public API:
 
 - **Rebuild each query from lists you own.** Measures, dimensions, granularities and comparisons are looked up in your dictionary; an unknown name or an unexpected field is refused.
-- **Check SQL expressions word by word** before they enter a query: a table you expose, its columns, safe functions, one expression each. `compileSQL(spec, { tables })` does it; with no such check, refuse `mode: "table"`. No other text of a query ever becomes SQL.
+- **Check SQL expressions word by word** before they enter a query: a table you expose, its columns, safe functions, one expression each. `compileSQL(spec, { tables })` does it, as `compile_sql(spec, tables=...)` in Python; with no such check, refuse `mode: "table"`. No other text of a query ever becomes SQL.
 - **Pass values as query parameters**: filter values, dates, limits.
 - **Bound everything**: the number of rows, of names, of filter values, the length of a text.
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-The engine of the playground does all of this in 250 lines of Python, on DuckDB: [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py). The [backend guide](backend.md#2-the-endpoint) has a shorter one to start from.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks).
+
+The engine of the playground adds its dictionary of measures to them, in 200 lines of Python on DuckDB: [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py). The [backend guide](backend.md#2-the-endpoint) has a shorter one to start from.

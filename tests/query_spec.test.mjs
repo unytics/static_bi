@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseMeasures, parseSort, buildQuerySpec, isAggregate, splitAlias, displayName } from '../src/query_spec.js';
 
 test('parseMeasures ignores commas inside SQL parentheses', () => {
@@ -24,11 +25,13 @@ test('parseSort reads the historical "expression desc" syntax', () => {
   assert.deepEqual(parseSort(''), { sort_by: null, sort_ascending: null });
 });
 
+// Shared with the Python package, which ports these two functions (python/tests/test_fixtures.py reads the same file)
+const shared = JSON.parse(readFileSync(new URL('./fixtures/query_spec.json', import.meta.url), 'utf8'));
+
 test('isAggregate', () => {
-  assert.equal(isAggregate('avg(stock_value)'), true);
-  assert.equal(isAggregate('count(distinct id)'), true);
-  assert.equal(isAggregate('nb_stars'), false);
-  assert.equal(isAggregate("strftime(month, '%Y')"), false);
+  for (const { text, result } of shared.filter((fixture) => fixture.function === 'is_aggregate')) {
+    assert.equal(isAggregate(text), result, text);
+  }
 });
 
 test('table attribute -> mode "table"', () => {
@@ -119,11 +122,9 @@ test('sort-asc attribute and default sort', () => {
 });
 
 test('splitAlias only reads a trailing, top-level alias', () => {
-  assert.deepEqual(splitAlias('sum(ca) as ca'), { expression: 'sum(ca)', alias: 'ca' });
-  assert.deepEqual(splitAlias('sum(ca) AS "Chiffre d\'affaires"'), { expression: 'sum(ca)', alias: "Chiffre d'affaires" });
-  assert.deepEqual(splitAlias('cast(d as date)'), { expression: 'cast(d as date)', alias: null });
-  assert.deepEqual(splitAlias('max(cast(d as date)) as last_day'), { expression: 'max(cast(d as date))', alias: 'last_day' });
-  assert.deepEqual(splitAlias('revenue'), { expression: 'revenue', alias: null });
+  for (const { text, result } of shared.filter((fixture) => fixture.function === 'split_alias')) {
+    assert.deepEqual(splitAlias(text), result, text);
+  }
   assert.equal(displayName('sum(ca) as ca'), 'ca');
   assert.equal(displayName('sum(ca)'), 'sum(ca)');
 });
