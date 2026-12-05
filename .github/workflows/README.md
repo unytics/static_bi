@@ -25,10 +25,11 @@ Builds the site with mkdocs (`mkdocs.yml` at the root, pages in [`docs/`](../../
 
 Once GitHub Pages serves the new version, the workflow purges everything under `unytics.io/bi-components` from the Cloudflare cache, so visitors get it at once. This uses the `CLOUDFLARE_API_TOKEN` secret, which needs the **Cache Purge** permission on the `unytics.io` zone; without it the site is still published and the step only shows a warning.
 
-## `preview-docs.yml`: preview of the `dev` branch on Cloudflare Pages
+## `preview-docs.yml`: previews of the `dev` branch and of pull requests on Cloudflare Pages
 
 Every push to `dev` builds the site as `publish-docs.yml` does, and deploys it to the Cloudflare Pages project `bi-components-dev`: what the next merge into `main` will publish. The address is `https://bi-components-dev.pages.dev/bi-components/`, unless that name is taken on `pages.dev`: the address in use is in the summary of each run, and on the pull request of the branch (environment `dev`).
 
+- Every pull request from a branch of this repository gets its own preview, of the site as it would be once merged: `https://pr-<number>.bi-components-dev.pages.dev/bi-components/`, updated at each push. The address is on the pull request ("View deployment", environment `pull-request-preview`). A pull request from a fork gets none: its runs cannot read the secrets.
 - The project is created by the first run. Nothing to set up in Cloudflare.
 - The site is served under `/bi-components`, as on `unytics.io`, and its pages load the components built from `dev`.
 - The Python examples (playground, Streamlit) are not deployed: their links lead to the published ones, and the page that calls the playground's API ([`fastapi-direct`](../../docs/examples/fastapi-direct.md)) is answered by the published server. This is the job of [`cloudflare/preview/_worker.js`](cloudflare/preview/_worker.js).
