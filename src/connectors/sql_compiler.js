@@ -214,11 +214,14 @@ export function validateExpression(expression, columns = []) {
 // the engine behind `resolveQuery` knows, or refuses.
 const FORBIDDEN_WORDS = new Set(`
   select from where union intersect except join with values returning
+  table pivot unpivot show describe summarize
   insert update delete merge drop create alter truncate rename replace
   attach detach copy export import pragma install load call set reset use
   execute exec prepare deallocate grant revoke vacuum checkpoint begin commit rollback
   current_user session_user user current_role current_catalog current_schema system_user
 `.trim().split(/\s+/));
+// The second line: in DuckDB each starts a sub-query with no `select`, as (pivot other_table using max(secret)).
+// All six are reserved words there: none can be the name of a column in an expression.
 // `replace` is also a string function: allowed when it is called, as replace(name, 'a', 'b')
 const SAFE_CALLS = new Set(['replace']);
 
