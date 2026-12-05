@@ -1,5 +1,9 @@
-# Deploys the documentation site of the dev branch to Cloudflare Pages, on every push to dev:
-# a preview of what the next merge into main will publish at https://unytics.io/bi-components/.
+# Deploys the documentation site to Cloudflare Pages, to look at it before it is published at
+# https://unytics.io/bi-components/:
+# - on every push to dev: the preview of the next merge into main, at https://<project>.pages.dev/bi-components/;
+# - on every pull request from a branch of this repository: the site as it would be once merged, at
+#   https://pr-<number>.<project>.pages.dev/bi-components/. The address is shown on the pull request
+#   ("View deployment"). A pull request from a fork gets none: it cannot read the secrets.
 #
 # The site is served under /bi-components, as on unytics.io. The Python examples are not part of
 # it: they stay those of main (see cloudflare/preview/_worker.js).
@@ -11,10 +15,11 @@ name: Preview documentation
 on:
   push:
     branches: [dev]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: preview-docs
+  group: preview-docs-${{ github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -22,14 +27,19 @@ permissions:
 
 jobs:
   deploy:
-    if: github.ref_name == 'dev'
+    if: >-
+      (github.event_name != 'pull_request' && github.ref_name == 'dev') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    # Shows the address of the preview on the pull request of the branch
+    # Shows the address of the preview on the pull request
     environment:
-      name: dev
+      name: ${{ github.event_name == 'pull_request' && 'pull-request-preview' || 'dev' }}
       url: ${{ steps.deploy.outputs.url }}
     env:
       PROJECT: bi-components-dev   # Cloudflare Pages project, created on the first run
+      # The branch of the deployment in Cloudflare Pages: `dev` is the production one, `pr-12` gets its own address
+      PAGES_BRANCH: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'dev' }}
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -75,10 +85,13 @@ jobs:
             exit 1
           fi
 
-          npx --yes wrangler@4 pages deploy preview --project-name "$PROJECT" --branch dev \
-            --commit-hash "$GITHUB_SHA" --commit-message "$(git log -1 --format=%s)"
+          npx --yes wrangler@4 pages deploy preview --project-name "$PROJECT" --branch "$PAGES_BRANCH" \
+            --commit-hash "$COMMIT" --commit-message "$PAGES_BRANCH"
 
           # The name of the project may be taken on pages.dev: Cloudflare then adds a suffix to the address
           domain=$(project | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+          if [ "$PAGES_BRANCH" != dev ]; then
+            domain="$PAGES_BRANCH.$domain"   # a branch other than the production one is served at <branch>.<project>.pages.dev
+          fi
           echo "url=https://$domain/bi-components/" >> "$GITHUB_OUTPUT"
-          echo "Preview of \`$GITHUB_SHA\`: https://$domain/bi-components/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview of \`$COMMIT\`: https://$domain/bi-components/" >> "$GITHUB_STEP_SUMMARY"
