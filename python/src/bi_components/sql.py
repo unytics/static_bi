@@ -110,7 +110,7 @@ def _where_clause(spec: dict, date_columns: dict[str, str] | None = None) -> str
         if not isinstance(date_range, (list, tuple)) or len(date_range) < 2 or not all(isinstance(date, str) and _DATE.fullmatch(date) for date in date_range[:2]):
             fail('date_range must be ["YYYY-MM-DD", "YYYY-MM-DD"]')
         start, end = date_range[:2]
-        conditions.append(f"cast({date_column} as date) between date '{start}' and date '{end}'")
+        conditions.append(f"cast({text(date_column)} as date) between date '{start}' and date '{end}'")
     return f"where {' and '.join(conditions)}" if conditions else ""
 
 
@@ -132,6 +132,8 @@ def compile_sql(spec: dict, *, tables: dict[str, list[str]] | None = None, date_
     """
     if not isinstance(spec, dict) or spec.get("mode") != "table" or not truthy(spec.get("table")):
         fail('compileSQL only accepts a QuerySpec with mode "table"')
+    if not isinstance(spec["table"], str):  # the JavaScript writes String(table): ["sales"] reads as sales
+        fail(f"Invalid table: {text(spec['table'])[:50]}")
     if tables is not None:  # an empty dict is a list of tables too: it allows none
         validate_table_spec(spec, tables)
     limit = None if spec.get("limit") is None else parse_int(spec["limit"])
@@ -232,18 +234,23 @@ SAFE_WORDS = frozenset("""
 """.split())
 
 _IDENTIFIER = pattern(r"[A-Za-z_]\w*")
-_FORBIDDEN_STRICT = pattern(r"""['";\\]|--|/\*""")
-_FORBIDDEN = pattern(r"""['"`;$\\]|--|/\*""")
+# What an expression never holds outside its string literals. Quotes, `;`, comments and `\` (statements, and
+# text the checks below would not read as the engine does). `$`: in DuckDB $$...$$ is a string too, so
+# $$'$$ || (select ...) || $$'$$ would hide a sub-query between what looks like two quotes. U+200B and U+2060:
+# invisible characters DuckDB reads as a space and `\s` does not, so read_csv\u200b('x') would not look like a call.
+_FORBIDDEN_CHARACTERS = pattern(r"""['"`;$\\\u200b\u2060]|--|/\*""")
+# "(from sales)" is a whole sub-query in DuckDB (select * from sales): `from` never comes first after a parenthesis.
+_OPENS_GROUP = pattern(r"\(\s*\Z")
 _CALLED = pattern(r"\s*\(")
 
 
-def _without_strings(expression: Any, forbidden: re.Pattern) -> str:
+def _without_strings(expression: Any) -> str:
     """The first checks of an expression, the same in both modes. Returns its SQL without the string literals."""
     if not isinstance(expression, str) or is_blank(expression) or length(expression) > 500:
         fail("Invalid expression")
     # A trailing alias ("sum(ca) as ca") only ever becomes a quoted column name: the SQL part is what is checked.
     without_strings = _STRING.sub(" ", _sql(expression))
-    if forbidden.search(without_strings):
+    if _FORBIDDEN_CHARACTERS.search(without_strings):
         fail(f"Forbidden characters in expression: {expression}")
     depth = 0
     for char in without_strings:
@@ -257,14 +264,15 @@ def _without_strings(expression: Any, forbidden: re.Pattern) -> str:
 
 def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = ()) -> str:
     """One SQL expression over `columns`, and nothing else. Returns it, or raises `QueryError`."""
-    without_strings = _without_strings(expression, _FORBIDDEN_STRICT)
+    without_strings = _without_strings(expression)
     known = {column.lower() for column in columns}
     for match in _IDENTIFIER.finditer(without_strings):
         word = match[0].lower()
         # `from` is only accepted inside a call: extract(year from date), substring(x from 2)
         before = without_strings[:match.start()]
         in_call = before.count("(") > before.count(")")
-        if word not in known and word not in SAFE_WORDS and not (word == "from" and in_call):
+        from_in_call = word == "from" and in_call and not _OPENS_GROUP.search(before)
+        if (not from_in_call) if word == "from" else (word not in known and word not in SAFE_WORDS):
             fail(f'Unknown column or forbidden keyword "{match[0]}" in expression: {expression}')
     return expression
 
@@ -287,14 +295,14 @@ SAFE_CALLS = frozenset(["replace"])
 def check_expression(expression: str) -> str:
     """One SQL expression, with no statement, sub-query, comment or unsafe function. Its words are not
     checked against a list of columns: use `validate_expression` for that."""
-    without_strings = _without_strings(expression, _FORBIDDEN)
+    without_strings = _without_strings(expression)
     for match in _IDENTIFIER.finditer(without_strings):
         word = match[0].lower()
         before = without_strings[:match.start()]
         in_call = before.count("(") > before.count(")")
         called = _CALLED.match(without_strings, match.end()) is not None
-        if word == "from" and in_call:
-            continue  # extract(year from date), substring(x from 2); a sub-query is refused by its `select`
+        if word == "from" and in_call and not _OPENS_GROUP.search(before):
+            continue  # extract(year from date), substring(x from 2); a sub-query is refused by its `select`, or by `from` coming first
         if word in FORBIDDEN_WORDS and not (called and word in SAFE_CALLS):
             fail(f'Forbidden keyword "{match[0]}" in expression: {expression}')
         if called and word not in SAFE_WORDS:

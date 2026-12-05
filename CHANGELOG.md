@@ -12,6 +12,10 @@ Not released yet.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
 - A Python package, in `python/` (`import bi_components`; not on PyPI yet): `validate_spec`, `restrict_filters` and `compile_sql`, ports of `sanitizeSpec`, `restrictFilters` and `compileSQL` that run the same test cases (`tests/fixtures/`), `answer_batch` for the protocol of `<source-api>`, and `bi_components.streamlit.dashboard`, a sandboxed dashboard in a Streamlit app with no CDN. The playground and the Streamlit example use it: install them after `npm run build`, and the row-level security of the playground now refuses with the messages of the library. See the [Python guide](https://unytics.io/bi-components/guides/python/).
 
+### Fixed
+
+- The checks of table-mode expressions (`validateExpression`, `checkExpression`, so `sanitizeSpec` and `compileSQL` with `tables`, and their Python ports) refuse three things DuckDB reads differently from them. A `$` or a backtick in strict mode: `$$'$$ || (select ...) || $$'$$` is two dollar-quoted strings around a sub-query for DuckDB, and was read as one quoted string. `from` right after a parenthesis: `(from other_table)` is a whole sub-query in DuckDB. The invisible characters U+200B and U+2060 outside a string: DuckDB reads them as spaces, so `read_csv\u200b('...')` did not look like a call. An expression that held one of these is now refused with "Forbidden characters" or "Forbidden keyword"; `extract(year from date)` and `substring(x from 2)` still pass.
+
 ## 1.4.0
 
 Dashboards answered by your own backend with `<source-api>`, and components that follow their attributes, so they work in React, Vue and Svelte as in a plain page. Nothing to change in dashboards, pages or Hosts written for 1.3.

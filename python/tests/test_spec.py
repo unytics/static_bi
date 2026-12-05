@@ -93,6 +93,12 @@ class CompileSqlTest(unittest.TestCase):
         for wrong, message in (({"metrics": "sum(revenue)"}, "metrics must be a list"), ({"dimensions": 5}, "dimensions must be a list"), ({"filters": ["region"]}, "filters must be an object")):
             with self.subTest(wrong=wrong), self.assertRaisesRegex(QueryError, message):
                 compile_sql({**TABLE, **wrong})
+        # A table that is not a text: the JavaScript writes String(table). Refused, with or without a list of tables
+        for table in (["sales"], {"sales": 1}, 5, True):
+            with self.subTest(table=table), self.assertRaisesRegex(QueryError, "Invalid table|Unknown table"):
+                compile_sql({**TABLE, "table": table}, date_columns={"sales": "date"})
+            with self.subTest(table=table, strict=True), self.assertRaisesRegex(QueryError, "Invalid table|Unknown table"):
+                compile_sql({**TABLE, "table": table}, tables={"sales": ["region", "revenue"]})
 
 
 class JavaScriptValuesTest(unittest.TestCase):

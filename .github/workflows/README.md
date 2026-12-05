@@ -39,7 +39,7 @@ It uses the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets described
 
 ## `deploy-playground.yml`: the Python examples on Cloud Run
 
-Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (the interface prepared at build time, tests run during the build; BI Components is imported from the site) and deploys it as three Cloud Run services, on every push to `main` that touches the examples. It can also be started by hand from the Actions tab, on `main`.
+Builds one image from [`docs/examples/playground`](../../docs/examples/playground) (the interface prepared at build time, tests run during the build; BI Components is imported from the site, except in the basic Streamlit example, which shows the build carried by the Python package) and deploys it as three Cloud Run services, on every push to `main` that touches the examples or the Python package (`python/`), which the image installs. It can also be started by hand from the Actions tab, on `main`.
 
 | Service | Runs (`SERVER`) | Address on `unytics.io` |
 |---|---|---|
