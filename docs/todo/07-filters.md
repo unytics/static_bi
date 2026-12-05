@@ -83,6 +83,10 @@ Options of the page already exist: `<ui-filter option="...">` calls `dashboard.f
 - `depends-on="*"` means every other filter and the period.
 - A filter must never depend on its own dimension: remove it from the list.
 
+### A bug to fix on the way
+
+Found while building [item 8](08-url-state.md), present before it. A page with two `<ui-filter dimension="...">` that both have `default` logs `TypeError: Cannot read properties of undefined (reading 'querySelectorAll')`: the default of the second fires `update()` on the first while its control is still loading. Reproduce it in a browser test first, then make `update()` wait for (or skip until) the control is built.
+
 ## Files
 
 | File | Change |
