@@ -202,6 +202,29 @@ test('mergeState: the other parameters are kept as they are written', () => {
   assert.equal(mergeState('f%2Eregion=South&f.a+b=c', state), 'f.region=North');
 });
 
+test('mergeState reads the names as decodeState does: a parameter is never written twice', () => {
+  // a broken escape in a name, an encoded name, "+" for a space
+  const addresses = ['f.%zz=1', 'f.a%2=1&utm=x', 'o.%zz=1', 'f.%zz=1&f.%25zz=2', 'f%2Ea=1&f.a+b=2&f.%61=3', 'o.%78=1&%zz=1&f.a=%zz'];
+  for (const address of addresses) {
+    const state = decodeState(address);
+    const written = mergeState(address, state);
+    assert.deepEqual(decodeState(written), state, `${address} -> ${written}`);
+    assert.equal(mergeState(written, state), written, address);
+  }
+  assert.equal(mergeState('f.%zz=1&utm=%zz', decodeState('f.%zz=1&utm=%zz')), 'utm=%zz&f.%25zz=1');
+  // in a page: read then written, any number of times, the address stays the same
+  for (const address of ['/d?f.%zz=1&utm=x', '/d??f.a=1&f.b=2', '/d?utm=x&?f.a=1', '/d#?f.a=1&f.%zz=2']) {
+    const mode = address.includes('#') ? 'hash' : undefined;
+    const win = fakeWindow(address);
+    const state = readUrlState({ window: win, mode });
+    writeUrlState(state, { window: win, mode });
+    const once = win.location.search + win.location.hash;
+    assert.deepEqual(readUrlState({ window: win, mode }), state, address);
+    writeUrlState(readUrlState({ window: win, mode }), { window: win, mode });
+    assert.equal(win.location.search + win.location.hash, once, address);
+  }
+});
+
 test('readUrlState: only the keys the address has', () => {
   assert.deepEqual(readUrlState({ window: fakeWindow('/dashboard') }), {});
   assert.deepEqual(readUrlState({ window: fakeWindow('/dashboard?utm_source=mail') }), {});

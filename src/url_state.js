@@ -148,24 +148,19 @@ export function decodeState(searchParams, { prefix = '' } = {}) {
 }
 
 
-// The name of a raw `name=value` piece of a query string, or null when it cannot be read
+// The name of a raw `name=value` piece of a query string, read as decodeState reads it (URLSearchParams: a
+// broken escape such as "%zz" is kept as text). Read another way, a parameter decodeState takes as a filter
+// would not be recognized here, and would be written a second time at each change.
 function nameOf(piece) {
-  try {
-    return decodeURIComponent(piece.split('=', 1)[0].replace(/\+/g, ' '));
-  }
-  catch {
-    return null;
-  }
+  const [name = ''] = new URLSearchParams(`&${piece.split('=', 1)[0]}`).keys();
+  return name;
 }
 
 // A query string (without "?" or "#") with the state in place of the one it had. The other parameters are
 // kept as they are written, to the character: "#chapter-2" stays "#chapter-2".
 export function mergeState(query, state, { prefix = '' } = {}) {
   const key = keys(prefix);
-  const others = String(query || '').split('&').filter((piece) => {
-    const name = piece && nameOf(piece);
-    return piece && (name === null || !owns(name, key));
-  });
+  const others = String(query || '').split('&').filter((piece) => piece && !owns(nameOf(piece), key));
   const own = encodeState(state, { prefix }).toString();
   return [...others, ...(own ? [own] : [])].join('&');
 }
@@ -178,7 +173,9 @@ const part = (mode) => (mode === 'hash' ? 'hash' : 'search');
 //   embedDashboard(container, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState });
 // `mode: 'hash'` uses the fragment (#f.region=North) instead of the query string.
 export function readUrlState({ prefix = '', mode, window: win = globalThis.window } = {}) {
-  const { filters, dateRange, options } = decodeState(String(win?.location?.[part(mode)] || '').slice(1), { prefix });
+  // ("&": URLSearchParams would drop a second "?", which writeUrlState keeps as part of a name)
+  const params = new URLSearchParams(`&${String(win?.location?.[part(mode)] || '').slice(1)}`);
+  const { filters, dateRange, options } = decodeState(params, { prefix });
   return {
     ...(Object.keys(filters).length ? { filters } : {}),
     ...(dateRange ? { dateRange } : {}),
