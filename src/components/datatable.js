@@ -1,5 +1,5 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
-import { parseFormats } from '../format.js';
+import { formatDelta, parseFormats, readDelta } from '../format.js';
 import { displayName } from '../query_spec.js';
 import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
 
@@ -12,6 +12,7 @@ import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpe
 // - search: a search box, which filters the rows already loaded
 // - page-size: the rows loaded are shown by pages
 // - bars, heatmap, deltas: measures drawn as a bar behind the number, a shade of the cell, a signed and colored value
+// - compare (named measures): a column "Δ" next to each measure, its variation versus the comparison period
 
 // A flag is on when the attribute is there, unless it says "false"
 const on = (value) => value !== undefined && value !== 'false';
@@ -31,6 +32,7 @@ class DataTable extends ChartElement {
       th, td { border-bottom: 1px solid var(--bic-border, #ddd); padding: .45em .6em; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
       th { position: sticky; top: 0; background: var(--bic-bg, #fff); cursor: pointer; user-select: none; white-space: nowrap; }
       th:hover { color: var(--bic-primary, #00bdd6); }
+      th:not([data-column]) { cursor: default; color: inherit; }
       td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       tbody tr[data-value] { cursor: pointer; }
       tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -80,7 +82,7 @@ class DataTable extends ChartElement {
         this.redraw();
         this.contentElement.querySelector('.bic-scroll').scrollTop = 0;
       }
-      else if (header) {
+      else if (header?.dataset.column !== undefined) {
         // Same column again: reverse the order
         const ascending = this.sort?.sort_by === header.dataset.column ? !this.sort.sort_ascending : false;
         this.sort = { sort_by: header.dataset.column, sort_ascending: ascending };
@@ -171,7 +173,7 @@ class DataTable extends ChartElement {
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
     const picked = (attribute) => pickColumns(attribute, names);
     const [bars, heatmap, deltas] = [picked(this.getAttribute('bars')), picked(this.getAttribute('heatmap')), picked(this.getAttribute('deltas'))];
-    const columns = names.map((name) => ({
+    const columns = names.flatMap((name) => [{
       name,
       label: meta.labels?.[name] || displayName(name),
       format: formats[name] ?? formats[displayName(name)],
@@ -179,12 +181,24 @@ class DataTable extends ChartElement {
       bars: bars.includes(name) ? columnScale(rows, name) : null,
       heatmap: heatmap.includes(name) ? columnScale(rows, name) : null,
       delta: deltas.includes(name),
-    }));
+    },
+    // With `compare`, the answer names the column that holds the comparison value of a measure: its
+    // variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
+    ...(typeof meta.comparisons?.[name] === 'string' && spec.metrics?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
+    ]);
     const by = this.by;
     const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
+    // (the total row is another answer, with its own `meta`)
+    const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : row[column.name]);
     // A delta is written with its sign: +4.2%
-    const signed = (value) => typeof value === 'number' && value > 0;
-    const text = (row, column) => (column.delta && signed(row[column.name]) ? '+' : '') + formatValue(row[column.name], column.format);
+    const signed = (number) => typeof number === 'number' && number > 0;
+    const text = (row, column, answer) => {
+      const number = value(row, column, answer);
+      if (column.variation_of) {
+        return number === null ? '—' : formatDelta(number);
+      }
+      return (column.delta && signed(number) ? '+' : '') + formatValue(number, column.format);
+    };
     // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
     const found = this.has_search ? searchRows(rows, columns, this.search_text, text) : rows;
     const page = pageOf(found, this.page, this.page_size);
@@ -194,17 +208,18 @@ class DataTable extends ChartElement {
     // searched and paged
     this.row_values = shown.map((row) => (by ? row[by] : undefined));
 
-    const cell = (row, column) => `<td${this.cell_look(row[column.name], column)}>${escapeHtml(text(row, column))}</td>`;
+    const cell = (row, column) => `<td${this.cell_look(value(row, column), column)}>${escapeHtml(text(row, column))}</td>`;
     const arrow = (column) => (spec.sort_by !== column.name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
-    const header = columns.map((column) => `
+    const header = columns.map((column) => (column.variation_of ? `<th class="number">${escapeHtml(column.label)}</th>` : `
       <th class="${column.number ? 'number' : ''}" data-column="${escapeHtml(column.name)}">${escapeHtml(column.label)}${arrow(column)}</th>
-    `).join('');
+    `)).join('');
     const body = shown.map((row, index) => `
       <tr data-index="${index}" ${by ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
         ${columns.map((column) => cell(row, column)).join('')}
       </tr>
     `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(t('Aucune ligne ne correspond', 'No matching row'))}</td></tr>`;
-    const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, text)}</table>`;
+    const total_cell = (column) => `<td${this.cell_look(value(totals.rows[0], column, totals.meta), column, { total: true })}>${escapeHtml(text(totals.rows[0], column, totals.meta))}</td>`;
+    const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, total_cell)}</table>`;
     if (!this.has_tools) {
       this.contentElement.innerHTML = table;
       return;
@@ -267,15 +282,14 @@ class DataTable extends ChartElement {
   }
 
   // The total row: "Total" in the first column, nothing under the other dimensions and attributes
-  total_row(totals, columns, spec, text) {
+  total_row(totals, columns, spec, cell) {
     if (!totals) {
       return '';
     }
     const metrics = spec.metrics || [];
-    const row = totals.rows[0];
     const cells = columns.map((column, index) => (
       index === 0 ? `<td>${escapeHtml(t('Total', 'Total'))}</td>` :
-      metrics.includes(column.name) ? `<td${this.cell_look(row[column.name], column, { total: true })}>${escapeHtml(text(row, column))}</td>` :
+      metrics.includes(column.variation_of ?? column.name) ? cell(column) :
       '<td></td>'
     ));
     return `<tfoot><tr>${cells.join('')}</tr></tfoot>`;

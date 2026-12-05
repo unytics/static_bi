@@ -1023,6 +1023,63 @@ await check('data table · bars, heatmap, deltas: drawn from the rows loaded, wi
   await api.close();
 });
 
+await check('data table · compare: the variation of each measure in a column named Δ', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  // A fake semantic API: with a comparison, each row holds the value of the previous period
+  const stores = [
+    { store: 'Lyon', city: 'Lyon', revenue: 1200, revenue_prev: 1000, margin_rate: 0.3, growth: 0.2 },
+    { store: 'Paris', city: 'Paris', revenue: 900, revenue_prev: 1000, margin_rate: 0.2, growth: -0.1 },
+    { store: 'Nice', city: 'Nice', revenue: 500, revenue_prev: 0, margin_rate: 0.25, growth: 0 },  // opened this year: no variation
+  ];
+  await page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    const answer = (spec) => {
+      const compared = Boolean(spec.period_comparison_method);
+      const keep = ({ revenue_prev, ...row }) => (compared ? { ...row, revenue_prev } : row);
+      const rows = spec.dimensions ? stores : [{ revenue: 2600, revenue_prev: 2000, margin_rate: 0.26, growth: 0.3 }];
+      return { rows: rows.map(keep), meta: { formats: { margin_rate: 'pct', growth: 'pct' }, labels: { revenue: 'Revenue' }, ...(compared ? { comparisons: { revenue: 'revenue_prev' } } : {}) } };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/data_table_api.html`);
+  await settle(page);
+  const headers = () => page.evaluate(() => [...window.bic.find('data-table').shadowRoot.querySelectorAll('th')].map((header) => header.textContent.trim()));
+  const column = (index) => page.evaluate((i) => [...window.bic.find('data-table').shadowRoot.querySelectorAll('tbody tr, tfoot tr')].map((row) => `${row.cells[i].textContent.trim()} ${row.cells[i].className}`), index);
+
+  step('without compare: the columns declared, and no other');
+  assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'margin_rate', 'growth']);
+
+  step('with compare: Δ next to the measure that has a comparison value, in the rows and in the total row');
+  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'yoy'));
+  await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('th').length === 6);
+  await settle(page);
+  assert.deepEqual(await headers(), ['store', 'city', 'Revenue ▼', 'Δ', 'margin_rate', 'growth']);
+  assert.deepEqual(Object.values(requests.at(-1).queries).map((spec) => spec.period_comparison_method), ['yoy', 'yoy']);
+  assert.deepEqual(await column(3), ['+20% number up', '-10% number down', '— number', '+30% number up']);
+  // The other columns did not move
+  assert.deepEqual(await column(5), ['+20% number up', '-10% number down', '0% number', '+30% number up']);
+
+  step('the search reads Δ as it is written');
+  await page.locator('data-table .bic-search').fill('-10%');
+  assert.deepEqual(await column(0), ['Paris ', 'Total ']);
+  await page.locator('data-table .bic-search').fill('');
+
+  step('a click on Δ sorts nothing: the engine has no such column');
+  const sent = requests.length;
+  await page.locator('data-table th').nth(3).click();
+  await page.waitForTimeout(300);
+  assert.equal(requests.length, sent);
+  await page.locator('data-table th').nth(4).click();
+  await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('th')[4].textContent.includes('▼'));
+  assert.equal(Object.values(requests.at(-1).queries)[0].sort_by, 'margin_rate');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

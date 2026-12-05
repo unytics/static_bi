@@ -289,6 +289,7 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `bars` | Measures, by name or alias, drawn with a bar behind the number: `bars="Revenue"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
 | `heatmap` | Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: `heatmap="Price"`. |
 | `deltas` | Measures that are variations: `deltas="Growth"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+| `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as `deltas`. The total row has it too. |
 
 Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
 

@@ -71,7 +71,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
 | `time_col` | The name of the time column of a time series | Charts with `granularity` and no `by`. |
-| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart. |
+| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
 
@@ -117,7 +117,7 @@ When this query fails, the table shows its rows without the total row.
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
 ```
 
-A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
+A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
 ### The values of a dimension
 
