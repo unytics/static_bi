@@ -63,6 +63,8 @@
     
   
   
+  
+  
     
   
   <meta property="og:type" content="website">
@@ -1312,6 +1314,30 @@ Measures:
 Dimensions:
 {{dimensions}}
 </code></pre></div>
+<p>Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://unytics.io/bi-components/dist/components-reference.txt"><code>components-reference.txt</code></a></td>
+<td>Every tag with an example and its attributes, in about 120 lines: paste it in your system prompt.</td>
+</tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/dist/bi-components.manifest.json"><code>bi-components.manifest.json</code></a></td>
+<td>The same as data (types, allowed values, required attributes), for a tool. Also <code>import { MANIFEST } from 'bi-components/manifest'</code>.</td>
+</tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/llms.txt"><code>llms.txt</code></a>, <a href="https://unytics.io/bi-components/llms-full.txt"><code>llms-full.txt</code></a></td>
+<td>This documentation as plain text, for an agent that codes with BI Components: the list of pages, and all of them in one file.</td>
+</tr>
+</tbody>
+</table>
+<p>Both files of the first two rows are in the npm package, so jsDelivr serves the ones of a fixed version: <code>https://cdn.jsdelivr.net/npm/bi-components@&lt;version&gt;/dist/components-reference.txt</code>.</p>
 <p>Things that work well in practice:</p>
 <ul>
 <li><strong>Give labels and units</strong> with each measure (<code>avg_order_value: Average order value (eur)</code>), so the model picks the right one from a business question.</li>

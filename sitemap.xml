@@ -1,95 +1,94 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://unytics.io/bi-components/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/components/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/compare/evidence/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/compare/mosaic/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/compare/nao/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/compare/streamlit/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/examples/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/examples/conference-proposals/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/examples/fastapi-direct/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/examples/github-stars/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/api/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/backend/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/custom-charts/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/customization/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/frameworks/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/generative-ai/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/install/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/python/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/query-engine/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/sandbox/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/security/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/static-page/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
 </urlset>

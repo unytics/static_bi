@@ -1,0 +1,50 @@
+# BI Components
+
+> AI-generated dashboards, safe to embed. Open-source HTML tags for dashboards: sandboxed, no build step.
+
+## Main pages
+
+- [Home](https://unytics.io/bi-components/)
+- [Components](https://unytics.io/bi-components/components/)
+
+## Examples
+
+- [All examples](https://unytics.io/bi-components/examples/)
+
+## Examples · 1 · Static page
+
+- [GitHub stars](https://unytics.io/bi-components/examples/github-stars/)
+- [Conference proposals](https://unytics.io/bi-components/examples/conference-proposals/)
+
+## Examples · 2 · Your backend
+
+- [Dashboard on a FastAPI backend](https://unytics.io/bi-components/examples/fastapi-direct/)
+
+## Guides
+
+- [Get started](https://unytics.io/bi-components/guides/)
+- [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
+
+## Guides · The three setups
+
+- [1 · Static page](https://unytics.io/bi-components/guides/static-page/)
+- [2 · Your backend](https://unytics.io/bi-components/guides/backend/)
+- [3 · Sandbox](https://unytics.io/bi-components/guides/sandbox/)
+
+## Guides · Go further
+
+- [Answer the queries](https://unytics.io/bi-components/guides/query-engine/)
+- [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
+- [Theme, formats, language](https://unytics.io/bi-components/guides/customization/)
+- [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
+- [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
+- [Install and versions](https://unytics.io/bi-components/guides/install/)
+
+## Guides · Reference
+
+- [Security model](https://unytics.io/bi-components/guides/security/)
+- [JavaScript API](https://unytics.io/bi-components/guides/api/)
+
+## Optional
+
+- [All the pages in one file](https://unytics.io/bi-components/llms-full.txt)
