@@ -651,6 +651,265 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
+// ---------------------------------------------------------------------------
+// Download (attribute `download`, option `downloads` of embedDashboard)
+// ---------------------------------------------------------------------------
+
+import { readFileSync } from 'node:fs';
+
+// The file a click on the download button of a component gives: { name, text } (text: null for an image)
+async function downloaded(page, frame, selector, format) {
+  const waiting = page.waitForEvent('download', { timeout: 20000 });
+  await frame.locator(`${selector} .bic-download-button`).click();
+  if (format) {
+    await frame.locator(`${selector} .bic-download-menu [data-format="${format}"]`).click();
+  }
+  const download = await waiting;
+  const bytes = readFileSync(await download.path());
+  return { name: download.suggestedFilename(), bytes, text: bytes.toString('utf8') };
+}
+const BOM = '﻿';
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+await check('download in a page: the CSV of a table, of a chart and of a score card, the PNG of a chart', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/export.html`);
+  await settle(page);
+  const button = (id) => page.evaluate((i) => {
+    const element = document.getElementById(i).shadowRoot.querySelector('.bic-download');
+    return element ? { hidden: element.hidden, label: element.querySelector('button').getAttribute('aria-label'), menu: [...element.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent) } : null;
+  }, id);
+
+  step('which components have a button');
+  assert.deepEqual(await button('table'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('chart'), { hidden: false, label: 'Download', menu: ['CSV', 'PNG'] });
+  assert.deepEqual(await button('chart-csv'), { hidden: false, label: 'Download', menu: [] });
+  assert.deepEqual(await button('card'), { hidden: false, label: 'Download', menu: [] });
+  assert.equal(await button('table-empty').then((found) => found.hidden), true, 'no button on an empty component');
+  assert.equal(await button('table-none'), null, 'no button for a format the component does not have');
+  // Without the attribute, nothing is added to a component
+  for (const id of ['table-plain', 'card-plain']) {
+    assert.equal(await button(id), null);
+    assert.equal(await page.evaluate((i) => document.getElementById(i).dataset.download, id), undefined);
+    assert.equal(await page.evaluate((i) => document.getElementById(i).shadowRoot.querySelector('.bic-title').hidden, id), true);
+  }
+
+  step('the button shows when the pointer is over the component');
+  const opacity = () => page.evaluate(() => getComputedStyle(document.getElementById('table').shadowRoot.querySelector('.bic-download')).opacity);
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(300);
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {  // (always shown on a device without a pointer)
+    assert.equal(await opacity(), '0');
+  }
+  await page.hover('#table');
+  await page.waitForTimeout(300);
+  assert.equal(await opacity(), '1');
+
+  step('the CSV of a table');
+  const table = await downloaded(page, page, '#table');
+  assert.equal(table.name, 'stores.csv');
+  assert.deepEqual([...table.bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'a byte order mark, for Excel');
+  assert.equal(table.text, [
+    `${BOM}store,region,Revenue,Margin rate`,
+    `'=1+1,Bretagne,-12,0.125`,                       // a formula in the data is a text; the number stays a number
+    'Café Zoë,Île-de-France,1234.5,0.25',             // raw values, not "€1,235" and "25%"
+    '"Dupont, Fils ""& Co""",Bretagne,800,0.5',
+    '',
+  ].join('\r\n'));
+
+  step('the CSV and the PNG of a chart, from its menu');
+  const chart = await downloaded(page, page, '#chart', 'csv');
+  assert.equal(chart.name, 'revenue-by-region.csv');
+  assert.equal(chart.text, `${BOM}region,Revenue\r\nBretagne,788\r\nÎle-de-France,1234.5\r\n`);
+  assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-menu').hidden), true, 'the menu closes');
+  const image = await downloaded(page, page, '#chart', 'png');
+  assert.equal(image.name, 'revenue-by-region.png');
+  assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
+  // Twice the size of the chart, on the background of the theme (never transparent)
+  const pixel = await page.evaluate(async (base64) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${base64}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(picture, 0, 0);
+    const box = document.getElementById('chart').contentElement.getBoundingClientRect();
+    return { ratio: Math.round(10 * picture.width / box.width) / 10, corner: [...drawing.getImageData(1, 1, 1, 1).data] };
+  }, image.bytes.toString('base64'));
+  assert.deepEqual(pixel, { ratio: 2, corner: [255, 255, 255, 255] });
+
+  step('the CSV of a chart with breakdown-by: the long rows, one per label and series');
+  const breakdown = await downloaded(page, page, '#chart-breakdown');
+  assert.equal(breakdown.name, 'revenue-by-region-and-store.csv');
+  assert.deepEqual(breakdown.text.split('\r\n').sort(), [
+    '',
+    `${BOM}region,store,Revenue`,
+    'Bretagne,"Dupont, Fils ""& Co""",800',
+    `Bretagne,'=1+1,-12`,
+    'Île-de-France,Café Zoë,1234.5',
+  ].sort());
+
+  step('the keyboard: Enter opens the menu, the arrows walk it, a choice gives the focus back, Tab closes it');
+  const menuState = () => page.evaluate(() => {
+    const root = document.getElementById('chart').shadowRoot;
+    const active = root.activeElement;
+    return {
+      focus: active ? active.dataset.format || active.className : null,
+      open: !root.querySelector('.bic-download-menu').hidden,
+      expanded: root.querySelector('.bic-download-button').getAttribute('aria-expanded'),
+      shown: getComputedStyle(root.querySelector('.bic-download')).opacity,
+    };
+  });
+  await page.mouse.move(2, 2);
+  await page.locator('#chart .bic-download-button').focus();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await menuState(), { focus: 'bic-download-button', open: false, expanded: 'false', shown: '1' }, 'the button shows when it has the focus');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await menuState(), { focus: 'csv', open: true, expanded: 'true', shown: '1' });
+  await page.keyboard.press('ArrowDown');
+  assert.equal((await menuState()).focus, 'png');
+  await page.keyboard.press('ArrowDown');
+  assert.equal((await menuState()).focus, 'csv');
+  await page.keyboard.press('ArrowUp');
+  assert.equal((await menuState()).focus, 'png');
+  const chosen = page.waitForEvent('download', { timeout: 20000 });
+  await page.keyboard.press('Enter');
+  assert.equal((await chosen).suggestedFilename(), 'revenue-by-region.png');
+  assert.deepEqual(await menuState(), { focus: 'bic-download-button', open: false, expanded: 'false', shown: '1' }, 'the focus is back on the button');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  assert.equal((await menuState()).focus, 'png');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-menu').hidden);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await menuState(), { focus: null, open: false, expanded: 'false', shown: '0' }, 'a menu the focus left is closed');
+
+  step('one format: the button downloads at once; Escape closes a menu');
+  assert.equal((await downloaded(page, page, '#chart-csv')).name, 'sum-revenue.csv');
+  assert.equal((await downloaded(page, page, '#card')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
+  await page.locator('#chart .bic-download-button').click();
+  assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-button').getAttribute('aria-expanded')), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-menu').hidden), true);
+
+  step('in the dark theme, the PNG has the dark background, not a white or a transparent one');
+  const dark = await open(context, `${url}/tests/e2e/pages/export.html?theme=dark`);
+  await settle(dark);
+  const darkImage = await downloaded(dark, dark, '#chart', 'png');
+  const darkCorner = await dark.evaluate(async (base64) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${base64}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(picture, 0, 0);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--bic-bg)';
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+    probe.remove();
+    return { corner: [...drawing.getImageData(1, 1, 1, 1).data], last: [...drawing.getImageData(picture.width - 2, picture.height - 2, 1, 1).data], expected };
+  }, darkImage.bytes.toString('base64'));
+  assert.deepEqual(darkCorner.corner, [...darkCorner.expected, 255]);
+  assert.deepEqual(darkCorner.last, [...darkCorner.expected, 255]);
+  assert.ok(darkCorner.expected.every((channel) => channel < 80), `a dark background: ${darkCorner.expected}`);
+  assert.deepEqual(dark.problems, []);
+  await dark.close();
+
+  step('the attribute removed: the component is as it was');
+  await page.evaluate(() => document.getElementById('chart-csv').removeAttribute('download'));
+  await page.waitForFunction(() => !document.getElementById('chart-csv').shadowRoot.querySelector('.bic-download'));
+  assert.equal(await page.evaluate(() => document.getElementById('chart-csv').shadowRoot.querySelector('.bic-title').hidden), true);
+
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('download from a sandboxed dashboard: only when the Host passed downloads, checked and rate-limited by the Host', async () => {
+  // Posted by a script of the dashboard, as its author could write it
+  const post = (frame, file, times = 1) => frame.evaluate(([f, n]) => {
+    for (let k = 0; k < n; k += 1) {
+      window.parent.postMessage({ type: 'DOWNLOAD_REQ', file: f }, '*');
+    }
+  }, [file, times]);
+  const csv = { name: 'report.csv', type: 'text/csv', content: 'a,b\r\n' };
+
+  step('without the option: no button, and a request of the dashboard saves nothing');
+  let page = await open(context, `${url}/tests/e2e/pages/export_host.html`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  let saved = [];
+  page.on('download', (download) => saved.push(download.suggestedFilename()));
+  assert.equal(await frame.evaluate(() => typeof window.dashboard.download), 'undefined');
+  assert.equal(await frame.evaluate(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length), 0);
+  assert.match(await text(frame, 'data-table'), /Café Zoë/);
+  await post(frame, csv, 3);
+  await page.waitForTimeout(1500);
+  assert.deepEqual(saved, []);
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+
+  step('the option given later with configure: the buttons appear, with no new query');
+  await page.evaluate(() => window.embedded.configure({ downloads: true }));
+  await frame.waitForFunction(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length === 3);
+  await page.evaluate(() => window.embedded.configure({ downloads: false }));
+  await frame.waitForFunction(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length === 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('with downloads: true, the CSV of a sandboxed table');
+  page = await open(context, `${url}/tests/e2e/pages/export_host.html?downloads=on`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.bic.components().filter((element) => element.shadowRoot.querySelector('.bic-download')).length), 3);
+  const table = await downloaded(page, frame, 'data-table');
+  assert.equal(table.name, 'stores.csv');
+  assert.equal(table.text, `${BOM}Magasin,Revenue,margin_rate\r\nCafé Zoë,1234.5,0.25\r\n'=1+1,-12,0.125\r\n`);
+
+  step('the PNG of a sandboxed chart');
+  await page.waitForTimeout(1100);  // one download per second
+  const image = await downloaded(page, frame, 'bar-chart', 'png');
+  assert.equal(image.name, 'revenue-by-store.png');
+  assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
+
+  step('100 requests posted by a script: five files at most');
+  saved = [];
+  page.on('download', (download) => saved.push(download.suggestedFilename()));
+  await page.waitForTimeout(1100);
+  await post(frame, { ...csv, name: '../../evil.exe' }, 100);
+  await page.waitForFunction(() => window.errors.length >= 99, null, { timeout: 20000 });
+  await page.waitForTimeout(500);
+  assert.deepEqual(saved, ['evil.csv'], 'one file, under a name and an extension the Host rebuilt');
+  // Still refused after a few seconds: two downloads by the viewer, three by the script, five in the minute
+  for (let k = 0; k < 4; k += 1) {
+    await page.waitForTimeout(1100);
+    await post(frame, csv, 20);
+  }
+  await page.waitForFunction(() => window.errors.length >= 99 + 78, null, { timeout: 20000 });
+  await page.waitForTimeout(500);
+  assert.equal(saved.length, 3);
+  const errors = await page.evaluate(() => window.errors);
+  assert.ok(errors.every((message) => /^Rejected DOWNLOAD_REQ: too many downloads/.test(message)), errors.slice(0, 3).join('\n'));
+
+  step('a file that is not what it claims is refused');
+  await page.close();
+  // (on a fresh page: the minute of the previous one is spent)
+  page = await open(context, `${url}/tests/e2e/pages/export_host.html?downloads=on`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  saved = [];
+  page.on('download', (download) => saved.push(download.suggestedFilename()));
+  await post(frame, { name: 'chart.png', type: 'image/png', content: `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script>').toString('base64')}` });
+  await page.waitForTimeout(1100);
+  await post(frame, { name: 'page.html', type: 'text/html', content: '<script>alert(1)</script>' });
+  await page.waitForFunction(() => window.errors.length >= 2, null, { timeout: 20000 });
+  await page.waitForTimeout(500);
+  assert.deepEqual(saved, []);
+  assert.deepEqual(await page.evaluate(() => window.errors), ['Rejected DOWNLOAD_REQ: Not a PNG image', 'Rejected DOWNLOAD_REQ: Unsupported type: text/html']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

@@ -14,6 +14,7 @@
 // bi-components.js next to it. `HostBridge` and `buildSrcdoc` are its parts, exported for the tests.
 
 import { checkTableSpec } from './sql_compiler.js';
+import { CSV, PNG, EXTENSIONS, fileName, pngBytes, saveFile } from '../export.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -264,6 +265,46 @@ function refuseRemoved(options, where) {
   }
 }
 
+// Downloads asked by a dashboard (DOWNLOAD_REQ). A frame cannot prove that the viewer clicked: a dashboard
+// could drop files on the viewer's disk by itself. Hence the limits, per HostBridge, and the option being off
+// unless the Host asks.
+const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+const DOWNLOAD_INTERVAL_MS = 1000;   // one download per second
+const DOWNLOADS_PER_MINUTE = 5;
+
+// `downloads`: true, or a function called with each checked file. Any other value is a mistake of the Host,
+// refused rather than guessed.
+function checkDownloadsOption(options) {
+  const value = options?.downloads;
+  if (value !== undefined && typeof value !== 'boolean' && typeof value !== 'function') {
+    fail('downloads must be true, false or a function');
+  }
+}
+
+// A text of the frame quoted in a report of the Host: on one line, so that it cannot write a line of its own
+// in a log, nor hide what follows it (line breaks, escape sequences, right-to-left marks).
+const printable = (text) => text.replace(/[^\x20-\x7e]/g, '?');
+
+// Rebuilds a clean file from an untrusted message, or throws. The frame chooses neither the extension nor
+// the type the browser will see: a file is a CSV saved as text, or an image whose bytes are those of a PNG.
+export function sanitizeDownload(file) {
+  if (!file || typeof file !== 'object' || Array.isArray(file) || typeof file.content !== 'string') {
+    fail('Invalid file');
+  }
+  const { content } = file;
+  const type = [CSV, PNG].includes(file.type) ? file.type : fail(`Unsupported type: ${printable(clip(file.type, 50))}`);
+  // (a character is at most 3 bytes of UTF-8: the exact size of a text is only computed when it may fit)
+  if (content.length > MAX_DOWNLOAD_BYTES || (type === CSV && content.length * 3 > MAX_DOWNLOAD_BYTES && new TextEncoder().encode(content).length > MAX_DOWNLOAD_BYTES)) {
+    fail('File above 20 MB');
+  }
+  if (type === PNG && !pngBytes(content)) {
+    fail('Not a PNG image');
+  }
+  // The name the frame gave, without the extension it gave: "report.exe" becomes "report.png"
+  const base = clip(typeof file.name === 'string' ? file.name : '', 200).replace(/\.[A-Za-z0-9]{1,5}$/, '');
+  return { name: fileName(base, EXTENSIONS[type]), type, content };
+}
+
 export class HostBridge {
 
   // options:
@@ -273,9 +314,12 @@ export class HostBridge {
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
   // - maxPendingQueries: queries of the iframe running at the same time (200); the others are refused
+  // - downloads: true to save the files the dashboard asks to download (false: its requests are ignored), or a
+  //   function called with each checked file { name, type, content } before it is saved; returning false stops there
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
+    checkDownloadsOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -284,6 +328,7 @@ export class HostBridge {
       throw new Error('HostBridge needs <iframe sandbox="allow-scripts"> (and no other sandbox flag)');
     }
     this.pendingQueries = 0;
+    this.downloadTimes = [];  // when the last accepted downloads were, for the rate limit
     this.state = { filters: {}, dateRange: null, options: {}, variables: {}, theme: { mode: 'light' }, ...this.state };
     this.listener = (event) => this.handleMessage(event);
     this.target?.addEventListener('message', this.listener);
@@ -302,7 +347,12 @@ export class HostBridge {
   // Updates the Host state and pushes it to the iframe (no reload of the iframe needed).
   setState(partial = {}) {
     Object.assign(this.state, partial);
-    this.post({ type: 'STATE_SYNC', payload: this.state });
+    // `capabilities` tells the frame what this Host accepts: its components then show their download button
+    this.post({ type: 'STATE_SYNC', payload: this.acceptsDownloads() ? { ...this.state, capabilities: { downloads: true } } : this.state });
+  }
+
+  acceptsDownloads() {
+    return this.downloads === true || typeof this.downloads === 'function';
   }
 
   async handleMessage(event) {
@@ -327,6 +377,13 @@ export class HostBridge {
         break;
       case 'FILTER_SET':
         this.handleFilterSet(message);
+        break;
+      case 'DOWNLOAD_REQ':
+        // Without the `downloads` option the message does not exist, as for any unknown type
+        if (!this.acceptsDownloads()) {
+          return false;
+        }
+        await this.handleDownload(message);
         break;
       case 'DASHBOARD_READY':
         this.onReady?.();
@@ -362,6 +419,27 @@ export class HostBridge {
     }
     finally {
       this.pendingQueries -= 1;
+    }
+  }
+
+  async handleDownload({ file }) {
+    try {
+      // First, and whatever the request is worth: a dashboard cannot make the Host decode files in a loop
+      const now = Date.now();
+      this.downloadTimes = this.downloadTimes.filter((time) => now - time < 60000);
+      if (this.downloadTimes.length >= DOWNLOADS_PER_MINUTE || now - this.downloadTimes.at(-1) < DOWNLOAD_INTERVAL_MS) {
+        fail('too many downloads (one per second and five per minute at most)');
+      }
+      this.downloadTimes.push(now);
+      const clean = sanitizeDownload(file);
+      const downloads = this.downloads;
+      if (typeof downloads === 'function' && await downloads(clean) === false) {
+        return;  // refused, or handled, by the Host
+      }
+      saveFile(clean, this.target?.document);
+    }
+    catch (error) {
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected DOWNLOAD_REQ: ${clip(error?.message || error, 300)}` });
     }
   }
 
@@ -538,6 +616,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
+  'downloads',
 ];
 
 // Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
@@ -599,7 +678,11 @@ export function embedDashboard(container, options = {}) {
           fail(`configure takes the rules of embedDashboard (${BRIDGE_OPTIONS.filter((option) => option !== 'state').join(', ')}), not "${name}"`);
         }
       }
+      checkDownloadsOption(rules);
       Object.assign(bridge, rules);
+      if ('downloads' in rules) {
+        bridge.setState();  // the frame learns whether its components may show their download button
+      }
     },
     load(nextHtml, nextState = {}) {
       Object.assign(bridge.state, JSON.parse(selection), nextState);

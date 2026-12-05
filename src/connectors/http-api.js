@@ -17,6 +17,7 @@
 // signed-in user itself. This connector decides nothing about security.
 
 import { createDashboard, installDashboard } from '../dashboard.js';
+import { saveFile } from '../export.js';
 
 // Charts (sent at once) and score cards of the same render leave in the same request.
 const BATCH_WINDOW_MS = 10;
@@ -130,6 +131,7 @@ export function createHttpConnector(settings, options = {}) {
   const { dashboard, emit } = createDashboard({
     query,
     ready: () => win.document?.dispatchEvent(new CustomEvent('dashboard-rendered')),
+    download: (file) => saveFile(file, win.document),
   });
   // Every component asks again (as when the Host changes the variables)
   dashboard.refresh = () => emit('variables');

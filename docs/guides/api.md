@@ -43,11 +43,12 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `filters.getOptions()` / `filters.setOption(key, value)` | Options of the page (`period_comparison_method`, `date_granularity`, or any key of your own). |
 | `variables` | Read-only values given by the Host, such as `locale`. |
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
-| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`. Returns `unsubscribe()`. |
+| `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
 | `registerSource(config)` | Static page only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. |
 | `sql(query)` | Static page only. Runs raw SQL on the local database and returns the rows. |
 | `refresh()` | With `<source-api>` only. Every component asks again. |
+| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'` or `'image/png'`; `content` is a string, the text of the CSV or the data URL of the image. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
 The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`.
@@ -185,6 +186,7 @@ const dashboard = embedDashboard(container, options);
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
+| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
@@ -231,12 +233,13 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
-| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }` |
+| `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities: { downloads: true }` in the payload when the Host accepts downloads |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }` |
 | `QUERY_RES` | Host → frame | `{ reqId, rows, meta }` or `{ reqId, error }` |
 | `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
+| `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
 
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
@@ -257,7 +260,7 @@ const { dashboard } = createDashboard({
 installDashboard(dashboard);
 ```
 
-[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. The three [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
+[`createDashboard`](https://github.com/unytics/bi-components/blob/main/src/dashboard.js) provides everything else: the filters, the period, the options, the theme and the subscriptions. Add `download: saveFile` (from [`src/export.js`](https://github.com/unytics/bi-components/blob/main/src/export.js)) next to `query` for the components to offer their [download](../components.md#download) button; without it they show none. The three [existing connectors](https://github.com/unytics/bi-components/tree/main/src/connectors) are the examples to read. Load your connector with the modules of the components you use, instead of `bi-components.js`, which would install its own:
 
 ``` html
 <script type="module" src="my-connector.js"></script>

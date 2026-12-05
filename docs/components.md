@@ -64,6 +64,7 @@ Shared by charts, key figures and tables. An attribute changed after the first r
 | `limit` | The number of rows. | ✓ | ✓ |
 | `format` | `eur`, `pct`, `int` or `dec`: see [number formats](guides/customization.md#number-formats). With named measures, your server can give it. | ✓ | ✓ |
 | `title` | A title above the component. | ✓ | ✓ |
+| `download` | A download button on the component: see [Download](#download). | ✓ | ✓ |
 | `where` | A SQL condition for this component only. Static page only. | ✓ | |
 | `date-column` | The column the period applies to, when it is not the one of the table. | ✓ | |
 | `breakdown-limit` | With `breakdown-by`: how many series to keep, the biggest first (6). | ✓ | |
@@ -75,6 +76,41 @@ Shared by charts, key figures and tables. An attribute changed after the first r
 An alias gives the displayed name of an expression: `measure="sum(revenue) as Revenue"`.
 
 `granularity` and `compare` written without a value follow the page: a `<ui-filter option="date_granularity">` or `<ui-filter option="period_comparison_method">` then drives every component at once.
+
+### Download
+
+=== "Result"
+    <bar-chart
+      title="Revenue by country"
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      format="eur"
+      height="260px"
+      download>
+    </bar-chart>
+
+=== "HTML"
+    ``` html
+    <bar-chart
+      title="Revenue by country"
+      table="orders"
+      measure="sum(revenue) as Revenue"
+      by="country"
+      format="eur"
+      height="260px"
+      download>
+    </bar-chart>
+    ```
+
+`download` adds a small button at the top right of a chart, a key figure or a table. It shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
+
+- `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+- `png`, for charts: the image of the chart, on the background of the theme.
+
+`download` alone offers every format the component has, `download="csv"` that one only. With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
+
+There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
 
 ## Charts
 

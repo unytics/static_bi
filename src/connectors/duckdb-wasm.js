@@ -9,6 +9,7 @@
 // it, and neither a page without <source-table> nor a frame of embedDashboard downloads it.
 const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
 import { createDashboard, installDashboard } from '../dashboard.js';
+import { saveFile } from '../export.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
 
 export { compileSQL, validateTableSpec, validateExpression };
@@ -287,6 +288,7 @@ function duckdb() {
       query: (spec, options) => engine.query(spec, options),
       registerSource: (config) => engine.registerSource(config),
       ready: () => document.dispatchEvent(new CustomEvent('dashboard-rendered')),
+      download: (file) => saveFile(file),
     });
     engine.onSourceReady = (detail) => {
       (engine.viewWaiters || []).splice(0).forEach((resolve) => resolve());

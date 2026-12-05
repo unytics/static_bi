@@ -162,3 +162,31 @@ test('runtime errors are reported to the Host', () => {
   assert.match(errors[0].stack, /boom/);
   assert.equal(errors[1].message, 'async boom');
 });
+
+test('download: offered only when the Host says it takes them, and sent as DOWNLOAD_REQ', async () => {
+  const { dashboard, posted, receive } = setup();
+  // The Host of setup() says nothing about downloads: no method, so no button in the components
+  assert.equal(dashboard.download, undefined);
+  for (const capabilities of [undefined, null, {}, { downloads: false }, { downloads: 'true' }, { downloads: 1 }]) {
+    receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities } });
+    assert.equal(dashboard.download, undefined, JSON.stringify(capabilities));
+  }
+  // Only the Host can say so
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { downloads: true } } }, { postMessage() {} });
+  assert.equal(dashboard.download, undefined);
+
+  const changes = [];
+  dashboard.subscribe((change) => changes.push(change.type));
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { downloads: true } } });
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { downloads: true } } });
+  assert.deepEqual(changes, ['capabilities']);  // once: the components show their button
+  await dashboard.download({ name: 'revenue.csv', type: 'text/csv', content: 'a,b\r\n', other: 'not sent' });
+  assert.deepEqual(posted.at(-1), { type: 'DOWNLOAD_REQ', file: { name: 'revenue.csv', type: 'text/csv', content: 'a,b\r\n' }, target: '*' });
+  // `capabilities` is not a part of the state of the dashboard
+  assert.equal(dashboard.variables.capabilities, undefined);
+
+  // A Host that stops taking them
+  receive({ type: 'STATE_SYNC', payload: { filters: {} } });
+  assert.equal(dashboard.download, undefined);
+  assert.deepEqual(changes, ['capabilities', 'capabilities']);
+});

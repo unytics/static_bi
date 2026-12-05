@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Download from a sandboxed dashboard: the Host decides (export_host.html?downloads=on)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    #sandbox { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The dashboard given to the frame: written by someone else -->
+  <template id="dashboard-template">
+    <div style="padding: 1.5rem">
+      <score-card title="Revenue" measure="revenue" format="eur" download></score-card>
+      <bar-chart title="Revenue by store" measure="revenue" by="store" height="240px" download></bar-chart>
+      <data-table title="Stores" by="store" measures="revenue, margin_rate" download></data-table>
+    </div>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const rows = [
+      { store: 'Café Zoë', revenue: 1234.5, margin_rate: 0.25 },
+      { store: '=1+1', revenue: -12, margin_rate: 0.125 },
+    ];
+    const total = { revenue: rows.reduce((sum, row) => sum + row.revenue, 0), margin_rate: 0.2 };
+    const params = new URLSearchParams(location.search);
+    window.errors = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
+      theme: params.get('theme') || 'light',
+      resolveQuery: (query) => ({
+        rows: query.dimensions ? rows : [Object.fromEntries(query.metrics.map((metric) => [metric, total[metric]]))],
+        meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
+      }),
+      onRuntimeError: (error) => window.errors.push(error.message),
+      // Without ?downloads=on the option is not given at all: the Host of before this option
+      ...(params.get('downloads') === 'on' ? { downloads: true } : {}),
+    });
+  </script>
+</body>
+</html>

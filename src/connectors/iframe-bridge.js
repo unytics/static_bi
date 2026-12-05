@@ -6,6 +6,7 @@
 //
 //   iframe -> Host : BRIDGE_READY, QUERY_REQ, FILTER_SET, DASHBOARD_READY, RUNTIME_ERROR
 //   Host -> iframe : QUERY_RES, STATE_SYNC
+//   iframe -> Host : DOWNLOAD_REQ, only for a Host that said it takes them (`capabilities` of STATE_SYNC)
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 
@@ -119,12 +120,19 @@ export function createIframeBridge(win = window) {
     });
   }
 
-  const { dashboard, sync } = createDashboard({
+  const { dashboard, sync, emit } = createDashboard({
     query,
     whenReady: synced,  // components and queries wait for the first STATE_SYNC
     onLocalChange: (state) => post({ type: 'FILTER_SET', ...state }),
     ready: () => post({ type: 'DASHBOARD_READY' }),
   });
+
+  // A sandboxed frame cannot save a file (no `allow-downloads`): the Host does, after its own checks.
+  // Nothing comes back: a file the Host refuses is reported to the Host, not to the dashboard.
+  const download = ({ name, type, content }) => {
+    post({ type: 'DOWNLOAD_REQ', file: { name: String(name), type: String(type), content: String(content) } });
+    return Promise.resolve();
+  };
 
   win.addEventListener('message', (event) => {
     if (event.source !== host || !event.data) {
@@ -134,7 +142,19 @@ export function createIframeBridge(win = window) {
       settle(event.data.reqId, event.data);
     }
     else if (event.data.type === 'STATE_SYNC') {
+      // `dashboard.download` exists only for a Host that accepts downloads: the components show no button otherwise
+      const accepted = event.data.payload?.capabilities?.downloads === true;
+      const changed = accepted !== Boolean(dashboard.download);
+      if (accepted) {
+        dashboard.download = download;
+      }
+      else {
+        delete dashboard.download;
+      }
       sync(event.data.payload);
+      if (changed) {
+        emit('capabilities');  // the components draw again, with or without their button (no new query)
+      }
       markSynced();
     }
   });

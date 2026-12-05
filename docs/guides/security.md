@@ -24,6 +24,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js` and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
+| Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
 | Run SQL or ask for anything outside the dictionary | The validation of every query (no statement, sub-query or unsafe function), then your engine in `resolveQuery`, which refuses the mode, tables, columns or names it does not allow. |
 | See more than the viewer | `restrictFilters` in `resolveQuery`, on the Host, and the rights checked again by your server. |
 | Flood the engine in the viewer's name | `maxPendingQueries` (200 at a time by default). |
@@ -57,6 +58,31 @@ Before `resolveQuery` sees a query:
 - `params` are dropped unless your `sanitizeParams` accepts them.
 
 Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`, and nothing else reaches your engine: there is no second path to protect.
+
+## Downloads
+
+A sandboxed frame cannot save a file: its sandbox has no `allow-downloads`, on purpose. The [`download`](../components.md#download) button of a component therefore asks the Host, with a `DOWNLOAD_REQ` message, and the Host saves the file from its own page.
+
+This is **off by default**: without the `downloads` option of `embedDashboard`, the message is ignored like any unknown one, the frame is told nothing, and the components show no button.
+
+``` js
+embedDashboard(container, { html, resolveQuery, downloads: true });
+```
+
+The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with `downloads`, the Host:
+
+- accepts two types, `text/csv` and `image/png`, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains;
+- rebuilds the name (letters, digits, `-` and `_`, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: `invoice.pdf.exe` sent as a CSV is saved as `invoice-pdf.csv`;
+- refuses a content above 20 MB;
+- accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
+- listens to its own frame only, as for every message.
+
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv` or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
+
+What remains yours:
+
+- **The content of a CSV is written by the dashboard.** The components protect the cells a spreadsheet would run as a formula (a leading apostrophe before `=`, `+`, `-`, `@`), but a script of the dashboard can write a file of its own without it. A CSV that comes from a dashboard you do not trust is a file from someone else: open it as such. To refuse or rewrite them, give a function.
+- **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
 
 ## How the frame is written
 
