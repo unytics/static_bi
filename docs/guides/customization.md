@@ -43,7 +43,7 @@ Nothing is reloaded and no query is sent again.
 
 ## Number formats
 
-`format` (charts, score cards) and `formats` (tables) accept four names:
+`format` (charts, score cards) and `formats` (tables, charts with several measures) accept four names:
 
 | Format | Example (English) |
 |---|---|

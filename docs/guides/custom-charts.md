@@ -47,7 +47,7 @@ await dashboard.query({ metrics: ['revenue', 'orders'], dimensions: ['country'],
 await dashboard.query('top_days');
 ```
 
-Leave `filters` and `date_range` out and the current selection of the page is used. Unlike a tag, a script may ask for several measures at once. The fields are those of [a query](query-engine.md#from-a-tag-to-a-query); `meta.formats` and `meta.labels` describe each measure when your server gives them.
+Leave `filters` and `date_range` out and the current selection of the page is used. As a table or a chart with `measures`, a script may ask for several measures at once. The fields are those of [a query](query-engine.md#from-a-tag-to-a-query); `meta.formats` and `meta.labels` describe each measure when your server gives them.
 
 In a static page only, `dashboard.sql('select ...')` runs any SQL on the local database and returns the rows.
 

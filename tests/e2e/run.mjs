@@ -651,6 +651,223 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
+// What a chart draws, read from its ECharts option
+const drawing = (frame, selector) => frame.evaluate((s) => {
+  const chart = window.bic.find(s).chart;
+  const option = chart.getOption();
+  const horizontal = option.yAxis[0].type === 'category';
+  const value_axes = horizontal ? option.xAxis : option.yAxis;
+  return {
+    series: option.series.map((series) => ({
+      name: series.name,
+      type: series.type,
+      axis: (horizontal ? series.xAxisIndex : series.yAxisIndex) || 0,
+      stack: series.stack || null,
+      area: Boolean(series.areaStyle),
+      values: series.data.map((point) => (Array.isArray(point) ? point[horizontal ? 0 : 1] : point)),
+      references: (series.markLine?.data || []).map((line) => line.yAxis ?? line.xAxis),
+    })),
+    axes: value_axes.length,
+    labels: (horizontal ? option.yAxis : option.xAxis)[0].data || [],
+    // where the first value axis ends, once ECharts has laid it out
+    extent: chart.getModel().getComponent(horizontal ? 'xAxis' : 'yAxis', 0).axis.scale.getExtent(),
+    legend: option.legend[0].show !== false,
+    tooltip: option.tooltip[0].trigger,
+  };
+}, selector);
+
+await check('several measures in a chart: lines, bars with a line on a second axis, areas in percent, reference lines', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/multi_measures.html`);
+  await settle(page);
+  assert.deepEqual(await states(page), [
+    'score-card:ready', 'line-chart:ready', 'bar-chart:ready', 'area-chart:ready', 'bar-chart:ready', 'bar-chart:ready',
+    'bar-chart:error', 'pie-chart:error', 'bar-chart:error', 'line-chart:error',
+  ]);
+  assert.match(await text(page, '#card'), /Orders 300/);
+
+  step('two lines');
+  const lines = await drawing(page, '#lines');
+  assert.deepEqual(lines.series.map((series) => [series.name, series.type, series.axis]), [['revenue', 'line', 0], ['web_revenue', 'line', 0]]);
+  assert.equal(lines.axes, 1);
+  assert.ok(lines.legend);
+  assert.ok(lines.series[0].values.every((value, index) => value > lines.series[1].values[index]));
+
+  step('bars and a line on its own axis');
+  const combo = await drawing(page, '#combo');
+  assert.deepEqual(combo.series.map((series) => [series.name, series.type, series.axis]), [['revenue', 'bar', 0], ['web_share', 'line', 1]]);
+  assert.equal(combo.axes, 2);
+  assert.equal(combo.tooltip, 'axis');
+  assert.deepEqual(combo.labels, ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+  assert.ok(combo.series[1].values.every((value) => value > 0 && value < 1));
+  // Each axis is written in the format of its measure
+  const axisTexts = await page.evaluate(() => {
+    const option = window.bic.find('#combo').chart.getOption();
+    return option.yAxis.map((axis) => axis.axisLabel.formatter(0.5));
+  });
+  assert.deepEqual(axisTexts, ['€0.5', '50%']);
+
+  step('areas stacked to 100 %');
+  const areas = await drawing(page, '#areas');
+  assert.equal(areas.series.length, 3);
+  assert.ok(areas.series.every((series) => series.type === 'line' && series.area && series.stack === 'total'));
+  for (let index = 0; index < areas.series[0].values.length; index++) {
+    const sum = areas.series.reduce((total, series) => total + (series.values[index] ?? 0), 0);
+    assert.ok(Math.abs(sum - 1) < 1e-9, `label ${index} adds up to ${sum}`);
+  }
+  assert.deepEqual(areas.extent, [0, 1]);
+
+  step('a reference line beyond the bars: the axis shows it');
+  const target = await drawing(page, '#target');
+  assert.deepEqual(target.series.map((series) => series.references), [[40000]]);
+  assert.ok(Math.max(...target.series[0].values) < 40000 && target.extent[1] >= 40000, String(target.extent));
+  assert.equal(target.legend, false);
+  assert.equal(target.tooltip, 'item');  // one measure: as before
+
+  step('a ranking on the first measure, two axes and two reference lines');
+  const ranking = await drawing(page, '#ranking');
+  assert.equal(ranking.axes, 2);
+  assert.deepEqual(ranking.series.map((series) => series.axis), [0, 1]);
+  assert.deepEqual(ranking.series[0].values, [...ranking.series[0].values].sort((a, b) => b - a));
+  assert.deepEqual(ranking.series[0].references, [10000, 20000]);
+
+  step('what a chart cannot draw is said in it');
+  assert.match(await text(page, '#refused-breakdown'), /measures="sum\(revenue\), count\(\*\)" and breakdown-by="channel" cannot be used together/);
+  assert.match(await text(page, '#refused-pie'), /<pie-chart> shows one measure/);
+  assert.match(await text(page, '#refused-lines'), /lines: "margin" is not one of the measures/);
+  assert.match(await text(page, '#refused-formats'), /formats: "margin" is not one of the measures/);
+
+  step('a click filters on the value of by, whichever series is clicked');
+  await clickChart(page, page.mainFrame(), '#combo', 'Italy');  // a bar
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Italy');
+  assert.match(await text(page, '#card'), /Orders 54/);
+  const point = await page.evaluate(() => {
+    const element = window.bic.find('#combo');
+    element.scrollIntoView({ block: 'center' });
+    const option = element.chart.getOption();
+    const position = option.xAxis[0].data.indexOf('Spain');
+    const [x, y] = element.chart.convertToPixel({ seriesIndex: 1 }, [position, option.series[1].data[position]]);
+    const box = element.contentElement.getBoundingClientRect();
+    return { x: box.x + x, y: box.y + y };
+  });
+  await page.mouse.click(point.x, point.y);  // a point of the line
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'Spain');
+  assert.match(await text(page, '#card'), /Orders 49/);
+  // The clicked chart keeps every bar and both series
+  assert.equal((await drawing(page, '#combo')).labels.length, 5);
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await settle(page);
+
+  step('dark theme: drawn again, the same');
+  await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
+  await settle(page);
+  assert.deepEqual(await drawing(page, '#combo'), combo);
+  assert.deepEqual((await drawing(page, '#target')).series[0].references, [40000]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('several measures in a chart, answered by a backend (source-api): labels and formats of the server, no comparison period', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  // A fake semantic API
+  const requests = [];
+  const months = ['2026-01-01', '2026-02-01', '2026-03-01'];
+  const meta = {
+    labels: { revenue: 'Revenue', gross_margin: 'Gross margin', margin_rate: 'Margin rate' },
+    formats: { revenue: 'eur', gross_margin: 'eur', margin_rate: 'dec' },
+  };
+  const answer = (spec) => {
+    const [first, second] = spec.dimensions || [];
+    if (spec.date_granularity && !first) {
+      return {
+        rows: months.map((date, index) => ({ date, revenue: 90000 + index * 10000, gross_margin: 30000 + index * 2000, revenue_prev: 80000, gross_margin_prev: 25000 })),
+        meta: { ...meta, time_col: 'date', comparisons: { revenue: 'revenue_prev', gross_margin: 'gross_margin_prev' } },
+      };
+    }
+    if (second === 'channel') {
+      return { rows: months.flatMap((month, index) => [{ month, channel: 'Web', revenue: 100 + index * 100 }, { month, channel: 'Store', revenue: 300 }]), meta };
+    }
+    if (first === 'month') {
+      return { rows: months.map((month, index) => ({ month, revenue: 90000 + index * 10000, margin_rate: 0.3 + index * 0.02 })), meta };
+    }
+    return { rows: [{ region: 'North', revenue: 120000 }, { region: 'South', revenue: 70000 }], meta };
+  };
+  await page.route('**/fake-api/measures', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/multi_measures_api.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+
+  step('the queries: every measure of a chart in one');
+  assert.equal(requests.length, 1);
+  const specs = Object.values(requests[0].queries);
+  assert.deepEqual(specs.map((spec) => spec.metrics).sort(), [['revenue'], ['revenue'], ['revenue', 'gross_margin'], ['revenue', 'margin_rate']]);
+
+  step('two lines, named by the server; the comparison period is not drawn');
+  const lines = await drawing(page, '#lines');
+  assert.deepEqual(lines.series.map((series) => [series.name, series.type]), [['Revenue', 'line'], ['Gross margin', 'line']]);
+  assert.deepEqual(lines.series[1].values, [30000, 32000, 34000]);
+
+  step('bars and a line: the format of the tag wins over the one of the server');
+  const combo = await drawing(page, '#combo');
+  assert.deepEqual(combo.series.map((series) => [series.name, series.type, series.axis]), [['Revenue', 'bar', 0], ['Margin rate', 'line', 1]]);
+  assert.equal(combo.axes, 2);
+  const axisTexts = await page.evaluate(() => window.bic.find('#combo').chart.getOption().yAxis.map((axis) => axis.axisLabel.formatter(0.5)));
+  assert.deepEqual(axisTexts, ['€0.5', '50%']);
+
+  step('areas in percent, computed for each month');
+  const areas = await drawing(page, '#areas');
+  assert.deepEqual(areas.series.map((series) => [series.name, series.area, series.values]), [['Web', true, [0.25, 0.4, 0.5]], ['Store', true, [0.75, 0.6, 0.5]]]);
+
+  step('a target, and a click that still filters');
+  const target = await drawing(page, '#target');
+  assert.deepEqual(target.series[0].references, [100000]);
+  await clickChart(page, page.mainFrame(), '#target', 'North');
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('region')), 'North');
+  assert.deepEqual(Object.values(requests.at(-1).queries).find((spec) => spec.metrics.length === 2).filters, { region: 'North' });
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('several measures in a chart, in a sandboxed frame: the Host receives one query per chart', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/multi_measures_sandbox.html`);
+  await page.waitForFunction(() => window.specs?.length > 0);  // the frame is loaded and querying
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  assert.deepEqual(await states(frame), ['score-card:ready', 'line-chart:ready', 'bar-chart:ready', 'area-chart:ready', 'bar-chart:ready']);
+
+  step('the queries the Host validated');
+  const specs = await page.evaluate(() => window.specs);
+  const combined = specs.find((spec) => spec.metrics.length === 2 && spec.dimensions[0] === 'country');
+  assert.deepEqual(combined.metrics, ['sum(revenue) as revenue', 'count(*) as orders']);
+  assert.equal(combined.sort_by, 'count(*) as orders');  // sort-by on an alias, with several measures
+
+  step('what the frame draws');
+  const lines = await drawing(frame, '#lines');
+  assert.deepEqual(lines.series.map((series) => [series.name, series.type]), [['revenue', 'line'], ['quantity', 'line']]);
+  const combo = await drawing(frame, '#combo');
+  assert.deepEqual(combo.series.map((series) => [series.name, series.type, series.axis]), [['revenue', 'bar', 0], ['orders', 'line', 1]]);
+  assert.equal(combo.axes, 2);
+  assert.deepEqual(combo.labels, ['France', 'Germany', 'Italy', 'Spain', 'Belgium']);  // the most orders first
+  const areas = await drawing(frame, '#areas');
+  assert.ok(areas.series.length === 3 && areas.series.every((series) => series.area && series.stack === 'total'));
+  assert.deepEqual(areas.extent, [0, 1]);
+  assert.deepEqual((await drawing(frame, '#target')).series[0].references, [40000]);
+
+  step('a click in the frame filters');
+  await clickChart(page, frame, '#combo', 'Italy');
+  assert.match(await text(frame, '#card'), /Orders 54/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Several measures in a chart, answered by an HTTP API</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- Named measures: the server gives the labels and the formats -->
+  <line-chart id="lines" measures="revenue, gross_margin" granularity="month" compare="yoy" height="260px"></line-chart>
+  <bar-chart id="combo" measures="revenue, margin_rate" by="month" lines="margin_rate" right-axis="margin_rate" formats="margin_rate:pct" height="260px"></bar-chart>
+  <area-chart id="areas" measure="revenue" by="month" breakdown-by="channel" stacked="percent" height="260px"></area-chart>
+  <bar-chart id="target" measure="revenue" by="region" reference-line="100000" reference-label="Target" height="260px"></bar-chart>
+  <source-api url="/fake-api/measures"></source-api>
+</body>
+</html>

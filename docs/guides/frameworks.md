@@ -101,7 +101,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
       'score-card': Tag; 'simple-value': Tag;
-      'bar-chart': Tag; 'line-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
+      'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
       'ui-filter': Tag; 'date-range-filter': Tag;
     }
   }
