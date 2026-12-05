@@ -69,6 +69,24 @@ test('fileName: letters, digits, "-" and "_", 80 characters at most, and the ext
   assert.equal(fileName('report', ''), 'report');
 });
 
+test('fileName: no name of a Windows device, no letter that draws nothing, no half of a character', () => {
+  // "con.csv" opens the console of Windows, whatever its extension
+  for (const device of ['CON', 'prn', 'Aux', 'NUL', 'com1', 'LPT9', 'COM\u00B9', ' nul. ']) {
+    assert.match(fileName(device, 'csv'), /^export-[a-z0-9]+\.csv$/, device);
+  }
+  assert.equal(fileName('console', 'csv'), 'console.csv');
+  assert.equal(fileName('con 2026', 'csv'), 'con-2026.csv');
+  // Hangul fillers are letters for Unicode and draw nothing: a name made of them would look empty
+  assert.equal(fileName('\u3164\u3164\u115F\u1160\uFFA0', 'csv'), 'export.csv');
+  assert.equal(fileName('a\u3164b\u200Bc\u00ADd', 'csv'), 'a-b-c-d.csv');
+  // 80 characters, not 80 UTF-16 units: a character outside the basic plane is never cut in two
+  const name = fileName(`x${'\u{20000}'.repeat(100)}`, 'csv');
+  assert.equal(name, `x${'\u{20000}'.repeat(79)}.csv`);
+  assert.equal(name.isWellFormed(), true);
+  // A letter that becomes several when normalized cannot make the name longer
+  assert.equal([...fileName('\uFDFA'.repeat(200), 'csv')].length <= 84, true);
+});
+
 test('pngBytes: the bytes of a PNG data URL, null for anything else', () => {
   const bytes = pngBytes(PIXEL);
   assert.deepEqual([...bytes.slice(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

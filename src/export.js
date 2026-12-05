@@ -47,17 +47,21 @@ export function toCsv(rows, columns, { labels = {} } = {}) {
   return `﻿${lines.map((cells) => cells.join(',')).join('\r\n')}\r\n`;
 }
 
+// Names Windows keeps for its devices, whatever the extension: "con.csv" cannot be saved as such
+const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/;
+
 // "Revenue by région (2026)", "csv" -> "revenue-by-région-2026.csv"
 // Letters, digits, "-" and "_" only, 80 characters at most: no path, no second extension, no control or
-// invisible character, whoever wrote `text`.
+// invisible character, no name of a device, whoever wrote `text`.
 export function fileName(text, extension) {
-  const base = String(text ?? '').normalize('NFKC').toLowerCase()
-    .replace(/[^\p{L}\p{N}_-]+/gu, '-')
-    .replace(/-{2,}/g, '-')
-    .slice(0, 80)
-    .replace(/^-+|-+$/g, '');
+  const cleaned = String(text ?? '').normalize('NFKC').toLowerCase()
+    // (some letters draw nothing, as the Hangul fillers: a name made of them would look empty)
+    .replace(/[^\p{L}\p{N}_-]+|\p{Default_Ignorable_Code_Point}+/gu, '-')
+    .replace(/-{2,}/g, '-');
+  // Cut by character, not by UTF-16 unit: half of a pair is not a character
+  const base = [...cleaned].slice(0, 80).join('').replace(/^-+|-+$/g, '');
   const suffix = String(extension ?? '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
-  return `${base || 'export'}${suffix ? `.${suffix}` : ''}`;
+  return `${!base || RESERVED.test(base) ? `export${base ? `-${base}` : ''}` : base}${suffix ? `.${suffix}` : ''}`;
 }
 
 const PNG_URL = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
