@@ -281,6 +281,10 @@ function checkDownloadsOption(options) {
   }
 }
 
+// A text of the frame quoted in a report of the Host: on one line, so that it cannot write a line of its own
+// in a log, nor hide what follows it (line breaks, escape sequences, right-to-left marks).
+const printable = (text) => text.replace(/[^\x20-\x7e]/g, '?');
+
 // Rebuilds a clean file from an untrusted message, or throws. The frame chooses neither the extension nor
 // the type the browser will see: a file is a CSV saved as text, or an image whose bytes are those of a PNG.
 export function sanitizeDownload(file) {
@@ -288,7 +292,7 @@ export function sanitizeDownload(file) {
     fail('Invalid file');
   }
   const { content } = file;
-  const type = [CSV, PNG].includes(file.type) ? file.type : fail(`Unsupported type: ${clip(file.type, 50)}`);
+  const type = [CSV, PNG].includes(file.type) ? file.type : fail(`Unsupported type: ${printable(clip(file.type, 50))}`);
   // (a character is at most 3 bytes of UTF-8: the exact size of a text is only computed when it may fit)
   if (content.length > MAX_DOWNLOAD_BYTES || (type === CSV && content.length * 3 > MAX_DOWNLOAD_BYTES && new TextEncoder().encode(content).length > MAX_DOWNLOAD_BYTES)) {
     fail('File above 20 MB');
