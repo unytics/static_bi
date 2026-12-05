@@ -13,6 +13,7 @@ on:
       - 'docs/**'
       - 'src/**'
       - 'scripts/build.mjs'
+      - 'scripts/mkdocs_hooks.py'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/publish-docs.yml'
