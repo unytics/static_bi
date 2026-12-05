@@ -58,13 +58,16 @@ const SERIES_CHART = { ...CHART, 'breakdown-by': breakdownBy, 'breakdown-limit':
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'value']];
 
+const formats = { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' };
+const maxHeight = { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' };
+
 const DATA_TABLE = {
   ...QUERY,
   by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'One or several dimensions: by="country, channel". A click on a row filters on the first.' },
   measures: { type: 'measures', description: 'Several measures, separated by commas.' },
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
-  formats: { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' },
-  'max-height': { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' },
+  formats,
+  'max-height': maxHeight,
 };
 
 const DATE_RANGE_FILTER = {
@@ -227,6 +230,7 @@ export const MANIFEST = {
         limit,
         horizontal,
         format,
+        title,
         where,
         'date-column': dateColumn,
         compare,
@@ -236,14 +240,14 @@ export const MANIFEST = {
       kind: 'explore',
       summary: 'Static page: the tables of the page.',
       example: '<tables-list-chart></tables-list-chart>',
-      attributes: {},
+      attributes: { title, formats, 'max-height': maxHeight },
     },
     'table-description-chart': {
       kind: 'explore',
       summary: 'Static page: the columns of a table and their types.',
       example: '<table-description-chart table="orders"></table-description-chart>',
       requires: [['table']],
-      attributes: { table },
+      attributes: { table, title, formats, 'max-height': maxHeight },
     },
     'unytics-app': {
       kind: 'source',

@@ -244,7 +244,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
 
-Every option is optional: the checks that need one are skipped without it. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+Every option is optional: the checks that need one are skipped without it. A `dictionary` or `tables` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
 ``` json
 {

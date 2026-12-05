@@ -1,7 +1,9 @@
 // src/validate.js: the scanner, then one test per code with the smallest HTML that triggers it, then the command.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { scanHtml, validateDashboard } from '../src/validate.js';
@@ -68,6 +70,75 @@ test('scanHtml skips the content of the tags named in rawText', () => {
 });
 
 
+test('scanHtml decodes the character references of a value, as a browser does', () => {
+  const [tag] = scanHtml(`<score-card measure="sum(case when a &gt; 1 &amp;&amp; b &lt; 2 then 1 end)" title="&quot;A&quot; &#39;B&#x27; &unknown; &amp;gt;"></score-card>`);
+  assert.equal(tag.attributes[0].value, 'sum(case when a > 1 && b < 2 then 1 end)');
+  assert.equal(tag.attributes[1].value, `"A" 'B' &unknown; &gt;`);
+  // What the components receive is what is checked: no false error on valid HTML
+  assert.deepEqual(codes('<score-card table="sales" measure="sum(case when revenue &gt; 10 then 1 end)"></score-card>', { tables: TABLES }), []);
+  assert.deepEqual(codes('<source-api url="/api" body="{&quot;tenant&quot;: 1}"></source-api>'), []);
+});
+
+test('scanHtml ends the comments "<!-->" and "<!--->" where a browser does', () => {
+  for (const comment of ['<!-->', '<!--->', '<!---->', '<!-- a -->']) {
+    assert.deepEqual(scanHtml(`${comment}<x-y></x-y><!-- b -->`).map((tag) => `${tag.type} ${tag.name}`), ['open x-y', 'close x-y'], comment);
+  }
+  assert.deepEqual(scanHtml('<!-- <x-y></x-y> never closed'), []);
+});
+
+test('scanHtml does not take the hyphenated names of SVG and MathML for custom elements', () => {
+  assert.deepEqual(codes('<svg><font-face></font-face><missing-glyph></missing-glyph></svg><math><annotation-xml></annotation-xml></math><score-card measure="a"></score-card>'), []);
+});
+
+test('scanHtml stays linear on hostile input', () => {
+  const size = 1 << 20;
+  const hostile = [
+    '<'.repeat(size),
+    '<a '.repeat(size / 4),
+    '<!--'.repeat(size / 4),
+    '<script>'.repeat(size / 8),
+    `<style>${'</stylex'.repeat(size / 8)}`,
+    `<bar-chart ${'a="x '.repeat(size / 8)}`,
+    `<bar-chart x="${"<bar-chart y='z ".repeat(size / 16)}`,
+    `<a-${'b'.repeat(size)}>`,
+    `<bar-chart ${'b'.repeat(size)}></bar-chart>`,
+    '<source-view name=a>'.repeat(size / 32),
+  ];
+  const start = performance.now();
+  for (const html of hostile) {
+    validateDashboard(html);
+  }
+  // About 0.5 s in all when linear; a quadratic scan of one of them alone takes minutes
+  assert.ok(performance.now() - start < 20000, `${Math.round(performance.now() - start)} ms`);
+});
+
+test('the names every object has are not attributes, tags or tables', () => {
+  assert.deepEqual(validateDashboard('<bar-chart measure="a" constructor="1" __proto__="2"></bar-chart>').errors.map((error) => [error.code, error.attribute]), [['unknown-attribute', 'constructor'], ['unknown-attribute', '__proto__']]);
+  assert.match(only('<bar-chart table="constructor" measure="sum(revenue)"></bar-chart>', { tables: TABLES }).message, /^Unknown table: constructor\. The tables are: sales\.$/);
+  assert.deepEqual(scanHtml('<constructor src="a">'), []);
+});
+
+test('line numbers: a tag on several lines, Windows line ends, the last line', () => {
+  const { errors } = validateDashboard('<p>\r\n</p>\r\n<bar-chart\r\n  measure="a"\r\n  group-by="b"></bar-chart>\n\n<x-y></x-y>');
+  assert.deepEqual(errors.map((error) => [error.code, error.line]), [['unknown-attribute', 5], ['unknown-tag', 7]]);
+});
+
+test('title, and what the tables of a static page inherit from <data-table>, are attributes of the components that read them', () => {
+  assert.deepEqual(codes('<bar-chart-grid table="orders" measure="count(*)" title="Orders"></bar-chart-grid><tables-list-chart title="Tables" max-height="300px"></tables-list-chart><table-description-chart table="orders" title="Columns" max-height="300px" formats="rows:int"></table-description-chart>'), []);
+});
+
+test('a dictionary or tables of another shape are refused, not ignored', () => {
+  const html = '<bar-chart measure="nope"></bar-chart>';
+  for (const dictionary of [['revenue'], 'revenue', {}, { measures: ['revenue'] }, { metrics: 'revenue' }]) {
+    assert.throws(() => validateDashboard(html, { dictionary }), /dictionary is \{ metrics, dimensions, attributes \}/, JSON.stringify(dictionary));
+  }
+  for (const tables of [['sales'], 'sales', { sales: 'date' }, { sales: null }]) {
+    assert.throws(() => validateDashboard(html, { tables }), /tables is \{ table: \[columns\] \}/, JSON.stringify(tables));
+  }
+  assert.deepEqual(codes(html, { dictionary: { metrics: ['revenue'] }, tables: {} }), ['unknown-measure']);
+  assert.deepEqual(codes(html, { dictionary: null, tables: null }), []);
+});
+
 // --- Errors ---
 
 test('a valid dashboard', () => {
@@ -125,7 +196,8 @@ test('unknown-attribute: with a name models write, the closest name, or the list
   assert.match(only('<bar-chart metric="revenue" by="region"></bar-chart>').message, /Did you mean "measure"\?/);
   assert.match(only('<bar-chart measure="revenue" breakdown="channel"></bar-chart>').message, /Its attributes are: table, measure, by/);
   assert.match(only('<line-chart measure="revenue" granularty="month"></line-chart>').message, /Did you mean "granularity"\?/);
-  assert.match(only('<tables-list-chart foo></tables-list-chart>').message, /It has no attribute\./);
+  // A tag without any attribute: none of the library any more, so one of another manifest
+  assert.match(only('<empty-tag foo></empty-tag>', { manifest: { tags: { 'empty-tag': { attributes: {} } } } }).message, /^<empty-tag> has no "foo" attribute\. It has no attribute\.$/);
 });
 
 test('invalid-value: enum, integer, json', () => {
@@ -300,4 +372,32 @@ test('bi-components: exit code 2 for a wrong usage', () => {
     assert.match(stderr, /Usage: bi-components validate/);
   }
   assert.equal(run(['--help']).status, 0);
+});
+
+test('bi-components validate: a JSON file of another shape is a wrong usage, not a silent skip', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'bi-components-'));
+  try {
+    const file = (name, content) => {
+      writeFileSync(path.join(folder, name), content);
+      return path.join(folder, name);
+    };
+    const html = '<bar-chart measure="nope"></bar-chart>';
+    for (const args of [['--dictionary', file('broken.json', '{"metrics": [')], ['--dictionary', file('list.json', '["revenue"]')], ['--dictionary', file('keys.json', '{"measures": ["revenue"]}')], ['--tables', file('tables.json', '{"sales": "date"}')]]) {
+      const { status, stderr } = run(['validate', '-', ...args], html);
+      assert.equal(status, 2, args.join(' '));
+      assert.match(stderr, new RegExp(`^${args[0]}`), stderr);
+    }
+    const right = run(['validate', '-', '--dictionary', file('right.json', '{"metrics": ["revenue"], "dimensions": []}')], html);
+    assert.equal(right.status, 1);
+    assert.match(right.stdout, /^<stdin>:1  error  unknown-measure  "nope" is not a measure the server knows\. The measures are: revenue\.\n1 error, 0 warnings\n$/);
+  }
+  finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('bi-components validate -: an empty standard input is a document without component', () => {
+  const { status, stdout } = run(['validate', '-', '--json'], '');
+  assert.equal(status, 0);
+  assert.deepEqual(JSON.parse(stdout).warnings.map((warning) => warning.code), ['no-component']);
 });

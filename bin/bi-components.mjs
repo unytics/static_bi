@@ -82,7 +82,16 @@ function validate(args) {
   catch (error) {
     throw new UsageError(`Cannot read ${file}: ${error.message}`);
   }
-  const result = validateDashboard(html, options);
+  let result;
+  try {
+    result = validateDashboard(html, options);
+  }
+  catch (error) {
+    if (error instanceof TypeError && /^(dictionary|tables) is /.test(error.message)) {
+      throw new UsageError(`--${error.message}`);  // a JSON file of another shape
+    }
+    throw error;
+  }
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   }

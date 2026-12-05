@@ -25,6 +25,25 @@ const LOCAL_ADDRESS = /^(data:|blob:|about:|#|javascript:)/i;
 // The content of these tags is not HTML
 const RAW_TEXT = ['script', 'style'];
 
+// Names with a hyphen that HTML, SVG and MathML already own: they are not custom elements
+const NOT_CUSTOM = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+
+// The value of an attribute as the browser gives it to the component: "a &gt; 1" -> "a > 1"
+function decodeEntities(value) {
+  if (!value.includes('&')) {
+    return value;
+  }
+  return value.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (whole, decimal, hexadecimal, named) => {
+    if (named) {
+      return ENTITIES[named.toLowerCase()] ?? whole;
+    }
+    const code = decimal ? parseInt(decimal, 10) : parseInt(hexadecimal, 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
 const TAG = /<(\/?)([A-Za-z][^\s/>]*)/y;
 const ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
 
@@ -40,7 +59,7 @@ const ATTRIBUTE = /([^\s/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
 //       { type: 'close', name: 'bar-chart', offset: 37 }]
 export function scanHtml(html, { rawText = [] } = {}) {
   const text = String(html ?? '');
-  const wanted = (name) => name.includes('-') || name in RESOURCES;
+  const wanted = (name) => (name.includes('-') && !NOT_CUSTOM.includes(name)) || Object.hasOwn(RESOURCES, name);
   const tags = [];
   let position = 0;
   while (position < text.length) {
@@ -49,7 +68,8 @@ export function scanHtml(html, { rawText = [] } = {}) {
       break;
     }
     if (text.startsWith('<!--', start)) {
-      const end = text.indexOf('-->', start + 4);
+      // From the two hyphens: "<!-->" and "<!--->" are whole comments, as in a browser
+      const end = text.indexOf('-->', start + 2);
       position = end === -1 ? text.length : end + 3;
       continue;
     }
@@ -89,7 +109,8 @@ export function scanHtml(html, { rawText = [] } = {}) {
         continue;
       }
       // A ">" inside quotes is part of the value: the tag goes on
-      attributes.push({ name: attribute[1].toLowerCase(), value: attribute[2] ?? attribute[3] ?? attribute[4] ?? null, offset: position });
+      const value = attribute[2] ?? attribute[3] ?? attribute[4] ?? null;
+      attributes.push({ name: attribute[1].toLowerCase(), value: value === null ? null : decodeEntities(value), offset: position });
       position = ATTRIBUTE.lastIndex;
     }
     if (wanted(name)) {
@@ -123,6 +144,9 @@ function closest(name, names) {
   let best = null;
   let bestDistance = 3;
   for (const candidate of names) {
+    if (Math.abs(candidate.length - name.length) >= bestDistance) {
+      continue;  // too far whatever the letters: no table to fill for a very long name
+    }
     const distance = editDistance(name.toLowerCase(), candidate.toLowerCase());
     if (distance < bestDistance) {
       best = candidate;
@@ -174,6 +198,17 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
+  // A dictionary or tables of another shape would skip their checks without a word
+  const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+  if (dictionary !== undefined && dictionary !== null) {
+    const lists = ['metrics', 'dimensions', 'attributes'].filter((key) => dictionary[key] !== undefined && dictionary[key] !== null);
+    if (!isObject(dictionary) || !lists.length || !lists.every((key) => Array.isArray(dictionary[key]))) {
+      throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names');
+    }
+  }
+  if (tables !== undefined && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
+    throw new TypeError('tables is { table: [columns] }: an object with the list of columns of each table');
+  }
   const text = String(html ?? '');
   const sandbox = setup === 'sandbox';
   const errors = [];
@@ -212,14 +247,14 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     attributes: names(dictionary?.attributes),
   };
 
-  const open = {};  // name -> the offsets of its opening tags that wait for their closing tag
+  const open = Object.create(null);  // name -> the offsets of its opening tags that wait for their closing tag
   let components = 0;
   let unknownTags = 0;
 
   for (const element of scanHtml(text, { rawText })) {
     const { name, offset } = element;
 
-    if (name in RESOURCES) {
+    if (Object.hasOwn(RESOURCES, name)) {
       const address = element.attributes?.find((attribute) => attribute.name === RESOURCES[name])?.value?.trim();
       if (sandbox && address && !LOCAL_ADDRESS.test(address)) {
         warning('external-resource', offset, name, RESOURCES[name], `<${name} ${RESOURCES[name]}="${address}">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself.`);
@@ -227,7 +262,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
       continue;
     }
 
-    const tag = manifest.tags[name];
+    const tag = Object.hasOwn(manifest.tags, name) ? manifest.tags[name] : undefined;
     if (element.type === 'close') {
       open[name]?.pop();
       continue;
@@ -255,9 +290,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
 
     // The attributes as the components read them: the first of a name wins, as in a browser
     const known = spellings(tag);
-    const attrs = {};
+    const attrs = Object.create(null);  // no inherited name: constructor="..." is an attribute like another
     const present = new Set();  // by current spelling
-    const offsets = {};
+    const offsets = Object.create(null);
     for (const attribute of element.attributes) {
       if (attribute.name in attrs) {
         continue;
@@ -388,6 +423,9 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     const queryAttrs = tag.kind === 'filter' ? { table: rest.table, by: rest.dimension } : rest;
     try {
       const spec = buildQuerySpec(queryAttrs, {}, { multi: Boolean(tag.attributes.measures) });
+      if (tables && !Object.hasOwn(tables, spec.table)) {
+        throw new Error(`Unknown table: ${spec.table}`);  // table="constructor" is not a table
+      }
       if (tables) {
         validateTableSpec(spec, tables);
       }
@@ -397,7 +435,7 @@ export function validateDashboard(html, { setup, dictionary, tables, manifest = 
     }
     catch (exception) {
       const hint = tables && /^Unknown table/.test(exception.message) ? ` The tables are: ${Object.keys(tables).join(', ')}.`
-        : tables && tables[queryAttrs.table?.trim()] && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(', ')}.`
+        : tables && Object.hasOwn(tables, queryAttrs.table?.trim()) && /^Unknown column/.test(exception.message) ? ` The columns of ${queryAttrs.table.trim()} are: ${tables[queryAttrs.table.trim()].join(', ')}.`
         : '';
       error('invalid-table-query', offset, tagName, null, `${exception.message}.${hint}`);
     }
