@@ -715,6 +715,34 @@ await check('url-state: the address restores the selection and wins over the def
   await plain.close();
 });
 
+await check('url-state: without a build, a filter that is not in the address keeps its default, whenever the address is applied', async () => {
+  // With src/bi-components.js as a module the browser may define <url-state> after the filters applied
+  // their defaults. The view must be the one the built file gives: the address, over the defaults.
+  const view = {
+    filters: { channel: 'Store', country: 'Germany' },
+    dateRange: ['2026-09-02', '2026-11-30'],
+    options: { date_granularity: 'month', exclude_discounts: true },
+  };
+  const sorted = (state) => ({ ...state, filters: Object.fromEntries(Object.entries(state.filters).sort()), options: Object.fromEntries(Object.entries(state.options).sort()) });
+  const page = await open(context, `${url}/tests/e2e/pages/url_state_src.html?f.country=Germany&o.exclude_discounts=json:true`);
+  await settle(page);
+  assert.deepEqual(sorted(await selection(page)), view);
+  assert.equal(await text(page, '#orders'), `Orders ${await ordersWhere(page, "channel = 'Store' and country = 'Germany' and date between '2026-09-02' and '2026-11-30'")}`);
+
+  step('the same with an element added once the defaults are applied, whatever the browser did above');
+  const late = await page.evaluate(async () => {
+    const element = document.querySelector('url-state');
+    const parent = element.parentNode;
+    element.remove();
+    window.dashboard.sync({ filters: { channel: 'Store', category: 'Books' }, dateRange: ['2026-09-02', '2026-11-30'], options: { date_granularity: 'month' } });
+    history.replaceState(null, '', '?f.country=France&f.channel=Web&o.exclude_discounts=json:true');
+    parent.append(element);
+    return [window.dashboard.filters.getAll(), window.dashboard.filters.getDateRange(), window.dashboard.filters.getOptions()];
+  });
+  assert.deepEqual(late, [{ channel: 'Web', category: 'Books', country: 'France' }, ['2026-09-02', '2026-11-30'], { date_granularity: 'month', exclude_discounts: true }]);
+  await page.close();
+});
+
 await check('url-state: mode="hash", and an address written to harm sets nothing', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/url_state.html?hash&f.channel=Marketplace#f.channel=Web&o.exclude_discounts=json:true`);
   await settle(page);

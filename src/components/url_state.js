@@ -41,8 +41,16 @@ class UrlState extends HTMLElement {
       return;
     }
     this.dashboard = dashboard;
-    // Only the keys the address has: the others keep their value, and their `default`
-    const state = readUrlState(this.settings);
+    // Only what the address has: the rest keeps its value, and its `default`. The address is laid over the
+    // selection the dashboard has, filter by filter and option by option: when this element comes after the
+    // defaults were applied (src/bi-components.js loaded as a module does not fix the order), a filter that
+    // is not in the address keeps its default, as it does when the address comes first.
+    const { filters, dateRange, options } = readUrlState(this.settings);
+    const state = {
+      ...(filters ? { filters: { ...dashboard.filters.getAll(), ...filters } } : {}),
+      ...(dateRange ? { dateRange } : {}),
+      ...(options ? { options: { ...dashboard.filters.getOptions(), ...options } } : {}),
+    };
     if (Object.keys(state).length) {
       dashboard.sync(state);
     }
