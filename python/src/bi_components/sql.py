@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._js import QueryError, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
+from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
 
 __all__ = [
     "QueryError", "compile_sql", "applicable_filters", "validate_expression", "check_expression",
@@ -234,6 +234,9 @@ SAFE_WORDS = frozenset("""
 """.split())
 
 _IDENTIFIER = pattern(r"[A-Za-z_]\w*")
+# A word, in strict mode: letters of any alphabet (every character that is neither ASCII nor a space), since DuckDB
+# takes them in a name. With ASCII letters only, a column whose whole name is in another alphabet was never looked at.
+_WORD_OF_ANY_ALPHABET = re.compile(f"(?:[A-Za-z_]|[^\\x00-\\x7f{SPACE}])(?:\\w|[^\\x00-\\x7f{SPACE}])*", re.ASCII)
 # What an expression never holds outside its string literals. Quotes, `;`, comments and `\` (statements, and
 # text the checks below would not read as the engine does). `$`: in DuckDB $$...$$ is a string too, so
 # $$'$$ || (select ...) || $$'$$ would hide a sub-query between what looks like two quotes. U+200B and U+2060:
@@ -266,7 +269,7 @@ def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = 
     """One SQL expression over `columns`, and nothing else. Returns it, or raises `QueryError`."""
     without_strings = _without_strings(expression)
     known = {column.lower() for column in columns}
-    for match in _IDENTIFIER.finditer(without_strings):
+    for match in _WORD_OF_ANY_ALPHABET.finditer(without_strings):
         word = match[0].lower()
         # `from` is only accepted inside a call: extract(year from date), substring(x from 2)
         before = without_strings[:match.start()]

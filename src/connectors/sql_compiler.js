@@ -195,7 +195,9 @@ export function validateExpression(expression, columns = []) {
     throw new Error(`Forbidden unbalanced parentheses in expression: ${expression}`);
   }
   const known = new Set(columns.map((column) => column.toLowerCase()));
-  for (const match of withoutStrings.matchAll(/[A-Za-z_]\w*/g)) {
+  // A word: letters of any alphabet (every character that is neither ASCII nor a space), since DuckDB takes them in
+  // a name. With ASCII letters only, a column whose whole name is in another alphabet was never looked at.
+  for (const match of withoutStrings.matchAll(/(?:[A-Za-z_]|[^\x00-\x7f\s])(?:\w|[^\x00-\x7f\s])*/g)) {
     const word = match[0].toLowerCase();
     // `from` is only accepted inside a call: extract(year from date), substring(x from 2)
     const before = withoutStrings.slice(0, match.index);
