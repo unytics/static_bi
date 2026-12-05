@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { compileSQL } from '../src/connectors/sql_compiler.js';
 import { sanitizeSpec } from '../src/connectors/host-bridge.js';
-import { foldText, pageOf, searchRows, totalsSpec } from '../src/components/table_helpers.js';
+import { barOf, columnScale, foldText, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from '../src/components/table_helpers.js';
 
 const state = { filters: { country: 'France', channel: ['Web'] }, dateRange: ['2026-01-01', '2026-11-30'] };
 
@@ -144,4 +144,53 @@ test('pageOf: without a size, every row on one page', () => {
     assert.equal(page.rows, rows);
     assert.deepEqual({ ...page, rows: null }, { rows: null, page: 0, pages: 1, from: 1, to: 3, total: 3 });
   }
+});
+
+test('pickColumns: measures by name or by alias', () => {
+  const columns = ['country', 'sum(revenue) as Revenue', 'round(avg(revenue), 2)', 'margin_rate'];
+  assert.deepEqual(pickColumns('Revenue', columns), ['sum(revenue) as Revenue']);
+  assert.deepEqual(pickColumns('revenue, margin_rate', columns), ['sum(revenue) as Revenue', 'margin_rate']);
+  assert.deepEqual(pickColumns('sum(revenue) as Revenue', columns), ['sum(revenue) as Revenue']);
+  // A comma inside parentheses does not split
+  assert.deepEqual(pickColumns('round(avg(revenue), 2)', columns), ['round(avg(revenue), 2)']);
+  assert.deepEqual(pickColumns('unknown', columns), []);
+  assert.deepEqual(pickColumns(null, columns), []);
+  assert.deepEqual(pickColumns('', columns), []);
+});
+
+test('columnScale: the numbers of the rows given, and nothing else', () => {
+  const rows = [{ v: 10 }, { v: -40 }, { v: null }, { v: 'n/a' }, { v: 25 }, { v: NaN }, {}];
+  assert.deepEqual(columnScale(rows, 'v'), { min: -40, max: 25, maxAbs: 40 });
+  assert.deepEqual(columnScale([{ v: 3 }], 'v'), { min: 3, max: 3, maxAbs: 3 });
+  assert.equal(columnScale(rows, 'other'), null);
+  assert.equal(columnScale([], 'v'), null);
+});
+
+test('barOf: the value over the largest absolute value of the column', () => {
+  const scale = columnScale([{ v: 200 }, { v: 50 }, { v: 0 }], 'v');
+  assert.deepEqual(barOf(200, scale), { from: 0, to: 100, centered: false });
+  assert.deepEqual(barOf(50, scale), { from: 0, to: 25, centered: false });
+  assert.deepEqual(barOf(0, scale), { from: 0, to: 0, centered: false });
+  assert.deepEqual(barOf(null, scale), { from: 0, to: 0, centered: false });
+  assert.deepEqual(barOf(1, columnScale([{ v: 3 }], 'v')), { from: 0, to: 33.33, centered: false });
+  // Only zeros: no bar, and no division by zero
+  assert.deepEqual(barOf(0, columnScale([{ v: 0 }], 'v')), { from: 0, to: 0, centered: false });
+});
+
+test('barOf: with negative values, bars start from a center line and negative ones go left', () => {
+  const scale = columnScale([{ v: 10 }, { v: -40 }, { v: 20 }], 'v');
+  assert.deepEqual(barOf(-40, scale), { from: 0, to: 50, centered: true });
+  assert.deepEqual(barOf(20, scale), { from: 50, to: 75, centered: true });
+  assert.deepEqual(barOf(-10, scale), { from: 37.5, to: 50, centered: true });
+  assert.deepEqual(barOf(null, scale), { from: 50, to: 50, centered: true });
+});
+
+test('shareOf: from the smallest value of the column (0) to the largest (1)', () => {
+  const scale = columnScale([{ v: 0.2 }, { v: 0.6 }, { v: 0.4 }], 'v');
+  assert.equal(shareOf(0.2, scale), 0);
+  assert.equal(shareOf(0.6, scale), 1);
+  assert.ok(Math.abs(shareOf(0.4, scale) - 0.5) < 1e-9);
+  assert.equal(shareOf(null, scale), 0);
+  // One value only: nothing to compare it with
+  assert.equal(shareOf(3, columnScale([{ v: 3 }], 'v')), 0);
 });

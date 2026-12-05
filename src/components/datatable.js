@@ -1,7 +1,7 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
 import { parseFormats } from '../format.js';
 import { displayName } from '../query_spec.js';
-import { pageOf, searchRows, totalsSpec } from './table_helpers.js';
+import { barOf, columnScale, pageOf, pickColumns, searchRows, shareOf, totalsSpec } from './table_helpers.js';
 
 
 // <data-table by="store_code" attributes="city, brand" measures="revenue, gross_margin" formats="revenue:eur">
@@ -11,6 +11,7 @@ import { pageOf, searchRows, totalsSpec } from './table_helpers.js';
 // - totals: a total row, computed by the engine with a second query
 // - search: a search box, which filters the rows already loaded
 // - page-size: the rows loaded are shown by pages
+// - bars, heatmap, deltas: measures drawn as a bar behind the number, a shade of the cell, a signed and colored value
 
 // A flag is on when the attribute is there, unless it says "false"
 const on = (value) => value !== undefined && value !== 'false';
@@ -35,6 +36,18 @@ class DataTable extends ChartElement {
       tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
       tbody tr.selected { background: color-mix(in srgb, var(--bic-primary, #00bdd6) 22%, transparent); }
       /* (a line drawn as a shadow: the border of a sticky cell does not follow it when borders are collapsed) */
+      /* Only theme variables: the cells follow light and dark themes */
+      td.bar {
+        --bar: linear-gradient(to right, transparent var(--bar-from), var(--bar-color) var(--bar-from), var(--bar-color) var(--bar-to), transparent var(--bar-to));
+        --bar-color: color-mix(in srgb, var(--bic-primary, #00bdd6) 25%, transparent);
+        --bar-line: color-mix(in srgb, currentColor 35%, transparent);
+        /* (as wide as the text of the cell, which has .6em of padding on each side) */
+        background: var(--bar) center / calc(100% - 1.2em) 1.5em no-repeat;
+        min-width: 7em;  /* room for a bar next to a short number */
+      }
+      td.bar.centered { background: linear-gradient(var(--bar-line), var(--bar-line)) center / 1px 100% no-repeat, var(--bar) center / calc(100% - 1.2em) 1.5em no-repeat; }
+      td.up { color: var(--bic-success, #15803d); }
+      td.down { color: var(--bic-error, #b91c1c); }
       td.bic-none { text-align: center; opacity: .6; }
       .bic-tools { margin-bottom: .5em; }
       .bic-search {
@@ -155,15 +168,23 @@ class DataTable extends ChartElement {
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
     const names = declared.length ? declared : Object.keys(rows[0]);
     const formats = { ...(meta.formats || {}), ...parseFormats(this.getAttribute('formats')) };
+    // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
+    const picked = (attribute) => pickColumns(attribute, names);
+    const [bars, heatmap, deltas] = [picked(this.getAttribute('bars')), picked(this.getAttribute('heatmap')), picked(this.getAttribute('deltas'))];
     const columns = names.map((name) => ({
       name,
       label: meta.labels?.[name] || displayName(name),
       format: formats[name] ?? formats[displayName(name)],
       number: rows.some((row) => typeof row[name] === 'number'),
+      bars: bars.includes(name) ? columnScale(rows, name) : null,
+      heatmap: heatmap.includes(name) ? columnScale(rows, name) : null,
+      delta: deltas.includes(name),
     }));
     const by = this.by;
     const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
-    const text = (row, column) => formatValue(row[column.name], column.format);
+    // A delta is written with its sign: +4.2%
+    const signed = (value) => typeof value === 'number' && value > 0;
+    const text = (row, column) => (column.delta && signed(row[column.name]) ? '+' : '') + formatValue(row[column.name], column.format);
     // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
     const found = this.has_search ? searchRows(rows, columns, this.search_text, text) : rows;
     const page = pageOf(found, this.page, this.page_size);
@@ -173,7 +194,7 @@ class DataTable extends ChartElement {
     // searched and paged
     this.row_values = shown.map((row) => (by ? row[by] : undefined));
 
-    const cell = (row, column) => `<td class="${column.number ? 'number' : ''}">${escapeHtml(text(row, column))}</td>`;
+    const cell = (row, column) => `<td${this.cell_look(row[column.name], column)}>${escapeHtml(text(row, column))}</td>`;
     const arrow = (column) => (spec.sort_by !== column.name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
     const header = columns.map((column) => `
       <th class="${column.number ? 'number' : ''}" data-column="${escapeHtml(column.name)}">${escapeHtml(column.label)}${arrow(column)}</th>
@@ -183,7 +204,7 @@ class DataTable extends ChartElement {
         ${columns.map((column) => cell(row, column)).join('')}
       </tr>
     `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(t('Aucune ligne ne correspond', 'No matching row'))}</td></tr>`;
-    const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec)}</table>`;
+    const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, text)}</table>`;
     if (!this.has_tools) {
       this.contentElement.innerHTML = table;
       return;
@@ -225,15 +246,36 @@ class DataTable extends ChartElement {
     return Object.fromEntries(['tools', 'scroll', 'foot', 'note', 'pager', 'previous', 'range', 'next'].map((name) => [name, find(name)]));
   }
 
+  // The class and the style of a cell: ` class="number"` as ever, plus what bars, heatmap and deltas draw.
+  // In the total row (`total`), only the color of a delta: a total is on another scale than the rows.
+  cell_look(value, column, { total = false } = {}) {
+    const classes = [column.number ? 'number' : ''];
+    const styles = [];
+    if (column.bars && !total) {
+      const bar = barOf(value, column.bars);
+      classes.push(bar.centered ? 'bar centered' : 'bar');
+      styles.push(`--bar-from: ${bar.from}%; --bar-to: ${bar.to}%`);
+    }
+    if (column.heatmap && !total) {
+      // From transparent (the smallest value) to 45 % of the primary color (the largest)
+      styles.push(`background-color: color-mix(in srgb, var(--bic-primary, #00bdd6) ${Math.round(45 * shareOf(value, column.heatmap))}%, transparent)`);
+    }
+    if (column.delta && typeof value === 'number' && value !== 0) {
+      classes.push(value > 0 ? 'up' : 'down');
+    }
+    return ` class="${classes.filter(Boolean).join(' ')}"${styles.length ? ` style="${styles.join('; ')}"` : ''}`;
+  }
+
   // The total row: "Total" in the first column, nothing under the other dimensions and attributes
-  total_row(totals, columns, spec) {
+  total_row(totals, columns, spec, text) {
     if (!totals) {
       return '';
     }
     const metrics = spec.metrics || [];
+    const row = totals.rows[0];
     const cells = columns.map((column, index) => (
       index === 0 ? `<td>${escapeHtml(t('Total', 'Total'))}</td>` :
-      metrics.includes(column.name) ? `<td class="${column.number ? 'number' : ''}">${escapeHtml(formatValue(totals.rows[0][column.name], column.format))}</td>` :
+      metrics.includes(column.name) ? `<td${this.cell_look(row[column.name], column, { total: true })}>${escapeHtml(text(row, column))}</td>` :
       '<td></td>'
     ));
     return `<tfoot><tr>${cells.join('')}</tr></tfoot>`;

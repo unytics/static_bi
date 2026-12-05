@@ -1,7 +1,7 @@
 // What <data-table> computes before it draws: the query of its total row, and the rows it shows.
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
 
-import { isAggregate } from '../query_spec.js';
+import { displayName, isAggregate, splitList } from '../query_spec.js';
 
 
 // The query of the total row: the same one without dimensions, attributes, order and limit. It returns one
@@ -72,4 +72,47 @@ export function pageOf(rows, page, size) {
   const start = current * size;
   const end = Math.min(start + size, total);
   return { rows: rows.slice(start, end), page: current, pages, from: Math.min(start + 1, total), to: end, total };
+}
+
+
+const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
+
+// The columns named by an attribute such as bars="Revenue, margin_rate": each by its full name, or by its
+// alias ("sum(revenue) as Revenue" is Revenue), whatever the case.
+export function pickColumns(raw, columns) {
+  const wanted = splitList(raw).map((name) => name.toLowerCase());
+  return columns.filter((column) => wanted.includes(column.toLowerCase()) || wanted.includes(displayName(column).toLowerCase()));
+}
+
+// The smallest and the largest number of a column, and the largest absolute value: what the bars and the
+// colors of its cells are measured against. null when the column holds no number.
+export function columnScale(rows, column) {
+  const values = rows.map((row) => row[column]).filter(isNumber);
+  if (!values.length) {
+    return null;
+  }
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return { min, max, maxAbs: Math.max(Math.abs(min), Math.abs(max)) };
+}
+
+// Where the bar of a value starts and ends, in percent of the width of its cell. Its length is the value
+// over the largest absolute value of the column. When the column has negative values, the bars start from
+// a line in the center (`centered`) and those of negative values go left.
+export function barOf(value, scale) {
+  const centered = scale.min < 0;
+  const origin = centered ? 50 : 0;
+  if (!isNumber(value) || !scale.maxAbs) {
+    return { from: origin, to: origin, centered };
+  }
+  const length = Math.round(Math.abs(value) / scale.maxAbs * (centered ? 5000 : 10000)) / 100;
+  return value < 0 ? { from: origin - length, to: origin, centered } : { from: origin, to: origin + length, centered };
+}
+
+// Where a value stands between the smallest (0) and the largest (1) of its column
+export function shareOf(value, scale) {
+  if (!isNumber(value) || scale.max === scale.min) {
+    return 0;
+  }
+  return (value - scale.min) / (scale.max - scale.min);
 }

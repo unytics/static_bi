@@ -915,6 +915,114 @@ await check('data table · pages: next page, a click on a row of page 2, sort, s
   await page.close();
 });
 
+await check('data table · bars, heatmap, deltas: drawn from the rows loaded, with the colors of the theme', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/data_table.html`);
+  await settle(page);
+  // The cells of a column of the body, and of the total row: class, style, text, color
+  const cells = (frame, selector, column) => frame.evaluate(([s, index]) => {
+    const look = (cell) => ({ classes: cell.className, style: cell.getAttribute('style') || '', text: cell.textContent.trim(), color: getComputedStyle(cell).color, background: getComputedStyle(cell).backgroundColor });
+    const root = window.bic.find(s).shadowRoot;
+    return { body: [...root.querySelectorAll('tbody tr')].map((row) => look(row.cells[index])), total: [...root.querySelectorAll('tfoot tr')].map((row) => look(row.cells[index]))[0] };
+  }, [selector, column]);
+  const loaded = await page.evaluate(() => document.getElementById('full').last_result.rows.map((row) => Object.values(row)));
+  const percent = (value) => `${Math.round(value * 100) / 100}%`;
+
+  step('bars: the value over the largest of the 15 rows loaded, on every page');
+  const largest = Math.max(...loaded.map((row) => row[2]));
+  let revenue = await cells(page, '#full', 2);
+  assert.deepEqual(revenue.body.map((cell) => cell.classes), Array(6).fill('number bar'));
+  assert.deepEqual(revenue.body.map((cell) => cell.style), loaded.slice(0, 6).map((row) => `--bar-from: 0%; --bar-to: ${percent(row[2] / largest * 100)}`));
+  assert.equal(revenue.body[0].style, '--bar-from: 0%; --bar-to: 100%');
+  await page.locator('#full .bic-next').click();
+  revenue = await cells(page, '#full', 2);
+  assert.deepEqual(revenue.body.map((cell) => cell.style), loaded.slice(6, 12).map((row) => `--bar-from: 0%; --bar-to: ${percent(row[2] / largest * 100)}`));
+  await page.locator('#full .bic-previous').click();
+  // The total row is not on the scale of the rows: a plain number
+  assert.deepEqual([revenue.total.classes, revenue.total.style], ['number', '']);
+
+  step('heatmap: from transparent for the smallest price to 45 % of the primary color for the largest');
+  const prices = loaded.map((row) => row[3]);
+  const shade = (price) => Math.round(45 * (price - Math.min(...prices)) / (Math.max(...prices) - Math.min(...prices)));
+  await page.evaluate(() => document.getElementById('full').removeAttribute('page-size'));
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelectorAll('tbody tr').length === 15);
+  const price = await cells(page, '#full', 3);
+  assert.deepEqual(price.body.map((cell) => Number(cell.style.match(/var\(--bic-primary, #00bdd6\) (\d+)%, transparent\)$/)[1])), prices.map(shade));
+  assert.deepEqual([...new Set(prices.map(shade))].filter((value) => value === 0 || value === 45).sort(), [0, 45]);
+  const transparent = price.body[prices.indexOf(Math.min(...prices))].background;
+  assert.match(transparent, /^rgba\(0, 0, 0, 0\)$|\/ 0\)$/);
+  assert.notEqual(price.body[prices.indexOf(Math.max(...prices))].background, transparent);
+  assert.equal(price.total.style, '');
+
+  step('deltas: the sign and its color, in the total row too');
+  const growth = await cells(page, '#full', 4);
+  const signs = loaded.map((row) => Math.sign(row[4]));
+  assert.ok(signs.includes(1) && signs.includes(-1), 'the data has growth of both signs');
+  assert.deepEqual(growth.body.map((cell) => cell.classes), signs.map((sign) => (sign > 0 ? 'number up' : 'number down')));
+  assert.deepEqual(growth.body.map((cell) => cell.text[0]), signs.map((sign) => (sign > 0 ? '+' : '-')));
+  assert.match(growth.body[signs.indexOf(1)].text, /^\+\d+(\.\d)?%$/);
+  const up = growth.body[signs.indexOf(1)].color;
+  const down = growth.body[signs.indexOf(-1)].color;
+  assert.notEqual(up, down);
+  assert.equal(growth.total.classes, 'number down');
+  assert.equal(growth.total.color, down);
+
+  step('dark theme: the colors follow');
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const dark = await cells(page, '#full', 4);
+  assert.notEqual(dark.body[signs.indexOf(1)].color, up);
+  assert.notEqual(dark.body[signs.indexOf(-1)].color, down);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+
+  step('a column with negative values: bars from a center line, negative ones to the left');
+  await page.evaluate(() => { const table = document.getElementById('full'); table.setAttribute('bars', 'Growth'); table.setAttribute('deltas', ''); });
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('tbody td.centered'));
+  const centered = await cells(page, '#full', 4);
+  const widest = Math.max(...loaded.map((row) => Math.abs(row[4])));
+  assert.deepEqual(centered.body.map((cell) => cell.classes), Array(15).fill('number bar centered'));
+  assert.deepEqual(centered.body.map((cell) => cell.style), loaded.map((row) => {
+    const length = Math.round(Math.abs(row[4]) / widest * 5000) / 100;
+    return row[4] < 0 ? `--bar-from: ${50 - length}%; --bar-to: 50%` : `--bar-from: 50%; --bar-to: ${50 + length}%`;
+  }));
+  assert.deepEqual((await cells(page, '#full', 2)).body.map((cell) => [cell.classes, cell.style]), Array(15).fill(['number', '']));
+
+  step('a table without these attributes, and one of another kind of query: plain cells');
+  for (const selector of ['#plain', '#columns', '#tables']) {
+    assert.equal(await page.evaluate((s) => document.querySelector(s).shadowRoot.querySelectorAll('td[style], td.bar, td.up, td.down').length, selector), 0);
+  }
+
+  step('sandbox: inline styles of the cells are allowed in the frame');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  const framed = await cells(frame, 'data-table', 2);
+  assert.equal(framed.body[0].style, '--bar-from: 0%; --bar-to: 100%');
+  assert.match(await frame.evaluate(() => getComputedStyle(window.bic.find('data-table').shadowRoot.querySelector('tbody td.bar')).backgroundImage), /linear-gradient/);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('source-api: measures named as the server names them');
+  const api = await context.newPage();
+  api.problems = [];
+  api.on('pageerror', (error) => api.problems.push(`exception: ${error.message}`));
+  await api.route('**/fake-api/queries', async (route) => {
+    const { queries } = JSON.parse(route.request().postData());
+    const rows = Array.from({ length: 30 }, (_, index) => ({ store: `S${index + 1}`, city: 'Lyon', revenue: 3000 - 100 * index, margin_rate: 0.2 + index / 100, growth: (15 - index) / 100 }));
+    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: spec.dimensions ? rows : [{ revenue: 46500, margin_rate: 0.31, growth: 0.004 }], meta: { formats: { margin_rate: 'pct', growth: 'pct' } } }]));
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/data_table_api.html`);
+  await settle(api);
+  assert.equal(await api.evaluate(() => window.bic.find('data-table').shadowRoot.querySelector('.bic-range').textContent), '1–20 of 30');
+  assert.deepEqual((await cells(api, 'data-table', 2)).body.slice(0, 2).map((cell) => cell.style), ['--bar-from: 0%; --bar-to: 100%', '--bar-from: 0%; --bar-to: 96.67%']);
+  assert.match((await cells(api, 'data-table', 3)).body[19].style, / 29%, transparent\)$/);  // the 20th of 30 rates: 19 / 29 of 45 %
+  const deltas = await cells(api, 'data-table', 4);
+  assert.deepEqual(deltas.body.slice(14, 17).map((cell) => [cell.text, cell.classes]), [['+1%', 'number up'], ['0%', 'number'], ['-1%', 'number down']]);
+  assert.deepEqual([deltas.total.text, deltas.total.classes], ['+0.4%', 'number up']);
+  await api.locator('data-table .bic-next').click();
+  assert.equal(await api.evaluate(() => window.bic.find('data-table').shadowRoot.querySelector('.bic-range').textContent), '21–30 of 30');
+  assert.deepEqual(api.problems, []);
+  await api.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;
