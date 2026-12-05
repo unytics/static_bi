@@ -1,11 +1,12 @@
-"""In-memory DuckDB semantic engine for the BI Components Streamlit integration.
+"""In-memory DuckDB semantic engine for the BI Components Python examples.
 
 The browser side (embedDashboard) already validates what the sandboxed dashboard asks. This module
-validates everything again on the server, because the Streamlit page runs in the viewer's browser
-and cannot be trusted either:
+validates everything again on the server, because the page runs in the viewer's browser and cannot be
+trusted either. The checks every application makes come from the Python package (`pip install bi-components`):
 
-- `validate_spec` rebuilds a clean semantic QuerySpec from an untrusted payload (white lists only);
-- `restrict_filters` applies row-level security, failing closed;
+- `bi_components.validate_spec` rebuilds a clean QuerySpec from an untrusted payload. `validate_spec`, below,
+  adds what only this engine knows: which measures, dimensions and params exist (white lists);
+- `bi_components.restrict_filters` applies row-level security, failing closed;
 - `SemanticEngine.query` turns the spec into SQL. Names come from the white lists below, every
   value goes through query parameters: no value is ever written into the SQL text.
 """
@@ -16,7 +17,9 @@ import datetime
 from pathlib import Path
 from typing import Any
 
+import bi_components
 import duckdb
+from bi_components import restrict_filters
 
 # name -> (SQL expression, display label, format understood by BI Components)
 METRICS: dict[str, tuple[str, str, str]] = {
@@ -35,7 +38,6 @@ COMPARISONS = {"yoy": "d + interval 1 year", "mom": "d + interval 1 month", "pre
 PARAMS = {"exclude_discounts": bool}
 TIME_COLUMN = "date"
 MAX_LIMIT = 10_000
-MAX_TEXT = 256
 
 # Queries the dashboard can only ask by name: their definition stays on the server.
 NAMED_QUERIES = {
@@ -47,102 +49,44 @@ SPEC_KEYS = {
 }
 
 
-def _names(value: Any, allowed: tuple[str, ...] | dict, label: str) -> list[str]:
-    if value is None:
-        return []
-    if not isinstance(value, list) or len(value) > 50 or not all(isinstance(name, str) for name in value):
-        raise ValueError(f"{label} must be a list of names")
-    unknown = [name for name in value if name not in allowed]
+def _known(names: list[str] | None, allowed: tuple[str, ...] | dict, label: str) -> list[str]:
+    unknown = [name for name in names or [] if name not in allowed]
     if unknown:
         raise ValueError(f"Unknown {label}: {', '.join(unknown)[:100]}")
-    return list(value)
+    return list(names or [])
 
 
-def _date(value: Any) -> datetime.date:
-    if not isinstance(value, str):
-        raise ValueError("date_range must hold two YYYY-MM-DD dates")
-    return datetime.date.fromisoformat(value)
-
-
-def _filter_value(value: Any, dimension: str) -> Any:
-    values = value if isinstance(value, list) else [value]
-    if len(values) > 1000 or not all(isinstance(v, (str, int, float, bool)) and len(str(v)) <= MAX_TEXT for v in values):
-        raise ValueError(f"Invalid filter values for {dimension}")
-    return list(value) if isinstance(value, list) else value
+def _params(params: dict) -> dict:
+    """Given to `bi_components.validate_spec`: the `param-*` this engine understands, or a refusal."""
+    if any(key not in PARAMS or not isinstance(value, PARAMS[key]) for key, value in params.items()):
+        raise ValueError("Invalid params")
+    return params
 
 
 def validate_spec(raw: Any) -> dict[str, Any]:
-    """Rebuilds a clean semantic spec from an untrusted payload, or raises ValueError."""
+    """Rebuilds a clean semantic spec from an untrusted payload, or raises ValueError.
+
+    The package checks the shape of the query (types, sizes, dates, limit, what can be sorted on). The names
+    are checked here, against the dictionary of this engine."""
     if not isinstance(raw, dict) or raw.get("mode") != "semantic":
         raise ValueError("Only semantic queries are accepted")
     extra = set(raw) - SPEC_KEYS
     if extra:
         raise ValueError(f"Unexpected fields: {', '.join(sorted(extra))[:100]}")
+    spec = bi_components.validate_spec(raw, max_limit=MAX_LIMIT, comparisons=list(COMPARISONS), time_column=TIME_COLUMN, sanitize_params=_params)
 
-    metrics = _names(raw.get("metrics"), METRICS, "metrics")
-    dimensions = _names(raw.get("dimensions"), DIMENSIONS, "dimensions")
-    attributes = _names(raw.get("attributes"), ATTRIBUTES, "attributes")
-    if not metrics and not dimensions:
-        raise ValueError("metrics is required")
-
-    granularity = raw.get("date_granularity")
-    if granularity is not None and granularity not in GRANULARITIES:
-        raise ValueError("Invalid date_granularity")
-    comparison = raw.get("period_comparison_method")
-    if comparison is not None and comparison not in COMPARISONS:
-        raise ValueError("Invalid period_comparison_method")
-
-    date_range = raw.get("date_range")
-    if date_range is not None:
-        if not isinstance(date_range, list) or len(date_range) != 2:
-            raise ValueError("date_range must hold two YYYY-MM-DD dates")
-        date_range = [_date(date_range[0]), _date(date_range[1])]
-
-    filters = raw.get("filters") or {}
-    if not isinstance(filters, dict) or any(dimension not in DIMENSIONS for dimension in filters):
+    filters = spec["filters"] or {}
+    if any(dimension not in DIMENSIONS for dimension in filters):
         raise ValueError("Invalid filters")
-    filters = {dimension: _filter_value(value, dimension) for dimension, value in filters.items()}
-
-    sort_by = raw.get("sort_by")
-    sortable = [*metrics, *dimensions, *attributes, *([TIME_COLUMN] if granularity else [])]
-    if sort_by is not None and sort_by not in sortable:
-        raise ValueError("Invalid sort_by")
-    limit = raw.get("limit")
-    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or not 0 < limit <= MAX_LIMIT):
-        raise ValueError("Invalid limit")
-
-    params = raw.get("params") or {}
-    if not isinstance(params, dict) or any(key not in PARAMS or not isinstance(value, PARAMS[key]) for key, value in params.items()):
-        raise ValueError("Invalid params")
-
     return {
-        "metrics": metrics, "dimensions": dimensions, "attributes": attributes, "date_granularity": granularity,
-        "date_range": date_range, "filters": filters, "period_comparison_method": comparison, "sort_by": sort_by,
-        "sort_ascending": raw.get("sort_ascending") is True, "limit": limit, "params": dict(params),
+        **spec,
+        "metrics": _known(spec["metrics"], METRICS, "metrics"),
+        "dimensions": _known(spec["dimensions"], DIMENSIONS, "dimensions"),
+        "attributes": _known(spec["attributes"], ATTRIBUTES, "attributes"),
+        "date_range": [datetime.date.fromisoformat(day) for day in spec["date_range"]] if spec["date_range"] else None,
+        "filters": filters,
+        "params": spec.get("params", {}),
     }
-
-
-def restrict_filters(user_filters: dict | None, row_level_filters: dict | None) -> dict:
-    """Row-level security by intersection, failing closed.
-
-    - a dimension the user is limited on, with no filter asked: the allowed values;
-    - with a filter asked: the asked values the user is allowed to see (a click still narrows the result);
-    - nothing allowed (`[]` / `None`), or only values outside the allowed ones: PermissionError.
-    """
-    restricted = dict(user_filters or {})
-    for dimension, allowed in (row_level_filters or {}).items():
-        allowed = allowed if isinstance(allowed, list) else ([] if allowed is None else [allowed])
-        if not allowed:
-            raise PermissionError("Access denied")
-        asked = restricted.get(dimension)
-        if asked is None or asked == []:
-            restricted[dimension] = list(allowed)
-            continue
-        kept = [value for value in (asked if isinstance(asked, list) else [asked]) if value in allowed]
-        if not kept:
-            raise PermissionError("Access denied")
-        restricted[dimension] = kept
-    return restricted
 
 
 class SemanticEngine:

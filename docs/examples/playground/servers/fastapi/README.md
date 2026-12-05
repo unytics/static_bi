@@ -5,8 +5,14 @@ One of two interchangeable servers for the [playground](../../README.md). You on
 From the root of the repository:
 
 ```bash
+npm ci && npm run build
+```
+
+```bash
 pip install -r docs/examples/playground/servers/fastapi/requirements.txt
 ```
+
+The first command builds `dist/`, which the Python package of BI Components carries: the requirements install it from the repository (`./python`).
 
 ```bash
 uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8000

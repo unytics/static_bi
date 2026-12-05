@@ -7,6 +7,10 @@ A sandboxed dashboard among native Streamlit widgets: a select box chooses the v
 From the root of the repository:
 
 ```bash
+npm ci && npm run build
+```
+
+```bash
 pip install -r docs/examples/playground/servers/streamlit/requirements.txt
 ```
 
@@ -14,11 +18,16 @@ pip install -r docs/examples/playground/servers/streamlit/requirements.txt
 streamlit run docs/examples/streamlit-basic/app.py
 ```
 
-| File | Role |
-|---|---|
-| `app.py` | The page: native widgets, the component, the loop that answers each batch of queries |
-| `dashboard_component.js` | The component: shows the dashboard with `embedDashboard`, in a sandboxed iframe |
+`app.py` is the whole example: native widgets, then one call.
 
-The component imports `embedDashboard` from `bi-components-host.js`; each frame it creates downloads the `bi-components.js` next to it (the components and ECharts), and nothing else. Both come from the published site; `BI_COMPONENTS_URL` gives another `bi-components.js`, for instance your own build served locally (see the [playground's README](../playground/README.md#what-the-frame-loads)).
+```python
+from bi_components.streamlit import dashboard
 
-The bundler and the engine come from the playground's [`core/`](../playground/core) folder; the playground's README explains how queries travel and what is checked on the server. The [playground](../playground) itself is a different kind of application, a chat product with two interchangeable servers (FastAPI or Streamlit).
+dashboard(html, resolve_query=resolve_query, height=720, theme="light", state={"variables": {"profile": profile}}, key="sales")
+```
+
+`dashboard` comes from the Python package of BI Components. In an application of your own: `pip install "bi-components[streamlit]"`. Here the requirements install it from this repository (`./python`), which is why `npm run build` comes first: the package carries the built `bi-components.js` and `bi-components-host.js`, and Streamlit serves them. The browser of the visitor downloads nothing from a CDN.
+
+`resolve_query` gets each query of the dashboard and returns its rows. The engine it calls comes from the playground's [`core/`](../playground/core) folder; the playground's README explains what is checked on the server. The [playground](../playground) itself is a different kind of application, a chat product with two interchangeable servers (FastAPI or Streamlit).
+
+What the answers depend on besides the queries (the viewer) is given in `state["variables"]`: when one changes, the dashboard asks again. See the [Python guide](https://unytics.io/bi-components/guides/python/).

@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- A Python package, in `python/` (`import bi_components`; not on PyPI yet): `validate_spec`, `restrict_filters` and `compile_sql`, ports of `sanitizeSpec`, `restrictFilters` and `compileSQL` that run the same test cases (`tests/fixtures/`), `answer_batch` for the protocol of `<source-api>`, and `bi_components.streamlit.dashboard`, a sandboxed dashboard in a Streamlit app with no CDN. The playground and the Streamlit example use it: install them after `npm run build`, and the row-level security of the playground now refuses with the messages of the library. See the [Python guide](https://unytics.io/bi-components/guides/python/).
 
 ## 1.4.0
 

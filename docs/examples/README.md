@@ -75,7 +75,7 @@ Then open <http://localhost:8000/docs/examples/sales-dashboard/>, <http://localh
 The Markdown examples are pages of the documentation site, served by `mkdocs serve` at the root of the repository (port 8000). The FastAPI one also needs the playground's server on another port, allowing that origin:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
+npm ci && npm run build && pip install -r docs/examples/playground/servers/fastapi/requirements.txt
 ```
 
 ```bash
