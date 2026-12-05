@@ -3,7 +3,7 @@ import { ChartElement, followDashboard, t } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { formatValue, parseFormats } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { buildSeries, checkSeriesOptions, roundBeyond, toPercent } from './series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, toPercent } from './series.js';
 
 
 // ---------------------------------------------------------------------------
@@ -307,14 +307,15 @@ class Chart extends ChartElement {
         type: 'value',
         name: index === 1 || multiple_series || this.hasAttribute('hide-axis-names') ? undefined : (meta.labels?.[metric] || displayName(metric)),
         axisLabel: { formatter: (value) => formatValue(value, format_of_axis(index), { compact: true }) },
-        min: is_percent(index) ? 0 : beyond ? (extent) => (Math.min(...references) < extent.min ? roundBeyond(Math.min(...references)) : null) : undefined,
-        max: is_percent(index) ? 1 : beyond ? (extent) => (Math.max(...references) > extent.max ? roundBeyond(Math.max(...references)) : null) : undefined,
+        min: is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined,
+        max: is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined,
         // The grid lines of the first axis are enough: two sets would not fall on the same values
         ...(index === 1 ? { position: horizontal ? 'top' : 'right', alignTicks: true, splitLine: { show: false } } : {}),
       };
     };
     const value_axes = (change) => (has_right_axis ? [change(value_axis(0)), change(value_axis(1))] : change(value_axis(0)));
-    if (references.length) {
+    // (no series, when the chart has no measure: nothing to carry the lines)
+    if (references.length && first_on(0)) {
       // Drawn with the first series of the first axis, in the color of the text: it belongs to no series
       const text = cssColor('--bic-fg', this.dashboard.theme.mode === 'dark' ? '#e5e7eb' : '#1f2937');
       series[drawn.indexOf(first_on(0))].markLine = {

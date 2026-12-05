@@ -28,6 +28,13 @@
   <bar-chart id="ranking" table="orders" measures="sum(revenue) as revenue, count(*) as orders" by="category" right-axis="orders"
     formats="revenue:eur" reference-line="10000, 20000" horizontal height="260px"></bar-chart>
 
+  <!-- a line under the bars, and one above bars that go down: the axis still starts at zero -->
+  <bar-chart id="floor" table="orders" measure="sum(revenue)" by="country" reference-line="2000" reference-label="Minimum" format="eur" height="260px"></bar-chart>
+  <bar-chart id="losses" table="orders" measure="-sum(revenue) as loss" by="country" reference-line="-5000" format="eur" height="260px"></bar-chart>
+
+  <!-- no measure: nothing to draw, and no reference line either -->
+  <bar-chart id="unmeasured" table="orders" by="country" reference-line="2000" height="120px"></bar-chart>
+
   <!-- refused, each with a message -->
   <bar-chart id="refused-breakdown" table="orders" measures="sum(revenue), count(*)" by="country" breakdown-by="channel" height="80px"></bar-chart>
   <pie-chart id="refused-pie" table="orders" measures="sum(revenue), count(*)" by="country" height="80px"></pie-chart>

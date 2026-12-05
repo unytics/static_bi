@@ -681,6 +681,7 @@ await check('several measures in a chart: lines, bars with a line on a second ax
   await settle(page);
   assert.deepEqual(await states(page), [
     'score-card:ready', 'line-chart:ready', 'bar-chart:ready', 'area-chart:ready', 'bar-chart:ready', 'bar-chart:ready',
+    'bar-chart:ready', 'bar-chart:ready', 'bar-chart:ready',
     'bar-chart:error', 'pie-chart:error', 'bar-chart:error', 'line-chart:error',
   ]);
   assert.match(await text(page, '#card'), /Orders 300/);
@@ -729,6 +730,17 @@ await check('several measures in a chart: lines, bars with a line on a second ax
   assert.deepEqual(ranking.series.map((series) => series.axis), [0, 1]);
   assert.deepEqual(ranking.series[0].values, [...ranking.series[0].values].sort((a, b) => b - a));
   assert.deepEqual(ranking.series[0].references, [10000, 20000]);
+
+  step('a reference line between zero and the bars: the axis still starts at zero, the bars are whole');
+  const floor = await drawing(page, '#floor');
+  assert.deepEqual(floor.series[0].references, [2000]);
+  assert.ok(Math.min(...floor.series[0].values) > 2000, 'the line is under every bar');
+  assert.ok(floor.extent[0] === 0 && floor.extent[1] >= Math.max(...floor.series[0].values), String(floor.extent));
+  const losses = await drawing(page, '#losses');
+  assert.ok(Math.max(...losses.series[0].values) < -5000, 'the line is above every bar');
+  assert.ok(losses.extent[1] === 0 && losses.extent[0] <= Math.min(...losses.series[0].values), String(losses.extent));
+  // A chart without a measure has no series to carry the line: it draws nothing, without an error
+  assert.deepEqual((await drawing(page, '#unmeasured')).series, []);
 
   step('what a chart cannot draw is said in it');
   assert.match(await text(page, '#refused-breakdown'), /measures="sum\(revenue\), count\(\*\)" and breakdown-by="channel" cannot be used together/);

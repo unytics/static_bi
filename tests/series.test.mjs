@@ -1,7 +1,7 @@
 // src/components/series.js turns the rows of an answer into the series of a chart. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSeries, checkSeriesOptions, roundBeyond, toPercent } from '../src/components/series.js';
+import { axisBounds, buildSeries, checkSeriesOptions, roundBeyond, toPercent } from '../src/components/series.js';
 import { buildQuerySpec } from '../src/query_spec.js';
 
 const MONTHS = [
@@ -114,6 +114,19 @@ test('roundBeyond: a round end for an axis that must show a value', () => {
   assert.equal(roundBeyond(0.5), 0.52);
   assert.equal(roundBeyond(-30), -32);
   assert.equal(roundBeyond(0), 0);
+});
+
+test('axisBounds: an axis is moved only by a reference line beyond the values and beyond zero', () => {
+  // Above the bars: the axis goes up to it
+  assert.deepEqual(axisBounds([100000], { min: 7000, max: 33000 }), { min: null, max: 120000 });
+  // Between zero and the bars: the axis already shows it, and must keep starting at zero
+  assert.deepEqual(axisBounds([2000], { min: 7000, max: 33000 }), { min: null, max: null });
+  assert.deepEqual(axisBounds([-5000], { min: -33000, max: -7000 }), { min: null, max: null });
+  // Below zero under positive values, and under negative ones
+  assert.deepEqual(axisBounds([-30], { min: 7, max: 33 }), { min: -32, max: null });
+  assert.deepEqual(axisBounds([-60000], { min: -33000, max: -7000 }), { min: -62000, max: null });
+  // Several lines: the lowest and the highest
+  assert.deepEqual(axisBounds([-30, 20, 450], { min: 7, max: 33 }), { min: -32, max: 460 });
 });
 
 test('a chart with several measures: sort-by on an alias, and the default sort of a ranking', () => {

@@ -119,3 +119,17 @@ export function roundBeyond(value) {
   const rounded = Math.ceil((size * 1.02) / step) * step;
   return Math.sign(value) * Number(rounded.toPrecision(12));
 }
+
+
+// The ends of a value axis that must show reference lines: { min, max }, each null when the axis
+// already goes that far. `extent` is { min, max } of the values drawn. A value axis always shows zero,
+// so only a line beyond both the values and zero moves an end: a target of 2000 under bars of 8000 and
+// more changes nothing (the axis starts at zero, below the line).
+export function axisBounds(references, extent) {
+  const lowest = Math.min(...references);
+  const highest = Math.max(...references);
+  return {
+    min: lowest < Math.min(extent.min, 0) ? roundBeyond(lowest) : null,
+    max: highest > Math.max(extent.max, 0) ? roundBeyond(highest) : null,
+  };
+}
