@@ -1,4 +1,4 @@
-# Runs on every pull request and every push: unit tests, the Python tests of the playground,
+# Runs on every pull request and every push: unit tests, the tests of the Python package and of the playground,
 # and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 name: Tests
 
@@ -31,7 +31,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build dist/, which the Python package carries (python/setup.py)
+        run: npm ci && npm run build
+      # The requirements install the package from the repository (./python)
       - run: pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx
+      - run: python -m unittest discover python/tests
       - run: python -m unittest docs/examples/playground/test_playground.py
 
   browsers:

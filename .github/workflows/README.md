@@ -2,7 +2,7 @@
 
 ## `tests.yml`: checks on every pull request and push
 
-Unit tests, the Python tests of the playground, a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
+Unit tests, the tests of the Python package (`python/tests`, which read the same `tests/fixtures/` as the unit tests) and of the playground, a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 
 ## `release.yml`: publish a version
 
@@ -14,6 +14,8 @@ The workflow runs the unit tests and builds `dist/bi-components.js` and `dist/bi
 - creates the tag `v1.4.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.4.0/src/...`.
 
 A version already on npm is skipped, so a run that failed after publishing can be run again.
+
+The Python package (`python/`) is not published yet: the steps are in the workflow, commented. To turn them on, reserve the name `bi-components` on PyPI and set up Trusted Publishing for this workflow there, then uncomment them. The package takes its version from `package.json`: one number for npm and PyPI.
 
 ## `publish-docs.yml`: documentation site
 

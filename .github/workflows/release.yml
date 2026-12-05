@@ -56,6 +56,23 @@ jobs:
           else
             npm publish --access public
           fi
+      # The Python package (python/), on PyPI. Not active yet: a maintainer first reserves the name `bi-components`
+      # on PyPI and sets up Trusted Publishing there (pypi.org > the project > Publishing: GitHub Actions,
+      # unytics/bi-components, release.yml). `id-token: write`, above, is already what it needs.
+      # The build copies dist/, built above, into the package, and takes the version of package.json.
+      # - uses: actions/setup-python@v5
+      #   with:
+      #     python-version: '3.13'
+      # - name: Build the Python package
+      #   run: |
+      #     pip install build
+      #     python -m unittest discover python/tests
+      #     python -m build python
+      # - name: Publish on PyPI
+      #   uses: pypa/gh-action-pypi-publish@release/v1
+      #   with:
+      #     packages-dir: python/dist
+      #     skip-existing: true   # a rerun after the next step failed
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
