@@ -3,7 +3,7 @@
 # - on every push to dev: the preview of the next merge into main, at https://<project>.pages.dev/bi-components/;
 # - on every pull request from a branch of this repository: the site as it would be once merged, at
 #   https://pr-<number>.<project>.pages.dev/bi-components/. The address is shown on the pull request
-#   ("View deployment"). A pull request from a fork gets none: it cannot read the secrets.
+#   ("View deployment"). A pull request from a fork, or from Dependabot, gets none: it cannot read the secrets.
 #
 # The site is served under /bi-components, as on unytics.io. The Python examples are not part of
 # it: they stay those of main (see cloudflare/preview/_worker.js).
@@ -29,7 +29,8 @@ jobs:
   deploy:
     if: >-
       (github.event_name != 'pull_request' && github.ref_name == 'dev') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     # Shows the address of the preview on the pull request
     environment:
@@ -40,8 +41,6 @@ jobs:
       # The branch of the deployment in Cloudflare Pages: `dev` is the production one, `pr-12` gets its own address
       PAGES_BRANCH: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'dev' }}
       COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,8 +70,13 @@ jobs:
           grep -rl --include='*.html' 'href="https://unytics.io/bi-components/' preview \
             | xargs -r sed -i 's#href="https://unytics.io/bi-components/#href="/bi-components/#g'
 
+      # The secrets are given to this step only: the install scripts of the dependencies, the build and the
+      # hook of mkdocs run the code of the branch, and must not see them.
       - name: Deploy to Cloudflare Pages
         id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
           project() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$PROJECT" "$@"; }

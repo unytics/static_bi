@@ -8,6 +8,7 @@ Writes two files at the root of the site, for agents that read documentation as 
 Only the pages of the navigation: a page that no menu links to is not listed here either.
 """
 
+import re
 from pathlib import Path
 
 _markdown: dict[str, str] = {}
@@ -35,8 +36,24 @@ def on_nav(nav, config, files):
     return nav
 
 
+# A line `--8<-- "path"` includes a file (pymdownx.snippets), after this hook has seen the page: the
+# included text is put here, so that llms-full.txt holds it and not the directive.
+_INCLUDE = re.compile(r'^([ \t]*)--8<--\s+"([^"]+)"[ \t]*$', re.MULTILINE)
+
+
+def _with_includes(markdown, root):
+    def include(match):
+        indent, path = match.groups()
+        file = root / path
+        if not file.is_file():
+            return match.group(0)
+        return "\n".join(indent + line if line else line for line in file.read_text(encoding="utf-8").splitlines())
+
+    return _INCLUDE.sub(include, markdown)
+
+
 def on_page_markdown(markdown, page, config, files):
-    _markdown[page.file.src_uri] = markdown
+    _markdown[page.file.src_uri] = _with_includes(markdown, Path(config["config_file_path"]).parent)
     return markdown
 
 
