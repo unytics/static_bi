@@ -7,7 +7,11 @@
     body { font-family: system-ui, sans-serif; margin: 1.5rem; background: var(--bic-bg); color: var(--bic-fg); }
     .cards { display: flex; gap: 1rem; margin-bottom: 1rem; }
     .cards > * { border: 1px solid var(--bic-border); border-radius: .5rem; padding: .8rem 1.4rem; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    /* minmax(0, 1fr), not 1fr: a column must not take its width from the chart inside it, which takes its own
+       from the column (as min-width: 0 on the cards of docs/examples/examples.css). With 1fr, the two charts of a
+       row can resize each other, and WebKit reports
+       "ResizeObserver loop completed with undelivered notifications". */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
   </style>
 </head>
 <body>
