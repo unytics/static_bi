@@ -35,7 +35,9 @@ const breakdownBy = { type: 'dimension', aliases: ['breakdown_by'], description:
 const sortBy = { type: 'text', aliases: ['sort_by', 'order-by', 'order_by'], description: 'A measure or a dimension, with an optional direction: sort-by="revenue desc".' };
 const sortAsc = { type: 'boolean', aliases: ['sort_asc'], internal: true, description: 'Historical: the direction of sort-by.' };
 const limit = { type: 'integer', description: 'The number of rows.' };
-const format = { type: 'format', description: 'eur, pct, int or dec, or a spreadsheet pattern such as #,##0.' };
+const format = { type: 'format', description: 'eur, pct, int or dec.' };
+// Key figures also take a spreadsheet pattern (SSF); charts and tables only know the four names
+const valueFormat = { type: 'format', description: 'eur, pct, int or dec, or a spreadsheet pattern such as #,##0.' };
 const title = { type: 'text', description: 'A title above the component.' };
 const where = { type: 'sql', only: 'table', description: 'An SQL condition for this component only. Refused in a sandboxed dashboard.' };
 const dateColumn = { type: 'sql', only: 'table', aliases: ['date_column'], description: 'The column the period of the page applies to, when it is not the one of the table.' };
@@ -56,8 +58,13 @@ const SERIES_CHART = { ...CHART, 'breakdown-by': breakdownBy, 'breakdown-limit':
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
 const MEASURE_REQUIRED = [['measure', 'value']];
 
+// A table has one format per column (`formats`), and draws the columns it declares: a time series has none
+const { format: _format, granularity: _granularity, ...TABLE_QUERY } = QUERY;
+// A value alone has no title and no variation
+const { title: _title, compare: _compare, ...VALUE_QUERY } = QUERY;
+
 const DATA_TABLE = {
-  ...QUERY,
+  ...TABLE_QUERY,
   by: { type: 'dimensions', description: 'One or several dimensions: by="country, channel". A click on a row filters on the first.' },
   measures: { type: 'measures', description: 'Several measures, separated by commas.' },
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
@@ -119,14 +126,14 @@ export const MANIFEST = {
       summary: 'A key figure with its title and, with compare, its variation.',
       example: '<score-card measure="revenue" compare="yoy"></score-card>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...QUERY, style_value: { type: 'text', internal: true, description: 'Historical: CSS of the value.' } },
+      attributes: { ...QUERY, format: valueFormat, style_value: { type: 'text', internal: true, description: 'Historical: CSS of the value.' } },
     },
     'simple-value': {
       kind: 'value',
       summary: 'A value alone, to put in a sentence.',
       example: '<simple-value measure="revenue" format="eur"></simple-value>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...QUERY },
+      attributes: { ...VALUE_QUERY, format: valueFormat },
     },
     'data-table': {
       kind: 'table',
@@ -215,18 +222,20 @@ export const MANIFEST = {
       kind: 'explore',
       summary: 'One bar chart per dimension, to explore a table.',
       example: '<bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>',
-      requires: MEASURE_REQUIRED,
+      // The grid gives its charts these attributes under these names only: no historical spelling
+      requires: [['measure']],
       attributes: {
         table,
-        measure,
+        measure: { ...measure, aliases: undefined },
         by: { type: 'dimensions', description: 'The dimensions, one chart each. With table and without by: every text column.' },
         'time-by': { type: 'dimensions', aliases: ['time_by'], description: 'One line chart per value: a time column with table, a granularity without.' },
-        'sort-by': sortBy,
+        'sort-by': { ...sortBy, aliases: ['order_by'] },
         limit,
         horizontal,
         format,
+        title,
         where,
-        'date-column': dateColumn,
+        'date-column': { ...dateColumn, aliases: undefined },
         compare,
       },
     },
@@ -247,10 +256,9 @@ export const MANIFEST = {
       kind: 'source',
       deprecated: true,
       summary: 'Historical: the page of a Unytics application.',
-      example: '<unytics-app dataset="sales" location="EU"></unytics-app>',
+      example: '<unytics-app dataset="sales"></unytics-app>',
       attributes: {
         dataset: { type: 'text', description: 'Historical.' },
-        location: { type: 'text', description: 'Historical.' },
         tables: { type: 'text', description: 'Historical.' },
       },
     },
@@ -279,17 +287,20 @@ function describe(name, attribute) {
 // once, then one example per tag with the attributes of its own.
 export function componentsReference(manifest = MANIFEST, { version } = {}) {
   const tags = Object.entries(manifest.tags).filter(([, tag]) => shown(tag));
-  // An attribute is "shared" when the same definition is used by three tags or more
+  // An attribute is "shared" when the same definition is used by three tags or more. Compared by content,
+  // not by object: the manifest read from dist/bi-components.manifest.json gives the same text.
+  const keyOf = (name, attribute) => JSON.stringify([name, attribute]);
   const uses = new Map();
   for (const [, tag] of tags) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
       if (shown(attribute)) {
-        uses.set(attribute, { name, count: (uses.get(attribute)?.count || 0) + 1 });
+        const key = keyOf(name, attribute);
+        uses.set(key, { name, attribute, count: (uses.get(key)?.count || 0) + 1 });
       }
     }
   }
-  const shared = [...uses].filter(([, { count }]) => count >= 3);
-  const isShared = (attribute) => shared.some(([definition]) => definition === attribute);
+  const shared = [...uses.values()].filter(({ count }) => count >= 3).map(({ name, attribute }) => [attribute, { name }]);
+  const sharedKeys = new Set(shared.map(([attribute, { name }]) => keyOf(name, attribute)));
 
   const lines = [
     `# BI Components${version ? ` ${version}` : ''}: tags and attributes`,
@@ -310,8 +321,9 @@ export function componentsReference(manifest = MANIFEST, { version } = {}) {
     }
     lines.push('', `## ${heading}`);
     for (const [name, tag] of group) {
-      const own = Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && !isShared(attribute));
-      const common = Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && isShared(attribute)).map(([attribute]) => attribute);
+      const isShared = ([attribute, definition]) => sharedKeys.has(keyOf(attribute, definition));
+      const own = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && !isShared(entry));
+      const common = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && isShared(entry)).map(([attribute]) => attribute);
       lines.push('', tag.example, `<${name}>: ${tag.summary}`);
       if (common.length) {
         lines.push(`Shared attributes: ${common.join(', ')}.`);
