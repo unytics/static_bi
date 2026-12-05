@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- A validator for the HTML of a dashboard: `validateDashboard(html, { setup, dictionary, tables })` (`import { validateDashboard } from 'bi-components/validate'`, also exported by `bi-components-host.js`) returns `{ ok, errors, warnings }`, and `npx bi-components validate dashboard.html` does the same as a command. It finds what a browser ignores without any error (an unknown tag or attribute, a self-closed or unclosed tag, a wrong value, a missing `measure`), the measures and dimensions that are not in your dictionary, and what a sandboxed frame refuses. Each error has its line and how to fix it, to give back to a model. Every rule comes from `src/manifest.js`, where attributes may now list `mistakes`: names a model often writes instead (`group-by`, `metric`).
 
 ## 1.4.0
 

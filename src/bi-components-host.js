@@ -21,3 +21,6 @@ export function embedDashboard(container, options = {}) {
 // no unsafe function). `validateTableSpec(spec, { sales: ['date', 'revenue'] })` also refuses any other table
 // or column, for an engine that runs the expressions as they are.
 export { restrictFilters, validateTableSpec };
+
+// The HTML of a dashboard, checked before it is shown: validateDashboard(html, { setup: 'sandbox', dictionary })
+export { validateDashboard } from './validate.js';

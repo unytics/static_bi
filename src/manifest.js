@@ -16,6 +16,8 @@
 // - only: 'table' (works with `table="..."`: SQL expressions) or 'semantic' (works without: named measures)
 // - aliases: historical spellings the components still read. Never shown in the generated texts.
 // - internal: read by the components, not meant to be written in a dashboard. Never shown either.
+// - mistakes: names a model often writes instead, which no component reads. The validator (src/validate.js)
+//   suggests the attribute. Never shown either.
 //
 // A tag:
 // - kind: chart | value | table | filter | source | explore
@@ -25,12 +27,14 @@
 
 const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
 const COMPARISONS = ['yoy', 'mom', 'prev_period'];
+const MEASURE_MISTAKES = ['metric', 'metrics', 'y'];
+const BY_MISTAKES = ['group-by', 'group_by', 'groupby', 'dimension', 'dimensions', 'x'];
 
 // The same object is used by every tag that has the attribute: componentsReference() describes once the
 // attributes shared by several tags.
 const table = { type: 'table', description: 'The table to query. Its presence selects SQL expressions: measure and by are then SQL, computed by the database.' };
-const measure = { type: 'measure', aliases: ['value'], description: 'What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it.' };
-const by = { type: 'dimension', description: 'The dimension to split by. Clicking one of its values filters the other components.' };
+const measure = { type: 'measure', aliases: ['value'], mistakes: MEASURE_MISTAKES, description: 'What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it.' };
+const by = { type: 'dimension', mistakes: BY_MISTAKES, description: 'The dimension to split by. Clicking one of its values filters the other components.' };
 const breakdownBy = { type: 'dimension', aliases: ['breakdown_by'], description: 'A second dimension: one series per value.' };
 const sortBy = { type: 'text', aliases: ['sort_by', 'order-by', 'order_by'], description: 'A measure or a dimension, with an optional direction: sort-by="revenue desc".' };
 const sortAsc = { type: 'boolean', aliases: ['sort_asc'], internal: true, description: 'Historical: the direction of sort-by.' };
@@ -56,7 +60,7 @@ const MEASURE_REQUIRED = [['measure', 'value']];
 
 const DATA_TABLE = {
   ...QUERY,
-  by: { type: 'dimensions', description: 'One or several dimensions: by="country, channel". A click on a row filters on the first.' },
+  by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'One or several dimensions: by="country, channel". A click on a row filters on the first.' },
   measures: { type: 'measures', description: 'Several measures, separated by commas.' },
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   formats: { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' },
@@ -217,7 +221,7 @@ export const MANIFEST = {
       attributes: {
         table,
         measure,
-        by: { type: 'dimensions', description: 'The dimensions, one chart each. With table and without by: every text column.' },
+        by: { type: 'dimensions', mistakes: BY_MISTAKES, description: 'The dimensions, one chart each. With table and without by: every text column.' },
         'time-by': { type: 'dimensions', aliases: ['time_by'], description: 'One line chart per value: a time column with table, a granularity without.' },
         'sort-by': sortBy,
         limit,

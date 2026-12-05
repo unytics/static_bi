@@ -224,6 +224,66 @@ For queries with SQL expressions: throws unless the table and every column of ev
 validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
 ```
 
+## `validateDashboard(html, options)`
+
+Checks the HTML of a dashboard before it is shown: what a browser would ignore without any error. It reads text and runs nothing, in a browser or in Node. The code of `<script>` blocks is not checked.
+
+``` js
+import { validateDashboard } from 'bi-components/validate';  // also exported by bi-components-host.js
+
+const { ok, errors, warnings } = validateDashboard(html, {
+  setup: 'sandbox',
+  dictionary: { metrics: ['revenue'], dimensions: ['region'], attributes: ['city'] },
+  tables: { sales: ['date', 'region', 'revenue'] },
+});
+```
+
+| Option | |
+|---|---|
+| `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
+| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. |
+| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. |
+
+Every option is optional: the checks that need one are skipped without it. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
+
+``` json
+{
+  "code": "unknown-attribute",
+  "line": 12,
+  "tag": "bar-chart",
+  "attribute": "group-by",
+  "message": "<bar-chart> has no \"group-by\" attribute. Did you mean \"by\"?"
+}
+```
+
+| Error | Case |
+|---|---|
+| `unknown-tag` | A custom element that is not a component. |
+| `self-closed-tag` | `<bar-chart ... />`: HTML does not close a custom element this way. |
+| `unclosed-tag` | A component without its closing tag. |
+| `unknown-attribute` | An attribute the tag does not have. `param-*`, `data-*`, `aria-*`, `class`, `style`, `id`, `hidden`, `slot`, `role` and `tabindex` are always accepted. |
+| `invalid-value` | A value that is not one of the choices of the attribute, not a whole number, or not JSON. |
+| `missing-attribute` | A tag without an attribute it needs: `measure` on a chart, `dimension` or `option` on a `<ui-filter>`. |
+| `several-measures` | Several measures on a component that shows one. |
+| `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare`, `granularity`) with `table`. |
+| `unknown-measure`, `unknown-dimension` | With `dictionary`: a name that is not in it. |
+| `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
+| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-view>`, `<source-api>`. |
+
+| Warning | Case |
+|---|---|
+| `external-resource` | With `setup: 'sandbox'`: a `<script src>`, `<link href>`, `<img src>` or `<iframe src>` with an address, which the frame cannot load. |
+| `deprecated` | A historical tag or spelling. The message gives the current one. |
+| `no-component` | The document has no component at all. |
+
+The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
+
+``` bash
+npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json
+```
+
+`-` instead of the file reads the standard input. Without `--json`, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.
+
 ## Messages between a frame and its Host
 
 A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only:
