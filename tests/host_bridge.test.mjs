@@ -641,3 +641,278 @@ test('answers to the queries of a previous dashboard document are dropped', asyn
   await fresh;
   assert.equal(sent.filter((message) => message.type === 'QUERY_RES').length, 1);
 });
+
+
+// ---------------------------------------------------------------------------
+// Downloads asked by the dashboard (DOWNLOAD_REQ, option `downloads`)
+// ---------------------------------------------------------------------------
+
+// One transparent pixel
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const csvFile = (extra = {}) => ({ name: 'revenue-by-region.csv', type: 'text/csv', content: '\uFEFFregion,revenue\r\nBretagne,1\r\n', ...extra });
+
+// A Host that takes downloads: `files` are those that passed its checks, `errors` what it refused.
+// `clock.now` is the time the Host reads: the rate limit is one download per second, five per minute.
+function downloading(t, options = {}) {
+  const files = [];
+  const errors = [];
+  const clock = { now: 1_800_000_000_000 };
+  t.mock.method(Date, 'now', () => clock.now);
+  const host = setup({
+    downloads: (file) => { files.push(file); return false; },  // false: looked at, not saved
+    onRuntimeError: (error) => errors.push(error.message),
+    ...options,
+  });
+  // Each request a minute after the previous one, unless the test is about the rate
+  const ask = async (file, { wait = 61000 } = {}) => {
+    clock.now += wait;
+    return host.receive({ type: 'DOWNLOAD_REQ', file });
+  };
+  return { ...host, files, errors, clock, ask };
+}
+
+test('downloads: off unless the Host asks, and DOWNLOAD_REQ is then ignored as any unknown message', async () => {
+  for (const options of [{}, { downloads: false }, { downloads: undefined }]) {
+    const errors = [];
+    const logged = [];
+    const { bridge, sent, receive } = setup({ ...options, onRuntimeError: (error) => errors.push(error), onLog: (entry) => logged.push(entry) });
+    assert.equal(await receive({ type: 'DOWNLOAD_REQ', file: csvFile() }), false);
+    assert.equal(await receive({ type: 'DOWNLOAD_REQ', file: { name: 'a.png', type: 'image/png', content: PIXEL } }), false);
+    assert.equal(await receive({ type: 'SOMETHING_ELSE' }), false);  // the same answer
+    assert.deepEqual(errors, []);
+    assert.deepEqual(sent, []);
+    assert.deepEqual(bridge.downloadTimes, []);
+    // The frame is told nothing: the state goes as it always did, with no `capabilities`
+    await receive({ type: 'BRIDGE_READY' });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].payload, bridge.state);
+    assert.deepEqual(Object.keys(sent[0].payload).sort(), ['dateRange', 'filters', 'options', 'theme', 'variables']);
+  }
+});
+
+test('downloads: a Host that takes them says so in STATE_SYNC, without changing its state', async () => {
+  for (const downloads of [true, () => false]) {
+    const { bridge, sent, receive } = setup({ downloads });
+    await receive({ type: 'BRIDGE_READY' });
+    bridge.setState({ theme: { mode: 'dark' } });
+    assert.deepEqual(sent.map((message) => message.payload.capabilities), [{ downloads: true }, { downloads: true }]);
+    assert.equal(sent[1].payload.theme.mode, 'dark');
+    assert.equal(bridge.state.capabilities, undefined);
+  }
+  for (const downloads of ['yes', 1, {}, null]) {
+    assert.throws(() => setup({ downloads }), /downloads must be true, false or a function/, String(downloads));
+  }
+});
+
+test('downloads: a CSV and a PNG reach the Host as { name, type, content }, and nothing else', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  assert.equal(await ask({ ...csvFile(), extra: 'dropped', path: '/etc' }), true);
+  await ask({ name: 'chart.png', type: 'image/png', content: PIXEL });
+  assert.deepEqual(files, [
+    { name: 'revenue-by-region.csv', type: 'text/csv', content: '\uFEFFregion,revenue\r\nBretagne,1\r\n' },
+    { name: 'chart.png', type: 'image/png', content: PIXEL },
+  ]);
+  assert.deepEqual(errors, []);
+});
+
+test('downloads: only text/csv and image/png', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  for (const type of ['text/html', 'image/svg+xml', 'application/octet-stream', 'application/x-msdownload', 'text/csv; charset=utf-8', 'TEXT/CSV', '', undefined, null, 42, ['text/csv'], { toString: () => 'text/csv' }]) {
+    await ask(csvFile({ type }));
+  }
+  assert.deepEqual(files, []);
+  assert.equal(errors.length, 12);
+  assert.ok(errors.every((message) => /^Rejected DOWNLOAD_REQ: Unsupported type/.test(message)), errors.join('\n'));
+  // What the dashboard wrote is clipped in the report
+  await ask(csvFile({ type: 'x'.repeat(5000) }));
+  assert.ok(errors.at(-1).length < 100);
+});
+
+test('downloads: an image must be a PNG data URL whose bytes are those of a PNG', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  const encode = (text) => Buffer.from(text, 'latin1').toString('base64');
+  const fakes = [
+    '<html><script>alert(1)</script></html>',
+    'region,revenue\r\n',
+    `data:text/html;base64,${encode('<script>alert(1)</script>')}`,
+    PIXEL.replace('image/png', 'image/svg+xml'),
+    `data:image/png;base64,${encode('<html><script>alert(1)</script></html>')}`,
+    `data:image/png;base64,${encode('MZ\x90\x00\x03 an executable')}`,
+    `data:image/png;base64,${encode('\x89PNG\r\n\x1a\n')}`,
+    `data:image/png,${encode('\x89PNG\r\n\x1a\n')}`,
+    `${PIXEL}#<script>`,
+    '',
+  ];
+  for (const content of fakes) {
+    await ask({ name: 'chart.png', type: 'image/png', content });
+  }
+  assert.deepEqual(files, []);
+  assert.deepEqual(errors, fakes.map(() => 'Rejected DOWNLOAD_REQ: Not a PNG image'));
+  // A CSV is a text, whatever it holds: it is saved as text/csv, under a .csv name
+  await ask(csvFile({ name: 'page.html', content: '<html><script>alert(1)</script></html>' }));
+  assert.deepEqual(files, [{ name: 'page.csv', type: 'text/csv', content: '<html><script>alert(1)</script></html>' }]);
+});
+
+test('downloads: a content above 20 MB is refused', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  const MB = 1024 * 1024;
+  await ask(csvFile({ content: 'x'.repeat(20 * MB + 1) }));
+  await ask(csvFile({ content: '€'.repeat(7 * MB) }));  // 7 million characters, 21 MB of UTF-8
+  await ask({ name: 'chart.png', type: 'image/png', content: PIXEL + 'A'.repeat(20 * MB) });
+  assert.deepEqual(files, []);
+  assert.deepEqual(errors, Array(3).fill('Rejected DOWNLOAD_REQ: File above 20 MB'));
+  await ask(csvFile({ content: 'x'.repeat(20 * MB) }));
+  await ask(csvFile({ content: '€'.repeat(6 * MB) }));
+  assert.deepEqual(files.map((file) => file.content.length), [20 * MB, 6 * MB]);
+});
+
+test('downloads: a file that is not one is refused', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  for (const file of [undefined, null, 'a.csv', 42, [csvFile()], {}, csvFile({ content: undefined }), csvFile({ content: 42 }), csvFile({ content: ['a'] }), csvFile({ content: { length: 3 } })]) {
+    await ask(file);
+  }
+  assert.deepEqual(files, []);
+  assert.deepEqual(errors, Array(10).fill('Rejected DOWNLOAD_REQ: Invalid file'));
+});
+
+test('downloads: the name is rebuilt, and its extension comes from the type', async (t) => {
+  const { files, ask } = downloading(t);
+  const names = [
+    ['Revenue by region.csv', 'text/csv', 'revenue-by-region.csv'],
+    ['invoice.exe', 'text/csv', 'invoice.csv'],
+    ['invoice.pdf.exe', 'image/png', 'invoice-pdf.png'],
+    ['chart.csv', 'image/png', 'chart.png'],
+    ['../../../etc/passwd', 'text/csv', 'etc-passwd.csv'],
+    ['C:\\Users\\me\\Startup\\run.bat', 'text/csv', 'c-users-me-startup-run.csv'],
+    ['photo\u202Egnp.exe', 'image/png', 'photo-gnp.png'],
+    ['a\u0000b\r\nc', 'text/csv', 'a-b-c.csv'],
+    ['.htaccess', 'text/csv', 'htaccess.csv'],
+    ['x'.repeat(5000), 'text/csv', `${'x'.repeat(80)}.csv`],
+    ['', 'text/csv', 'export.csv'],
+    [undefined, 'text/csv', 'export.csv'],
+    [{ toString: () => 'evil.exe' }, 'text/csv', 'export.csv'],
+    [['a.exe'], 'image/png', 'export.png'],
+  ];
+  for (const [name, type] of names) {
+    await ask({ name, type, content: type === 'image/png' ? PIXEL : 'a,b\r\n' });
+  }
+  assert.deepEqual(files.map((file) => file.name), names.map(([, , expected]) => expected));
+  assert.ok(files.every((file) => /^[\p{L}\p{N}_-]{1,80}\.(csv|png)$/u.test(file.name)));
+});
+
+test('downloads: one per second and five per minute at most, the rest is dropped and reported', async (t) => {
+  const { files, errors, ask, clock, bridge } = downloading(t);
+  // 100 requests at once: one file
+  for (let k = 0; k < 100; k += 1) {
+    await ask(csvFile(), { wait: 0 });
+  }
+  assert.equal(files.length, 1);
+  assert.equal(errors.length, 99);
+  assert.match(errors[0], /^Rejected DOWNLOAD_REQ: too many downloads/);
+  // 100 more, one every 300 ms (30 seconds): four more files, five in all
+  for (let k = 0; k < 100; k += 1) {
+    await ask(csvFile(), { wait: 300 });
+  }
+  assert.equal(files.length, 5);
+  assert.equal(errors.length, 195);
+  // Still nothing at the end of the minute, even one request at a time
+  await ask(csvFile(), { wait: 10000 });
+  await ask(csvFile(), { wait: 10000 });
+  assert.equal(files.length, 5);
+  // A minute after the first one, a slot is free again
+  await ask(csvFile(), { wait: 11000 });
+  assert.equal(files.length, 6);
+  assert.ok(bridge.downloadTimes.length <= 5);
+  // The clock of the viewer set back: no new slot
+  clock.now -= 3600 * 1000;
+  await ask(csvFile(), { wait: 0 });
+  assert.equal(files.length, 6);
+});
+
+test('downloads: a refused request counts in the rate, so the Host never decodes files in a loop', async (t) => {
+  const { files, errors, ask } = downloading(t);
+  for (let k = 0; k < 20; k += 1) {
+    await ask({ name: 'a.png', type: 'image/png', content: 'not a png' }, { wait: 0 });
+  }
+  assert.equal(errors.filter((message) => /Not a PNG/.test(message)).length, 1);
+  assert.equal(errors.filter((message) => /too many downloads/.test(message)).length, 19);
+  assert.deepEqual(files, []);
+});
+
+test('downloads: the limit is per dashboard, and a new document in the frame does not reset it', async (t) => {
+  const first = downloading(t);
+  const second = setup({ downloads: (file) => { first.files.push(file); return false; } });
+  await first.ask(csvFile());
+  await second.receive({ type: 'DOWNLOAD_REQ', file: csvFile() });  // another frame: its own count
+  assert.equal(first.files.length, 2);
+  await first.receive({ type: 'BRIDGE_READY' });
+  await first.ask(csvFile(), { wait: 0 });
+  assert.equal(first.files.length, 2);
+  assert.equal(first.errors.length, 1);
+});
+
+test('downloads: only the frame of the dashboard is listened to', async (t) => {
+  const { files, bridge } = downloading(t);
+  assert.equal(await bridge.handleMessage({ source: { postMessage() {} }, data: { type: 'DOWNLOAD_REQ', file: csvFile() }, origin: 'null' }), false);
+  assert.deepEqual(files, []);
+  assert.deepEqual(bridge.downloadTimes, []);
+});
+
+test('downloads: true saves the checked file in the page of the Host; a function may refuse, and its failure is reported', async (t) => {
+  const clicked = [];
+  const document = {
+    body: { append() {} },
+    createElement: () => ({ click() { clicked.push({ href: this.href, download: this.download }); }, remove() {} }),
+  };
+  const target = { addEventListener() {}, removeEventListener() {}, document };
+  const saving = downloading(t, { downloads: true, target });
+  await saving.ask(csvFile({ name: 'Été 2026.exe', content: '\uFEFFé\r\n' }));
+  await saving.ask({ name: 'chart', type: 'image/png', content: PIXEL });
+  await saving.ask({ name: 'chart', type: 'image/png', content: 'data:image/png;base64,AAAA' });
+  assert.deepEqual(clicked.map((link) => link.download), ['été-2026.csv', 'chart.png']);
+  const blob = await (await fetch(clicked[0].href)).blob();
+  assert.equal(blob.type, 'text/csv;charset=utf-8');
+  assert.equal(await blob.text(), 'é\r\n');  // (the byte order mark is there, and read as one by text())
+  assert.equal((await (await fetch(clicked[1].href)).blob()).type, 'image/png');
+  assert.deepEqual(saving.errors, ['Rejected DOWNLOAD_REQ: Not a PNG image']);
+
+  // A function is called before the file is saved: anything but false lets it be saved
+  const seen = [];
+  const logging = downloading(t, { target, downloads: async (file) => { seen.push(file.name); return file.name === 'no.csv' ? false : undefined; } });
+  await logging.ask(csvFile({ name: 'yes' }));
+  await logging.ask(csvFile({ name: 'no' }));
+  assert.deepEqual(seen, ['yes.csv', 'no.csv']);
+  assert.deepEqual(clicked.map((link) => link.download), ['été-2026.csv', 'chart.png', 'yes.csv']);
+
+  const failing = downloading(t, { target, downloads: () => { throw new Error('export service down'); } });
+  await failing.ask(csvFile());
+  assert.deepEqual(failing.errors, ['Rejected DOWNLOAD_REQ: export service down']);
+  assert.equal(clicked.length, 3);
+});
+
+test('embedDashboard: the downloads option, at start or with configure', async () => {
+  const { container, sent, receive } = fakePage();
+  const files = [];
+  const dashboard = embed(container, { html: '<score-card measure="revenue" download></score-card>', resolveQuery: async () => ({ rows: [] }) });
+  await receive({ type: 'BRIDGE_READY' });
+  assert.equal(sent.at(-1).payload.capabilities, undefined);
+  await receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  assert.throws(() => dashboard.configure({ downloads: 'yes' }), /downloads must be true, false or a function/);
+  // The frame is told at once: its components then show their button
+  const before = sent.length;
+  dashboard.configure({ downloads: (file) => { files.push(file.name); return false; } });
+  assert.equal(sent.length, before + 1);
+  assert.deepEqual(sent.at(-1).payload.capabilities, { downloads: true });
+  await receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  assert.deepEqual(files, ['revenue-by-region.csv']);
+  dashboard.configure({ downloads: false });
+  assert.equal(sent.at(-1).payload.capabilities, undefined);
+  await receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  assert.deepEqual(files, ['revenue-by-region.csv']);
+
+  const other = fakePage();
+  embed(other.container, { html: 'x', downloads: true, resolveQuery: async () => ({ rows: [] }) });
+  await other.receive({ type: 'BRIDGE_READY' });
+  assert.deepEqual(other.sent.at(-1).payload.capabilities, { downloads: true });
+  assert.throws(() => embed(fakePage().container, { html: 'x', downloads: 'csv', resolveQuery: async () => ({ rows: [] }) }), /downloads must be true, false or a function/);
+});

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Download: the CSV of a table, the CSV and the PNG of a chart</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; background: var(--bic-bg); color: var(--bic-fg); }
+    .cards { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .cards > * { border: 1px solid var(--bic-border); border-radius: .5rem; padding: .8rem 1.4rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  </style>
+</head>
+<body>
+  <!-- Accents, a comma, a quote, a cell a spreadsheet would run as a formula, a negative number -->
+  <source-table name="stores"></source-table>
+
+  <div class="cards">
+    <score-card id="card" title="Revenue" table="stores" measure="sum(revenue)" format="eur" download></score-card>
+    <score-card id="card-plain" title="Stores" table="stores" measure="count(*)"></score-card>
+  </div>
+  <div class="grid">
+    <bar-chart id="chart" title="Revenue by region" table="stores" measure="sum(revenue) as Revenue" by="region" height="260px" download="csv, png"></bar-chart>
+    <bar-chart id="chart-csv" table="stores" measure="sum(revenue)" by="region" height="260px" download="csv"></bar-chart>
+    <data-table id="table" title="Stores" table="stores" by="store" attributes="region" measures='sum(revenue) as Revenue, avg(margin_rate) as "Margin rate"' formats="Revenue:eur, Margin rate:pct" sort-by="store" download></data-table>
+    <data-table id="table-plain" table="stores" by="store" measures="sum(revenue) as Revenue" sort-by="store"></data-table>
+    <data-table id="table-empty" title="Nothing" table="stores" by="store" measures="sum(revenue)" where="revenue > 1000000" download></data-table>
+    <data-table id="table-none" table="stores" by="store" measures="sum(revenue)" download="xlsx"></data-table>
+  </div>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module">
+    window.dashboard.registerSource({ name: 'stores', data: [
+      { store: 'Café Zoë', region: 'Île-de-France', revenue: 1234.5, margin_rate: 0.25 },
+      { store: 'Dupont, Fils "& Co"', region: 'Bretagne', revenue: 800, margin_rate: 0.5 },
+      { store: '=1+1', region: 'Bretagne', revenue: -12, margin_rate: 0.125 },
+    ] });
+    if (new URLSearchParams(location.search).get('theme') === 'dark') {
+      window.dashboard.sync({ theme: { mode: 'dark' } });
+    }
+  </script>
+</body>
+</html>

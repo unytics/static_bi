@@ -181,6 +181,10 @@ export function createDashboard(engine, initialState = {}) {
     },
     sync,
   };
+  // Only a connector able to save a file has it: a component shows its download button when it is there.
+  if (engine.download) {
+    dashboard.download = (file) => Promise.resolve(engine.download(file));
+  }
 
   return { dashboard, sync, emit };
 }

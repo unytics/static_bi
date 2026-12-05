@@ -117,6 +117,27 @@ class Chart extends ChartElement {
     this.chart = undefined;
   }
 
+  get export_formats() {
+    return ['csv', 'png'];
+  }
+
+  // The rows as the engine returned them: the label (a dimension, or the time of a time series), the
+  // breakdown, then each measure with its comparison.
+  export_columns({ rows, meta = {} }, spec) {
+    const metrics = spec.metrics || [];
+    const breakdown = this.attr('breakdown-by', 'breakdown_by');
+    const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !metrics.includes(key) && key !== breakdown);
+    const compared = (metric) => [meta.comparisons?.[metric]].filter((column) => column && rows.some((row) => row[column] !== undefined));
+    return [label, breakdown, ...metrics.flatMap((metric) => [metric, ...compared(metric)])].filter(Boolean);
+  }
+
+  // The image of the chart, as a data URL. Charts are transparent: the PNG gets the background of the
+  // theme, or it would be unreadable once pasted in a dark slide.
+  export_png() {
+    const dark = this.dashboard.theme.mode === 'dark';
+    return this.chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: cssColor('--bic-bg', dark ? '#1d232a' : '#ffffff') });
+  }
+
   // Label of the element under the mouse: `name` on a category axis, one item of `value` on a time axis
   label_of(params) {
     return String(Array.isArray(params.value) ? params.value[this.label_index] : params.name);

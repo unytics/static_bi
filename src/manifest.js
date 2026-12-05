@@ -46,9 +46,11 @@ const compare = { type: 'enum', values: [...COMPARISONS, 'auto'], only: 'semanti
 const height = { type: 'css-length', description: 'The height of the chart (400px).' };
 const hideAxisNames = { type: 'boolean', description: 'No name on the axes.' };
 const stacked = { type: 'boolean', description: 'With breakdown-by: the series are added up.' };
+const download = { type: 'text', description: 'A download button on the component: download alone offers every format it has (csv, and png for a chart), download="csv" that one only.' };
 const selectTool = { type: 'text', internal: true, description: 'Set by <bar-chart-grid> on its charts.' };
 
 const QUERY = { table, measure, by, 'sort-by': sortBy, 'sort-asc': sortAsc, limit, format, title, where, 'date-column': dateColumn, granularity, compare };
+QUERY.download = download;
 const CHART = { ...QUERY, height, 'hide-axis-names': hideAxisNames, select_tool: selectTool, normalized };
 const SERIES_CHART = { ...CHART, 'breakdown-by': breakdownBy, 'breakdown-limit': breakdownLimit, stacked };
 const horizontal = { type: 'boolean', description: 'Horizontal bars: a ranking, the biggest values first.' };
