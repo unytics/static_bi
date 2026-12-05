@@ -224,6 +224,23 @@ For queries with SQL expressions: throws unless the table and every column of ev
 validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
 ```
 
+### `readUrlState(options)` and `writeUrlState(state, options)`
+
+The selection in the address of your page, for a dashboard in a frame. Both are exported by `bi-components-host.js`.
+
+``` js
+embedDashboard(element, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState });
+```
+
+| | |
+|---|---|
+| `readUrlState({ prefix, mode })` | Returns `{ filters, dateRange, options }` read from the address, with only the keys the address has: what `state` takes. |
+| `writeUrlState(state, { prefix, mode })` | Writes `filters`, `dateRange` and `options` in the address with `history.replaceState`, and keeps the other parameters. `variables` and `theme` are never written. |
+| `prefix` | For several dashboards in one page: `'sales'` gives `?sales.f.region=North`. |
+| `mode` | `'hash'` uses the fragment (`#f.region=North`) instead of the query string. |
+
+The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](../components.md#selection-in-the-address).
+
 ## Messages between a frame and its Host
 
 A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only:

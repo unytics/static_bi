@@ -651,6 +651,202 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
+// What <url-state> pages show: the selection, and the "Orders" card next to the same count asked in SQL
+const selection = (page) => page.evaluate(() => ({ filters: window.dashboard.filters.getAll(), dateRange: window.dashboard.filters.getDateRange(), options: window.dashboard.filters.getOptions() }));
+const ordersWhere = async (page, where) => Number(await page.evaluate(async (w) => (await window.dashboard.sql(`select count(*) as n from orders where ${w}`))[0].n, where)).toLocaleString('en-US');
+
+await check('url-state: the address restores the selection and wins over the defaults, a click rewrites it', async () => {
+  const address = 'f.channel=Web&f.country=Germany&f.country=France&from=2026-06-01&to=2026-11-29&o.exclude_discounts=json:true';
+  const page = await open(context, `${url}/tests/e2e/pages/url_state.html?utm_source=mail&${address}#chapter-2`);
+  await settle(page);
+  step('the selection of the address, and the default of what the address does not have');
+  assert.deepEqual(await selection(page), {
+    filters: { channel: 'Web', country: ['Germany', 'France'] },
+    dateRange: ['2026-06-01', '2026-11-29'],
+    options: { exclude_discounts: true, date_granularity: 'month' },
+  });
+  const expected = await ordersWhere(page, "channel = 'Web' and country in ('Germany', 'France') and date between '2026-06-01' and '2026-11-29'");
+  assert.equal(await text(page, '#orders'), `Orders ${expected}`);
+  // The controls show it
+  assert.equal(await page.evaluate(() => [...window.bic.find('#channel').shadowRoot.querySelectorAll('button')].find((button) => button.getAttribute('aria-pressed') === 'true').textContent), 'Web');
+  assert.equal(await page.evaluate(() => window.bic.find('#discounts').shadowRoot.querySelector('input').checked), true);
+  assert.equal(await page.evaluate(() => window.bic.find('date-range-filter').shadowRoot.querySelector('select').value), 'custom');
+
+  step('the address was applied before the defaults, with <url-state> at the end of the page');
+  const changes = await page.evaluate(() => window.changes);
+  assert.match(changes[0], /^filters \[\{"channel":"Web","country":\["Germany","France"\]\}/);
+  assert.deepEqual(changes.filter((change) => /"channel":"Store"|2026-09-02/.test(change)), []);
+
+  step('a click on a bar rewrites the address: no new history entry, the rest of the address kept');
+  const entries = await page.evaluate(() => history.length);
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'Germany');
+  assert.deepEqual((await selection(page)).filters, { channel: 'Web', country: 'Germany' });
+  const after = new URL(page.url());
+  assert.deepEqual(after.searchParams.getAll('f.country'), ['Germany']);
+  assert.equal(after.searchParams.get('f.channel'), 'Web');
+  assert.equal(after.searchParams.get('o.date_granularity'), 'month');
+  assert.equal(after.searchParams.get('o.exclude_discounts'), 'json:true');
+  assert.equal(after.searchParams.get('from'), '2026-06-01');
+  assert.ok(after.search.startsWith('?utm_source=mail&'), after.search);
+  assert.equal(after.hash, '#chapter-2');
+  assert.equal(await page.evaluate(() => history.length), entries);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation').length), 1);
+
+  step('the address, opened in another tab, shows the same view');
+  const copy = await open(context, page.url());
+  await settle(copy);
+  assert.deepEqual(await selection(copy), await selection(page));
+  assert.equal(await text(copy, '#orders'), await text(page, '#orders'));
+  await copy.close();
+
+  step('a filter removed leaves the address');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+  await page.waitForFunction(() => !location.search.includes('f.country'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('without anything in the address: the defaults, then written in the address');
+  const plain = await open(context, `${url}/tests/e2e/pages/url_state.html`);
+  await settle(plain);
+  assert.deepEqual(await selection(plain), { filters: { channel: 'Store' }, dateRange: ['2026-09-02', '2026-11-30'], options: { date_granularity: 'month' } });
+  const written = new URL(plain.url()).searchParams;
+  assert.deepEqual([written.get('f.channel'), written.get('from'), written.get('to'), written.get('o.date_granularity')], ['Store', '2026-09-02', '2026-11-30', 'month']);
+  assert.deepEqual(plain.problems, []);
+  await plain.close();
+});
+
+await check('url-state: without a build, a filter that is not in the address keeps its default, whenever the address is applied', async () => {
+  // With src/bi-components.js as a module the browser may define <url-state> after the filters applied
+  // their defaults. The view must be the one the built file gives: the address, over the defaults.
+  const view = {
+    filters: { channel: 'Store', country: 'Germany' },
+    dateRange: ['2026-09-02', '2026-11-30'],
+    options: { date_granularity: 'month', exclude_discounts: true },
+  };
+  const sorted = (state) => ({ ...state, filters: Object.fromEntries(Object.entries(state.filters).sort()), options: Object.fromEntries(Object.entries(state.options).sort()) });
+  const page = await open(context, `${url}/tests/e2e/pages/url_state_src.html?f.country=Germany&o.exclude_discounts=json:true`);
+  await settle(page);
+  assert.deepEqual(sorted(await selection(page)), view);
+  assert.equal(await text(page, '#orders'), `Orders ${await ordersWhere(page, "channel = 'Store' and country = 'Germany' and date between '2026-09-02' and '2026-11-30'")}`);
+
+  step('the same with an element added once the defaults are applied, whatever the browser did above');
+  const late = await page.evaluate(async () => {
+    const element = document.querySelector('url-state');
+    const parent = element.parentNode;
+    element.remove();
+    window.dashboard.sync({ filters: { channel: 'Store', category: 'Books' }, dateRange: ['2026-09-02', '2026-11-30'], options: { date_granularity: 'month' } });
+    history.replaceState(null, '', '?f.country=France&f.channel=Web&o.exclude_discounts=json:true');
+    parent.append(element);
+    return [window.dashboard.filters.getAll(), window.dashboard.filters.getDateRange(), window.dashboard.filters.getOptions()];
+  });
+  assert.deepEqual(late, [{ channel: 'Web', category: 'Books', country: 'France' }, ['2026-09-02', '2026-11-30'], { date_granularity: 'month', exclude_discounts: true }]);
+  await page.close();
+});
+
+await check('url-state: mode="hash", and an address written to harm sets nothing', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/url_state.html?hash&f.channel=Marketplace#f.channel=Web&o.exclude_discounts=json:true`);
+  await settle(page);
+  step('the fragment is read, not the query string');
+  assert.deepEqual(await selection(page), { filters: { channel: 'Web' }, dateRange: ['2026-09-02', '2026-11-30'], options: { exclude_discounts: true, date_granularity: 'month' } });
+  await clickChart(page, page.mainFrame(), 'bar-chart', 'France');
+  const after = new URL(page.url());
+  assert.equal(after.search, '?hash&f.channel=Marketplace');
+  assert.deepEqual(new URLSearchParams(after.hash.slice(1)).getAll('f.country'), ['France']);
+  assert.equal(new URLSearchParams(after.hash.slice(1)).get('f.channel'), 'Web');
+
+  step('5,000 parameters, values of 1 MB, values that are not values: nothing is set, the page answers');
+  // The address is changed in place and the element put back, which reads it again: no server is asked
+  // for an address of 1 MB
+  const hostile = await page.evaluate(async () => {
+    const element = document.querySelector('url-state');
+    const parent = element.parentNode;
+    const big = 'x'.repeat(1000000);
+    const addresses = [
+      Array.from({ length: 5000 }, (_, index) => `f.d${index}=v&o.o${index}=v`).join('&'),
+      Array.from({ length: 5000 }, (_, index) => `f.country=v${index}`).join('&'),
+      `f.country=${big}`,
+      `f.country=json:"${big}"`,
+      'f.country=json:{"a":1}&f.__proto__=a&f.__proto__=b&o.__proto__=x&o.a-b=1&from=2026-01-01&to=tomorrow',
+    ];
+    const seen = [];
+    for (const address of addresses) {
+      element.remove();
+      window.dashboard.sync({ filters: {}, dateRange: null, options: {} });
+      history.replaceState(null, '', `#${address}`);
+      const before = location.hash;
+      const started = performance.now();
+      parent.append(element);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      seen.push({
+        state: JSON.stringify([window.dashboard.filters.getAll(), window.dashboard.filters.getDateRange(), window.dashboard.filters.getOptions()]),
+        untouched: location.hash === before && before.length > address.length,
+        fast: performance.now() - started < 1000,
+      });
+    }
+    history.replaceState(null, '', '#');
+    return seen;
+  });
+  assert.deepEqual(hostile, Array.from({ length: 5 }, () => ({ state: '[{},null,{}]', untouched: true, fast: true })));
+  await settle(page);
+  assert.equal(await text(page, '#orders'), 'Orders 3,836');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('url-state: the example keeps its selection in the address; a sandboxed dashboard through its Host, where <url-state> is not defined', async () => {
+  step('docs/examples/sales-dashboard: filter, copy the address, open it in another tab');
+  const example = await open(context, `${url}/docs/examples/sales-dashboard/index.html`);
+  await settle(example);
+  await clickChart(example, example.mainFrame(), 'bar-chart', 'Germany');
+  await example.evaluate(() => {
+    window.dashboard.filters.set('channel', ['Web', 'Store']);
+    window.dashboard.filters.setDateRange(['2026-01-01', '2026-03-31']);
+  });
+  await example.waitForFunction(() => location.search.includes('to=2026-03-31'));
+  await settle(example);
+  assert.equal(new URL(example.url()).search, '?f.country=Germany&f.channel=Web&f.channel=Store&from=2026-01-01&to=2026-03-31');
+  const tab = await open(context, example.url());
+  await settle(tab);
+  assert.deepEqual(await selection(tab), { filters: { country: 'Germany', channel: ['Web', 'Store'] }, dateRange: ['2026-01-01', '2026-03-31'], options: {} });
+  for (const index of [0, 1, 2]) {
+    assert.equal(await text(tab, 'score-card', index), await text(example, 'score-card', index));
+  }
+  assert.equal(await text(tab, 'score-card', 1), `Orders ${await ordersWhere(tab, "country = 'Germany' and channel in ('Web', 'Store') and date between '2026-01-01' and '2026-03-31'")}`);
+  assert.deepEqual([...example.problems, ...tab.problems], []);
+  await example.close();
+  await tab.close();
+
+  step('a sandboxed dashboard: state: readUrlState(), onStateChange: writeUrlState');
+  const page = await open(context, `${url}/tests/e2e/pages/url_state_host.html?utm_source=mail&f.channel=Web`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await text(frame, 'score-card'), 'Orders 1,173');
+  assert.deepEqual(await page.evaluate(() => window.embedded.state.filters), { channel: 'Web' });
+  // In the frame the tag is not defined, and the page has its components
+  assert.equal(await frame.evaluate(() => typeof customElements.get('url-state')), 'undefined');
+  assert.equal(await frame.evaluate(() => typeof customElements.get('ui-filter')), 'function');
+
+  step('a click in the frame: the Host writes its address');
+  await frame.evaluate(() => window.bic.find('ui-filter').shadowRoot.querySelectorAll('button')[1].click());
+  await page.waitForFunction(() => location.search === '?utm_source=mail&f.channel=Store');
+  await settle(frame);
+  assert.equal(await text(frame, 'score-card'), 'Orders 2,243');
+
+  step('the address reloaded shows the same view');
+  await page.reload();
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await text(frame, 'score-card'), 'Orders 2,243');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('in a page of your own, the built file defines it');
+  const built = await open(context, `${url}/tests/e2e/pages/url_state.html`);
+  await settle(built);
+  assert.equal(await built.evaluate(() => typeof customElements.get('url-state')), 'function');
+  await built.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The selection in the address, without a build</title>
+  <!-- src/bi-components.js as a module: <url-state> may be defined after the filters applied their defaults -->
+  <script type="module" src="../../../src/bi-components.js"></script>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <date-range-filter max="2026-11-30" default="90d"></date-range-filter>
+  <ui-filter id="channel" dimension="channel" type="segmented" options="Web, Store" default="Store"></ui-filter>
+  <ui-filter id="discounts" option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
+  <ui-filter id="granularity" option="date_granularity" type="segmented" options="week, month" default="month"></ui-filter>
+
+  <score-card id="orders" title="Orders" table="orders" measure="count(*)"></score-card>
+
+  <url-state></url-state>
+</body>
+</html>

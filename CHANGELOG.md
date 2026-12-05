@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- `<url-state></url-state>`: the filters, the period and the options live in the address of the page (`?f.region=North&f.channel=Web&f.channel=Store&from=2026-01-01&to=2026-03-31&o.exclude_discounts=json:true`), so a view can be shared as a link and survives a reload. The address wins over the `default` of a filter, each change rewrites it in place (no reload, no history entry), `prefix` separates several dashboards of one page and `mode="hash"` uses the fragment. For a sandboxed dashboard, `bi-components-host.js` exports `readUrlState` and `writeUrlState`: `embedDashboard(el, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState })`. Reading the address is bounded (100 filters, 1000 values per filter, 256 characters per value, dates as `YYYY-MM-DD`; what does not fit is ignored) and only sets what a click sets.
 
 ## 1.4.0
 

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The selection in the address</title>
+  <script>
+    // Every change of the selection, from the first one: a default applied before the address would show here
+    window.changes = [];
+    document.addEventListener('dashboard-ready', () => {
+      const { dashboard } = window;
+      dashboard.subscribe((change) => window.changes.push(`${change.type} ${JSON.stringify([dashboard.filters.getAll(), dashboard.filters.getDateRange(), dashboard.filters.getOptions()])}`));
+    });
+  </script>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- Filters with a default: the address wins over it, for the keys it has -->
+  <date-range-filter max="2026-11-30" default="90d"></date-range-filter>
+  <ui-filter id="channel" dimension="channel" type="segmented" table="orders" default="Store"></ui-filter>
+  <ui-filter id="category" dimension="category" type="select" table="orders"></ui-filter>
+  <ui-filter id="discounts" option="exclude_discounts" type="toggle" label="Exclude discounted orders"></ui-filter>
+  <ui-filter id="granularity" option="date_granularity" type="segmented" options="week, month" default="month"></ui-filter>
+
+  <score-card id="orders" title="Orders" table="orders" measure="count(*)"></score-card>
+  <bar-chart table="orders" measure="count(*)" by="country" height="300px"></bar-chart>
+
+  <!-- At the end of the page, after the filters -->
+  <url-state></url-state>
+
+  <script>
+    // url_state.html?hash: the same page with the fragment instead of the query string
+    if (new URLSearchParams(location.search).has('hash')) {
+      document.querySelector('url-state').setAttribute('mode', 'hash');
+    }
+  </script>
+</body>
+</html>

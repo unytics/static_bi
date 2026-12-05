@@ -181,6 +181,15 @@ export const MANIFEST = {
         default: { type: 'text', description: 'The selection at start: default="Web", default="Web, Store".' },
       },
     },
+    'url-state': {
+      kind: 'filter',
+      summary: 'A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.',
+      example: '<url-state></url-state>',
+      attributes: {
+        prefix: { type: 'text', description: 'For several dashboards in one page: prefix="sales" gives ?sales.f.region=North.' },
+        mode: { type: 'enum', values: ['query', 'hash'], description: 'query (default: ?f.region=North) or hash (#f.region=North), for a server that refuses parameters it does not know.' },
+      },
+    },
     'source-table': {
       kind: 'source',
       summary: 'Static page: a file queried in the browser, used as table="name".',

@@ -21,3 +21,6 @@ export function embedDashboard(container, options = {}) {
 // no unsafe function). `validateTableSpec(spec, { sales: ['date', 'revenue'] })` also refuses any other table
 // or column, for an engine that runs the expressions as they are.
 export { restrictFilters, validateTableSpec };
+// The selection in the address of the Host page, so a view can be shared as a link:
+// embedDashboard(container, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState }).
+export { readUrlState, writeUrlState } from './url_state.js';

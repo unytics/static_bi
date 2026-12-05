@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The selection of a sandboxed dashboard in the address of its Host</title>
+</head>
+<body>
+  <!-- The frame cannot read or write the address: the Host does, with readUrlState and writeUrlState -->
+  <div id="dashboard" style="height: 300px"></div>
+
+  <template id="dashboard-template">
+    <ui-filter dimension="channel" type="segmented" options="Web, Store"></ui-filter>
+    <score-card measure="orders"></score-card>
+    <url-state></url-state>
+  </template>
+
+  <script type="module">
+    import { embedDashboard, readUrlState, writeUrlState } from '../../../dist/bi-components-host.js';
+
+    const ORDERS = { Web: 1173, Store: 2243 };
+    window.embedded = embedDashboard(document.getElementById('dashboard'), {
+      html: document.getElementById('dashboard-template').innerHTML,
+      resolveQuery: async (spec) => ({
+        rows: [{ orders: ORDERS[spec.filters?.channel] ?? 3836 }],
+        meta: { labels: { orders: 'Orders' }, formats: { orders: 'int' } },
+      }),
+      state: readUrlState(),
+      onStateChange: writeUrlState,
+    });
+  </script>
+</body>
+</html>

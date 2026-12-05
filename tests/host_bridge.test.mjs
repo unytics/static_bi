@@ -419,7 +419,7 @@ function fakePage() {
 }
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
-  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'restrictFilters', 'validateTableSpec']);
+  assert.deepEqual(Object.keys(published).sort(), ['embedDashboard', 'readUrlState', 'restrictFilters', 'validateTableSpec', 'writeUrlState']);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
   assert.throws(() => published.embedDashboard(fakePage().container, { resolveQuery: async () => ({}) }), /address of one file/);
   const { container } = fakePage();
