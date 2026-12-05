@@ -19,6 +19,10 @@
   <score-card id="broken" title="Broken sparkline" table="orders" measure="count(*)" compare="prev_period" sparkline-by="no_such_column"></score-card>
   <score-card id="target" title="Orders" table="orders" measure="count(*)" target="400" target-label="Budget"></score-card>
   <score-card id="reached" title="Orders" table="orders" measure="count(*)" target="200"></score-card>
+  <!-- A target that is not a number draws nothing, rather than a progress to its first digits -->
+  <score-card id="bad-target" title="Orders" table="orders" measure="count(*)" target="1,200,000"></score-card>
+  <!-- A time axis made of numbers -->
+  <score-card id="numbered" title="Numbered" table="orders" measure="sum(revenue)" sparkline-by="year(date) * 100 + month(date)"></score-card>
 
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../../src/components/source_tables.js"></script>

@@ -181,7 +181,9 @@ class ScoreCard extends SimpleValue {
     // First and last values, with their period: for screen readers and the tooltip
     const time = spec.mode === 'table' ? (this.attr('sparkline-by') || '').trim() : result.trend.meta?.time_col;
     const describe = async (index) => {
-      const period = time ? formatValue(rows[index][time]).replace(/T00:00:00(\.000)?Z?$/, '') : '—';
+      // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
+      const at = time ? rows[index][time] : null;
+      const period = typeof at === 'number' ? String(at) : formatValue(at).replace(/T00:00:00(\.000)?Z?$/, '');
       return `${period === '—' ? '' : `${period}: `}${await format(values[index], pattern)}`;
     };
     const title = escapeHtml(`${await describe(values.findIndex((value) => value !== null))} → ${await describe(values.findLastIndex((value) => value !== null))}`);
@@ -195,7 +197,9 @@ class ScoreCard extends SimpleValue {
 
   // target="1200000": a thin progress bar and "82% of target". The bar is full and green from 100 %.
   target_html(value) {
-    const target = parseFloat(this.getAttribute('target'));
+    // A number as a whole: "1,200,000" or "1.2M" draws nothing, rather than the progress to 1
+    const raw = (this.getAttribute('target') || '').trim();
+    const target = raw ? Number(raw) : NaN;
     if (!Number.isFinite(target) || target <= 0 || typeof value !== 'number' || !Number.isFinite(value)) {
       return '';
     }

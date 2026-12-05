@@ -12,6 +12,7 @@
   <score-card id="budget" measure="revenue" target="1200000" target-label="Budget"></score-card>
   <score-card id="churn" measure="churn_rate" compare="mom" good="down"></score-card>
   <score-card id="failing" measure="margin" compare="yoy" sparkline></score-card>
+  <score-card id="flaky" table="flaky" measure="count(*)" compare="prev_period"></score-card>
   <date-range-filter max="2026-11-30" default="2026-06-01, 2026-11-29"></date-range-filter>
   <source-api url="/fake-api/queries"></source-api>
 </body>
