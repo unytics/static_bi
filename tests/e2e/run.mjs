@@ -651,6 +651,116 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
+// What the tables of tests/e2e/pages/data_table.html show, read from the page or from its sandboxed frame
+const tableRows = (frame, selector) => frame.evaluate((s) => [...window.bic.find(s).shadowRoot.querySelectorAll('tbody tr')].map((row) => [...row.cells].map((cell) => cell.textContent.trim())), selector);
+const totalRow = (frame, selector) => frame.evaluate((s) => [...window.bic.find(s).shadowRoot.querySelectorAll('tfoot td')].map((cell) => cell.textContent.trim()), selector);
+const GROWTH = "sum(case when date >= date '2026-06-01' then revenue end) / sum(case when date < date '2025-12-01' then revenue end) - 1";
+
+await check('data table · totals: one row computed by the engine, in the three setups', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/data_table.html`);
+  await settle(page);
+  // What DuckDB returns for the whole table, written as the table writes it (formats int, dec, pct)
+  const expected = (where = '') => page.evaluate(async ([growth, condition]) => {
+    const [row] = await window.dashboard.sql(`select sum(revenue) as revenue, sum(revenue) / sum(quantity) as price, ${growth} as growth from orders ${condition}`);
+    const number = (options) => new Intl.NumberFormat('en-US', options);
+    return [number({ maximumFractionDigits: 0 }).format(row.revenue), number({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(row.price), row.growth];
+  }, [GROWTH, where]);
+  const [revenue, price] = await expected();
+
+  step('a table with none of the new attributes: drawn as before');
+  assert.equal(await page.evaluate(() => {
+    const content = document.getElementById('plain').contentElement;
+    return [...content.children].map((child) => child.localName).join() + ' ' + [...content.firstElementChild.children].map((child) => child.localName).join();
+  }), 'table thead,tbody');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('plain').contentElement).overflow), 'auto');
+
+  step('static page: the total covers the rows cut by limit, and a rate is the rate of the whole');
+  const total = await totalRow(page, '#full');
+  assert.deepEqual(total.slice(0, 4), ['Total', '', revenue, price]);
+  assert.equal(revenue, '1,121,103');
+  const loaded = await page.evaluate(() => document.getElementById('full').last_result.rows.map((row) => Object.values(row)));
+  assert.equal(loaded.length, 15);  // 20 groups, cut by limit="15"
+  const added = (index) => loaded.reduce((sum, row) => sum + row[index], 0);
+  assert.ok(added(2) < 1121103 - 1000, 'the 15 rows loaded hold less than the total');
+  assert.ok(added(3) > 10 * parseFloat(price), 'the prices of the rows added up are not the price of the whole');
+
+  step('a click on a row: the table keeps its rows and its total');
+  await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('tbody tr').click());
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), 'France');
+  assert.deepEqual((await totalRow(page, '#full')).slice(2, 4), [revenue, price]);
+  assert.match(await text(page, '#plain'), /Germany/);
+
+  step('a filter set by another component: the total follows');
+  await page.evaluate(() => { window.dashboard.filters.set('country', null); window.dashboard.filters.set('channel', 'Web'); });
+  await settle(page);
+  const web = await expected("where channel = 'Web'");
+  assert.notEqual(web[0], revenue);
+  assert.deepEqual((await totalRow(page, '#full')).slice(2, 4), web.slice(0, 2));
+  await page.evaluate(() => window.dashboard.filters.set('channel', null));
+  await settle(page);
+
+  step('queries of other kinds: no total, and they still render');
+  assert.deepEqual((await states(page)).filter((state) => !state.endsWith(':ready')), []);
+  assert.deepEqual(await totalRow(page, '#columns'), []);
+  assert.deepEqual(await totalRow(page, '#tables'), []);
+  assert.match(await text(page, '#columns'), /revenue/);
+  assert.match(await text(page, '#tables'), /orders/);
+
+  step('sandbox: the Host accepts the total query');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual((await totalRow(frame, 'data-table')).slice(0, 4), ['Total', '', revenue, price]);
+
+  step('a total that fails: the rows, without the total row');
+  await page.evaluate(() => {
+    const query = window.dashboard.query;
+    window.dashboard.query = (spec, options) => (String(options?.key).endsWith(':totals') ? Promise.reject(new Error('No total today')) : query(spec, options));
+    window.dashboard.filters.set('channel', 'Store');
+  });
+  await settle(page);
+  assert.equal(await page.evaluate(() => document.getElementById('full').dataset.state), 'ready');
+  assert.deepEqual(await totalRow(page, '#full'), []);
+  assert.ok((await tableRows(page, '#full')).length > 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('source-api: the rows and the total leave in the same request');
+  const api = await context.newPage();
+  api.problems = [];
+  api.on('pageerror', (error) => api.problems.push(`exception: ${error.message}`));
+  const requests = [];
+  // A fake semantic API: 30 stores, whose margin rate must not be added up
+  const stores = Array.from({ length: 30 }, (_, index) => ({ store: `S${String(index + 1).padStart(2, '0')}`, city: index % 2 ? 'Lyon' : 'Paris', revenue: 1000 + 100 * index, margin: 300 + 10 * index, previous: 1500 }));
+  const figures = (group) => {
+    const sum = (key) => group.reduce((total, store) => total + store[key], 0);
+    return { revenue: sum('revenue'), margin_rate: sum('margin') / sum('revenue'), growth: sum('revenue') / sum('previous') - 1, revenue_prev: sum('previous') };
+  };
+  await api.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    const answer = (spec) => {
+      const meta = { formats: { revenue: 'int', margin_rate: 'pct', growth: 'pct' }, ...(spec.period_comparison_method ? { comparisons: { revenue: 'revenue_prev' } } : {}) };
+      if (!spec.dimensions?.length) {
+        return { rows: [figures(stores)], meta };
+      }
+      const rows = stores.map((store) => ({ store: store.store, city: store.city, ...figures([store]) })).sort((a, b) => b.revenue - a.revenue);
+      return { rows: rows.slice(0, spec.limit || rows.length), meta };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await api.goto(`${url}/tests/e2e/pages/data_table_api.html`);
+  await settle(api);
+  assert.equal(requests.length, 1);
+  const sent = Object.values(requests[0].queries);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent.map((spec) => [spec.dimensions, spec.attributes, spec.sort_by, spec.limit]), [[['store'], ['city'], 'revenue', 500], [null, null, null, null]]);
+  const whole = figures(stores);
+  assert.deepEqual((await totalRow(api, 'data-table')).slice(0, 4), ['Total', '', '73,500', new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 }).format(whole.margin_rate)]);
+  assert.deepEqual(api.problems, []);
+  await api.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

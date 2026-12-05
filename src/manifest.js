@@ -61,6 +61,7 @@ const DATA_TABLE = {
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   formats: { type: 'text', description: 'A format per column: formats="revenue:eur, orders:int".' },
   'max-height': { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' },
+  totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
 };
 
 const DATE_RANGE_FILTER = {

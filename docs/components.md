@@ -283,6 +283,7 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `measures` | Several measures. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
 | `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. |
 | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
+| `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by `limit` are counted. It follows the filters of the page as the rows do. |
 
 ## Filters
 

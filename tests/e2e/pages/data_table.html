@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data table: totals, search, pages and cells that read at a glance</title>
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date"></source-table>
+
+  <!-- None of the new attributes: drawn as before -->
+  <data-table id="plain" table="orders" by="country" measures="sum(revenue) as Revenue" sort-by="Revenue desc"></data-table>
+
+  <!-- 20 rows (5 countries, 4 categories), cut to 15 by `limit`: the total still covers the 20 -->
+  <template id="full-template">
+    <data-table id="full" table="orders" by="country, category"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(case when date >= date '2026-06-01' then revenue end) / sum(case when date < date '2025-12-01' then revenue end) - 1 as Growth"
+      formats="Revenue:int, Price:dec, Growth:pct"
+      totals search page-size="6" bars="Revenue" heatmap="Price" deltas="Growth"
+      sort-by="Revenue desc" limit="15" max-height="320px"></data-table>
+  </template>
+  <div id="static"></div>
+
+  <!-- Queries of other kinds: the new attributes must not break them, and there is no total to ask for -->
+  <table-description-chart id="columns" table="orders" totals search page-size="3"></table-description-chart>
+  <tables-list-chart id="tables" totals></tables-list-chart>
+
+  <!-- The same table in a sandboxed frame: its queries are answered by this page -->
+  <div id="sandbox" style="height: 480px"></div>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/datatable.js"></script>
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const html = document.getElementById('full-template').innerHTML;
+    document.getElementById('static').innerHTML = html;
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html,
+      resolveQuery: async (spec) => {
+        const { rows } = await window.dashboard.query(spec);
+        return { rows, meta: {} };
+      },
+    });
+  </script>
+</body>
+</html>
