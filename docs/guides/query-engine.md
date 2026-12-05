@@ -71,7 +71,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
 | `time_col` | The name of the time column of a time series | Charts with `granularity` and no `by`. |
-| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart. |
+| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
 
@@ -93,6 +93,12 @@ With `breakdown-by`, `dimensions` holds two names and the rows are long: one row
 
 A `<data-table measures="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
 
+### The total row of a table
+
+`<data-table by="store" measures="revenue, margin_rate" totals>` sends two queries together: the rows, and the same query with no dimension, no attribute, no order and no limit. Answer the second as a key figure, with one row holding every metric: `[{ "revenue": 592881.64, "margin_rate": 0.31 }]`. Its filters and period are those of the rows, so the total is the total of what the table shows, and a rate is computed on the whole, not added up.
+
+When this query fails, the table shows its rows without the total row.
+
 ### A time series
 
 `<line-chart measure="revenue" granularity="month">` sends `date_granularity: "month"` and no dimension. Answer one row per period, with the first day of the period in a column of your choice, named in `meta.time_col`:
@@ -111,7 +117,7 @@ A `<data-table measures="revenue, orders" attributes="city">` asks for several m
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
 ```
 
-A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
+A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
 ### The values of a dimension
 

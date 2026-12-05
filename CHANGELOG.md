@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- `<data-table>` reads at a glance: `totals` adds a total row computed by the engine with a second query (the total of a rate is the rate of the whole, and rows cut by `limit` are counted); `search` adds a search box over the rows loaded; `page-size="20"` shows them by pages; `bars`, `heatmap` and `deltas` take measures and draw a bar behind the number, a shade of the cell, or a signed and colored value. With `compare`, a table of named measures shows the variation of each measure in a column named "Δ". A server sees one new query, the one of the total row: the query of the table with no dimension, no attribute, no order and no limit.
 
 ## 1.4.0
 

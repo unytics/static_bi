@@ -283,6 +283,41 @@ Several measures, with columns always shown in the declared order: dimensions, a
 | `measures` | Several measures. Commas inside parentheses do not split: `round(avg(revenue), 2)` is one measure. |
 | `formats` | A format per column: `formats="Revenue:eur, Orders:int"`. |
 | `max-height` | The height from which the table scrolls, under a fixed header: `max-height="400px"`. |
+| `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole, and rows cut by `limit` are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a `table="..."` table is not an aggregate, and when the total query fails. |
+| `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
+| `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
+| `bars` | Measures, by name or alias, drawn with a bar behind the number: `bars="Revenue"`. The length of a bar is its value over the largest absolute value of the column. With negative values, the bars start from a line in the center and the negative ones go left. |
+| `heatmap` | Measures whose cells are shaded, from nothing for the smallest value of the column to the primary color for the largest: `heatmap="Price"`. |
+| `deltas` | Measures that are variations: `deltas="Growth"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
+| `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as `deltas`. The total row has it too. |
+
+Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+
+A table with all of them: twenty rows on pages of eight, a total row that the engine computes (the price of the whole is not the sum of the prices), a search box, and three measures that read at a glance. Growth compares June to November 2026 with the same months of 2025.
+
+=== "Result"
+    <data-table
+      table="orders"
+      by="country, category"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(revenue) filter (where date >= '2026-06-01') / sum(revenue) filter (where date < '2025-12-01') - 1 as Growth"
+      formats="Revenue:eur, Price:eur, Growth:pct"
+      totals search page-size="8"
+      bars="Revenue" heatmap="Price" deltas="Growth"
+      sort-by="Revenue desc" max-height="420px">
+    </data-table>
+
+=== "HTML"
+    ``` html
+    <data-table
+      table="orders"
+      by="country, category"
+      measures="sum(revenue) as Revenue, sum(revenue) / sum(quantity) as Price, sum(revenue) filter (where date >= '2026-06-01') / sum(revenue) filter (where date < '2025-12-01') - 1 as Growth"
+      formats="Revenue:eur, Price:eur, Growth:pct"
+      totals search page-size="8"
+      bars="Revenue" heatmap="Price" deltas="Growth"
+      sort-by="Revenue desc" max-height="420px">
+    </data-table>
+    ```
 
 ## Filters
 

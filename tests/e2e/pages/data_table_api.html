@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data table with named measures, answered by an HTTP API</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The example of the roadmap: its rows and its total row are two queries of the same request -->
+  <data-table by="store" attributes="city" measures="revenue, margin_rate, growth"
+    totals search page-size="20"
+    bars="revenue" heatmap="margin_rate" deltas="growth"
+    sort-by="revenue" limit="500"></data-table>
+  <source-api url="/fake-api/queries"></source-api>
+</body>
+</html>
