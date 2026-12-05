@@ -11,13 +11,13 @@ one more test mounts the real component in Streamlit's own test runner. What a b
 from __future__ import annotations
 
 import importlib.metadata
+import importlib.util
 import inspect
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import types
 import unittest
 from pathlib import Path
@@ -160,7 +160,7 @@ class DashboardTest(unittest.TestCase):
             dashboard("<score-card measure='revenue'></score-card>", resolve_query=lambda spec: {"rows": []}, height=300, key="sales")
             st.write("after the dashboard")
 
-        test = AppTest.from_function(app, default_timeout=60).run()  # the first run looks for components in every installed package
+        test = AppTest.from_function(app).run()
         self.assertFalse(test.exception, test.exception)
         mounted = [element.proto for element in test.main if getattr(element.proto, "component_name", "") == module.COMPONENT]
         self.assertEqual(len(mounted), 1)
@@ -181,7 +181,10 @@ class PackagingTest(unittest.TestCase):
             self.assertNotIn(never, js)  # dashboard HTML never goes in the Streamlit page itself
         self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
 
+    @unittest.skipIf(sys.version_info < (3, 11), "tomllib comes with Python 3.11")
     def test_streamlit_finds_the_component_in_the_installed_package(self):
+        import tomllib
+
         manifest = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))
         project = tomllib.loads((PYTHON / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(manifest["project"]["name"], project["project"]["name"])
@@ -201,10 +204,15 @@ class PackagingTest(unittest.TestCase):
                 module._component()
         module._component.cache_clear()
 
-    def build(self, root: Path) -> subprocess.CompletedProcess:
-        """`setup.py --version` runs what every build of the package runs first: the copy of dist/."""
-        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "*.egg-info", "__pycache__", "bi-components*.js"))
-        return subprocess.run([sys.executable, "setup.py", "--version"], capture_output=True, text=True, cwd=root / "python")
+    def build_script(self, root: Path):
+        """setup.py of a copy of python/, imported: what every build of the package runs before setuptools.
+        Imported, not run: the interpreter of the tests has no setuptools (pip gives it to a build only)."""
+        shutil.copytree(PYTHON, root / "python", ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__", "bi-components*.js"))
+        spec = importlib.util.spec_from_file_location("bi_components_setup", root / "python" / "setup.py")
+        script = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, {"setuptools": None}):  # importing it must not need setuptools
+            spec.loader.exec_module(script)
+        return script
 
     def test_the_build_copies_dist_and_takes_the_version_of_package_json(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -213,8 +221,9 @@ class PackagingTest(unittest.TestCase):
             (root / "dist").mkdir()
             for name in module.BUILT_FILES:
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
-            result = self.build(root)
-            self.assertEqual((result.returncode, result.stdout.strip().splitlines()[-1]), (0, "9.8.7"), result.stderr)
+            script = self.build_script(root)
+            self.assertEqual(script.version(), "9.8.7")
+            script.copy_built_files()
             for name in module.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")
 
@@ -222,13 +231,26 @@ class PackagingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
-            result = self.build(root)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("npm ci && npm run build", result.stderr)
+            script = self.build_script(root)
+            with self.assertRaisesRegex(SystemExit, "npm ci && npm run build"):
+                script.copy_built_files()
             # An older copy left in the package is not used in its place
             for name in module.BUILT_FILES:
                 (root / "python" / "src" / "bi_components" / "frontend" / name).write_text("// old", encoding="utf-8")
-            self.assertNotEqual(subprocess.run([sys.executable, "setup.py", "--version"], capture_output=True, text=True, cwd=root / "python").returncode, 0)
+            with self.assertRaisesRegex(SystemExit, "npm ci && npm run build"):
+                script.copy_built_files()
+
+    def test_a_source_distribution_builds_without_the_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)  # no package.json next to python/: not the repository
+            script = self.build_script(root)
+            with self.assertRaisesRegex(SystemExit, "incomplete"):
+                script.copy_built_files()
+            for name in module.BUILT_FILES:
+                (root / "python" / "src" / "bi_components" / "frontend" / name).write_text("// packed", encoding="utf-8")
+            (root / "python" / "PKG-INFO").write_text("Metadata-Version: 2.1\nName: bi-components\nVersion: 9.8.7\n", encoding="utf-8")
+            script.copy_built_files()
+            self.assertEqual(script.version(), "9.8.7")
 
 
 if __name__ == "__main__":

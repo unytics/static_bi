@@ -6,13 +6,15 @@
   serves them. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
 
 A source distribution holds the copied files and its own version (PKG-INFO): it builds without the repository.
+
+setuptools is imported at the bottom, when the file runs as a build: pip then provides it (pyproject.toml,
+`[build-system]`). An ordinary Python 3.12+ does not have it, and the tests import this file to call the two
+functions below.
 """
 
 import json
 import shutil
 from pathlib import Path
-
-from setuptools import setup
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
@@ -48,5 +50,8 @@ def copy_built_files() -> None:
         shutil.copyfile(built, FRONTEND / name)
 
 
-copy_built_files()
-setup(version=version())
+if __name__ == "__main__":  # how setuptools runs this file, for a wheel, a source distribution or an editable install
+    from setuptools import setup
+
+    copy_built_files()
+    setup(version=version())
