@@ -374,12 +374,31 @@ class ChartElement extends HTMLElement {
         if (item || !menu) {
           this.download_file(item ? item.dataset.format : this.download_formats[0]);
         }
+        if (item) {
+          // The entry is about to be hidden: the focus goes back to the button, not nowhere
+          this.downloadElement.querySelector('.bic-download-button').focus();
+        }
         this.toggle_download_menu(!item && menu?.hidden);
       });
       this.downloadElement.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && this.downloadElement.classList.contains('open')) {
+        if (!this.downloadElement.classList.contains('open')) {
+          return;
+        }
+        if (event.key === 'Escape') {
           this.toggle_download_menu(false);
           this.downloadElement.querySelector('.bic-download-button').focus();
+        }
+        // Tab leaves the menu: left open, it would stay over the component. (Seen once the focus has moved,
+        // and from the key rather than from `focusout`: a click on an entry does not focus it in Safari.)
+        if (event.key === 'Tab') {
+          setTimeout(() => this.downloadElement && !this.downloadElement.contains(this.shadowRoot.activeElement) && this.toggle_download_menu(false));
+        }
+        // A menu is walked with the arrows
+        const items = [...this.downloadElement.querySelectorAll('[role="menuitem"]')];
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (step) {
+          event.preventDefault();
+          items[(items.indexOf(this.shadowRoot.activeElement) + step + items.length) % items.length].focus();
         }
       });
       this.shadowRoot.append(this.downloadElement);

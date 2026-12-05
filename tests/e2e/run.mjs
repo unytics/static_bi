@@ -737,6 +737,52 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   }, image.bytes.toString('base64'));
   assert.deepEqual(pixel, { ratio: 2, corner: [255, 255, 255, 255] });
 
+  step('the CSV of a chart with breakdown-by: the long rows, one per label and series');
+  const breakdown = await downloaded(page, page, '#chart-breakdown');
+  assert.equal(breakdown.name, 'revenue-by-region-and-store.csv');
+  assert.deepEqual(breakdown.text.split('\r\n').sort(), [
+    '',
+    `${BOM}region,store,Revenue`,
+    'Bretagne,"Dupont, Fils ""& Co""",800',
+    `Bretagne,'=1+1,-12`,
+    'Île-de-France,Café Zoë,1234.5',
+  ].sort());
+
+  step('the keyboard: Enter opens the menu, the arrows walk it, a choice gives the focus back, Tab closes it');
+  const menuState = () => page.evaluate(() => {
+    const root = document.getElementById('chart').shadowRoot;
+    const active = root.activeElement;
+    return {
+      focus: active ? active.dataset.format || active.className : null,
+      open: !root.querySelector('.bic-download-menu').hidden,
+      expanded: root.querySelector('.bic-download-button').getAttribute('aria-expanded'),
+      shown: getComputedStyle(root.querySelector('.bic-download')).opacity,
+    };
+  });
+  await page.mouse.move(2, 2);
+  await page.locator('#chart .bic-download-button').focus();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await menuState(), { focus: 'bic-download-button', open: false, expanded: 'false', shown: '1' }, 'the button shows when it has the focus');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await menuState(), { focus: 'csv', open: true, expanded: 'true', shown: '1' });
+  await page.keyboard.press('ArrowDown');
+  assert.equal((await menuState()).focus, 'png');
+  await page.keyboard.press('ArrowDown');
+  assert.equal((await menuState()).focus, 'csv');
+  await page.keyboard.press('ArrowUp');
+  assert.equal((await menuState()).focus, 'png');
+  const chosen = page.waitForEvent('download', { timeout: 20000 });
+  await page.keyboard.press('Enter');
+  assert.equal((await chosen).suggestedFilename(), 'revenue-by-region.png');
+  assert.deepEqual(await menuState(), { focus: 'bic-download-button', open: false, expanded: 'false', shown: '1' }, 'the focus is back on the button');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  assert.equal((await menuState()).focus, 'png');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-menu').hidden);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await menuState(), { focus: null, open: false, expanded: 'false', shown: '0' }, 'a menu the focus left is closed');
+
   step('one format: the button downloads at once; Escape closes a menu');
   assert.equal((await downloaded(page, page, '#chart-csv')).name, 'sum-revenue.csv');
   assert.equal((await downloaded(page, page, '#card')).text, `${BOM}sum(revenue)\r\n2022.5\r\n`);
@@ -744,6 +790,32 @@ await check('download in a page: the CSV of a table, of a chart and of a score c
   assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-button').getAttribute('aria-expanded')), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('chart').shadowRoot.querySelector('.bic-download-menu').hidden), true);
+
+  step('in the dark theme, the PNG has the dark background, not a white or a transparent one');
+  const dark = await open(context, `${url}/tests/e2e/pages/export.html?theme=dark`);
+  await settle(dark);
+  const darkImage = await downloaded(dark, dark, '#chart', 'png');
+  const darkCorner = await dark.evaluate(async (base64) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${base64}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(picture, 0, 0);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--bic-bg)';
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+    probe.remove();
+    return { corner: [...drawing.getImageData(1, 1, 1, 1).data], last: [...drawing.getImageData(picture.width - 2, picture.height - 2, 1, 1).data], expected };
+  }, darkImage.bytes.toString('base64'));
+  assert.deepEqual(darkCorner.corner, [...darkCorner.expected, 255]);
+  assert.deepEqual(darkCorner.last, [...darkCorner.expected, 255]);
+  assert.ok(darkCorner.expected.every((channel) => channel < 80), `a dark background: ${darkCorner.expected}`);
+  assert.deepEqual(dark.problems, []);
+  await dark.close();
 
   step('the attribute removed: the component is as it was');
   await page.evaluate(() => document.getElementById('chart-csv').removeAttribute('download'));

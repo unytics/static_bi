@@ -25,6 +25,7 @@
   <div class="grid">
     <bar-chart id="chart" title="Revenue by region" table="stores" measure="sum(revenue) as Revenue" by="region" height="260px" download="csv, png"></bar-chart>
     <bar-chart id="chart-csv" table="stores" measure="sum(revenue)" by="region" height="260px" download="csv"></bar-chart>
+    <bar-chart id="chart-breakdown" title="Revenue by region and store" table="stores" measure="sum(revenue) as Revenue" by="region" breakdown-by="store" height="260px" download="csv"></bar-chart>
     <data-table id="table" title="Stores" table="stores" by="store" attributes="region" measures='sum(revenue) as Revenue, avg(margin_rate) as "Margin rate"' formats="Revenue:eur, Margin rate:pct" sort-by="store" download></data-table>
     <data-table id="table-plain" table="stores" by="store" measures="sum(revenue) as Revenue" sort-by="store"></data-table>
     <data-table id="table-empty" title="Nothing" table="stores" by="store" measures="sum(revenue)" where="revenue > 1000000" download></data-table>
