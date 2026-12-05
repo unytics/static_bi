@@ -651,6 +651,237 @@ await check('sandbox: the iframe cannot navigate itself away, and frames added t
   await page.close();
 });
 
+// What a score card shows, read in its shadow root
+const scoreCard = (frame, id) => frame.evaluate((cardId) => {
+  const element = document.getElementById(cardId);
+  const root = element.shadowRoot;
+  const delta = root.querySelector('.delta');
+  const metric = element.build_spec().metrics[0];
+  return {
+    state: element.dataset.state,
+    value: element.last_result?.rows[0]?.[metric],
+    previous: element.last_result?.previous?.rows[0]?.[metric] ?? null,
+    trend: element.last_result?.trend?.rows.length ?? null,
+    delta: delta ? delta.textContent : null,
+    classes: delta ? [...delta.classList].join(' ') : null,
+    label: root.querySelector('.delta-label')?.textContent ?? null,
+    points: [...root.querySelectorAll('.sparkline polyline')].map((line) => line.getAttribute('points').split(' ').length),
+    title: root.querySelector('.sparkline title')?.textContent ?? null,
+    target: root.querySelector('.target-text')?.textContent ?? null,
+    fill: root.querySelector('.target-fill')?.style.width ?? null,
+    reached: root.querySelector('.target')?.classList.contains('reached') ?? null,
+  };
+}, id);
+// 0.042 -> "+4.2%", as formatDelta of src/format.js in a page in English
+const variation = (value, previous) => new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format((value - previous) / Math.abs(previous));
+
+await check('score card on a static page: comparison with table, compare-label, good, sparkline, target', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/score_card.html`);
+  await settle(page);
+  assert.ok((await states(page)).every((state) => state === 'score-card:ready'), (await states(page)).join(' '));
+  const sums = (sql) => page.evaluate(async (query) => (await window.dashboard.sql(query))[0], sql);
+
+  step('no period selected: a value, no badge, one point per month');
+  const all = await sums("select sum(revenue) as revenue, count(*) as orders, count(distinct date_trunc('month', date)) as months from orders");
+  for (const id of ['compared', 'down', 'neutral', 'auto', 'no-date', 'broken']) {
+    const card = await scoreCard(page, id);
+    assert.equal(card.delta, null, id);
+    assert.equal(card.previous, null, id);  // nothing to compare with: the query is not even sent
+  }
+  let compared = await scoreCard(page, 'compared');
+  assert.equal(compared.value, all.revenue);
+  assert.equal(all.months, 2);
+  assert.deepEqual(compared.points, [all.months]);
+  assert.match(compared.title, /^2025-06-01: [\d,.]+ → 2025-07-01: [\d,.]+$/);
+  // A card with none of the new attributes: as before
+  assert.equal(await text(page, '#plain'), `Plain ${new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(all.revenue)}`);
+  assert.deepEqual({ ...(await scoreCard(page, 'plain')), value: 0 }, { state: 'ready', value: 0, previous: null, trend: null, delta: null, classes: null, label: null, points: [], title: null, target: null, fill: null, reached: null });
+
+  step('target');
+  assert.equal(all.orders, 300);
+  let target = await scoreCard(page, 'target');
+  assert.deepEqual([target.target, target.fill, target.reached], ['75% of Budget', '75%', false]);
+  target = await scoreCard(page, 'reached');
+  assert.deepEqual([target.target, target.fill, target.reached], ['150% of target', '100%', true]);
+
+  step('a period: the variation is the one two SQL queries give');
+  await page.evaluate(() => window.dashboard.filters.setDateRange(['2025-07-01', '2025-07-13']));
+  await settle(page);
+  const now = await sums("select sum(revenue) as revenue from orders where date between '2025-07-01' and '2025-07-13'");
+  const before = await sums("select sum(revenue) as revenue from orders where date between '2025-06-18' and '2025-06-30'");
+  const expected = variation(now.revenue, before.revenue);
+  assert.notEqual(now.revenue, before.revenue);
+  compared = await scoreCard(page, 'compared');
+  assert.equal(compared.value, now.revenue);
+  assert.equal(compared.previous, before.revenue);
+  assert.equal(compared.delta, expected);
+  assert.equal(compared.label, 'vs previous period');
+  assert.deepEqual(compared.points, []);  // one month in the period: fewer than two points, no line
+  const direction = now.revenue < before.revenue ? 'down' : 'up';
+  assert.equal(compared.classes, `delta ${direction} ${direction === 'up' ? 'good' : 'bad'}`);
+
+  step('good="down" swaps the colors, good="none" removes them');
+  const down = await scoreCard(page, 'down');
+  assert.equal(down.delta, expected);
+  assert.equal(down.label, null);
+  assert.equal(down.classes, `delta ${direction} ${direction === 'up' ? 'bad' : 'good'}`);
+  assert.equal((await scoreCard(page, 'neutral')).classes, `delta ${direction} neutral`);
+  const colors = await page.evaluate(() => ['compared', 'down', 'neutral'].map((id) => getComputedStyle(document.getElementById(id).shadowRoot.querySelector('.delta')).color));
+  assert.equal(new Set(colors).size, 3, colors.join(' '));
+
+  step('no date column, a sparkline that fails, compare that follows the page');
+  // Without a date column the period does not apply: no badge, rather than a variation that is always 0
+  const noDate = await scoreCard(page, 'no-date');
+  assert.deepEqual([noDate.value, noDate.delta], [all.revenue, null]);
+  // The sparkline query is refused (unknown column): the value and the comparison are still there
+  const broken = await scoreCard(page, 'broken');
+  assert.equal(broken.state, 'ready');
+  assert.equal(broken.trend, null);
+  assert.match(broken.delta, /^[+-][\d.,]+%$/);
+  assert.equal((await scoreCard(page, 'auto')).delta, null);  // no period_comparison_method option on this page
+  await page.evaluate(() => window.dashboard.filters.setOption('period_comparison_method', 'prev_period'));
+  await settle(page);
+  assert.equal((await scoreCard(page, 'auto')).delta, expected);
+  await page.evaluate(() => window.dashboard.filters.setOption('period_comparison_method', 'mom'));
+  await settle(page);
+  const month = await sums("select sum(revenue) as revenue from orders where date between '2025-06-01' and '2025-06-13'");
+  assert.equal((await scoreCard(page, 'auto')).delta, variation(now.revenue, month.revenue));
+
+  step('an attribute changed after the first render');
+  await page.evaluate(() => document.getElementById('down').setAttribute('compare', 'mom'));
+  await page.waitForFunction((wanted) => document.getElementById('down').shadowRoot.querySelector('.delta')?.textContent === wanted, variation(now.revenue, month.revenue));
+  await page.evaluate(() => document.getElementById('down').setAttribute('compare-label', 'vs last month'));
+  await page.waitForFunction(() => document.getElementById('down').shadowRoot.querySelector('.delta-label')?.textContent === 'vs last month');
+
+  step('two months in the period: the line comes back');
+  await page.evaluate(() => window.dashboard.filters.setDateRange(['2025-06-20', '2025-07-13']));
+  await settle(page);
+  assert.deepEqual((await scoreCard(page, 'compared')).points, [2]);
+  // The connector logs the query it could not run: the only problem of the page
+  assert.deepEqual(page.problems.filter((problem) => !problem.includes('no_such_column')), []);
+  await page.close();
+});
+
+await check('score card with source-api: the queries of every card leave in one request', async () => {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const months = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'];
+  const requests = [];
+  const answer = (spec) => {
+    const [metric] = spec.metrics;
+    if (spec.mode === 'table') {
+      if (spec.dimensions.length) {
+        return { rows: months.map((month, index) => ({ [spec.dimensions[0]]: month, [metric]: 60 + 10 * index })), meta: {} };
+      }
+      return { rows: [{ [metric]: spec.date_range[0] === '2026-06-01' ? 500 : 400 }], meta: {} };
+    }
+    if (spec.date_granularity) {
+      return metric === 'margin' ? { error: 'No time series for margin' }
+        : { rows: months.map((month, index) => ({ date: month, [metric]: index === 2 ? null : 100 + index })), meta: { time_col: 'date', formats: { revenue: 'int' } } };
+    }
+    const values = { revenue: [984000, 900000], churn_rate: [0.04, 0.05], margin: [0.31, 0.3] }[metric];
+    return spec.period_comparison_method
+      ? { rows: [{ [metric]: values[0], [`${metric}_prev`]: values[1] }], meta: { comparisons: { [metric]: `${metric}_prev` }, formats: { revenue: 'int' } } }
+      : { rows: [{ [metric]: values[0] }], meta: { formats: { revenue: 'int' } } };
+  };
+  await page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    requests.push(body);
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await page.goto(`${url}/tests/e2e/pages/score_card_api.html`);
+  await settle(page);
+  assert.ok((await states(page)).filter((state) => state.startsWith('score-card')).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
+
+  step('one request');
+  assert.equal(requests.length, 1);
+  const specs = Object.values(requests[0].queries);
+  // plain: 1, semantic: 2 (the engine compares), table: 3, budget: 1, churn: 1, failing: 2
+  assert.equal(specs.length, 10);
+  const table = specs.filter((spec) => spec.mode === 'table');
+  assert.deepEqual(table.map((spec) => [spec.date_range.join(' '), spec.dimensions.join()]).sort(), [
+    ['2025-12-01 2026-05-31', ''],
+    ['2026-06-01 2026-11-29', ''],
+    ['2026-06-01 2026-11-29', "date_trunc('month', date)"],
+  ]);
+  assert.ok(table.every((spec) => spec.date_column === 'date' && spec.table === 'sales'));
+  const series = specs.filter((spec) => spec.date_granularity);
+  assert.deepEqual(series.map((spec) => [spec.metrics[0], spec.date_granularity, spec.period_comparison_method, spec.date_range.join(' ')]).sort(), [
+    ['margin', 'month', null, '2026-06-01 2026-11-29'],
+    ['revenue', 'month', null, '2026-06-01 2026-11-29'],
+  ]);
+
+  step('the four examples of the brief');
+  const semantic = await scoreCard(page, 'semantic');
+  assert.deepEqual([semantic.delta, semantic.classes, semantic.label], ['+9.3%', 'delta up good', 'vs last year']);
+  assert.deepEqual(semantic.points, [2, 3]);  // a null in the series breaks the line
+  assert.equal(semantic.title, '2026-06-01: 100 → 2026-11-01: 105');
+  const tableCard = await scoreCard(page, 'table');
+  assert.deepEqual([tableCard.value, tableCard.previous, tableCard.delta, tableCard.classes], [500, 400, '+25%', 'delta up good']);
+  assert.deepEqual(tableCard.points, [6]);
+  assert.match(await text(page, '#table'), /^Revenue 500 \+25%/);
+  const budget = await scoreCard(page, 'budget');
+  assert.deepEqual([budget.target, budget.fill, budget.reached, budget.delta], ['82% of Budget', '82%', false, null]);
+  const churn = await scoreCard(page, 'churn');
+  assert.deepEqual([churn.delta, churn.classes], ['-20%', 'delta down good']);
+  assert.equal(await text(page, '#plain'), 'Revenue 984,000');
+
+  step('a sparkline refused by the server: the value and its badge stay');
+  const failing = await scoreCard(page, 'failing');
+  assert.deepEqual([failing.state, failing.value, failing.delta, failing.trend], ['ready', 0.31, '+3.3%', null]);
+
+  step('sparkline alone follows the date_granularity option of the page');
+  await page.evaluate(() => window.dashboard.filters.setOption('date_granularity', 'week'));
+  await settle(page);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(Object.values(requests[1].queries).filter((spec) => spec.date_granularity).map((spec) => [spec.metrics[0], spec.date_granularity]), [['margin', 'week']]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('score card in the sandbox: value, comparison and sparkline arrive, also after two quick changes of period', async () => {
+  const page = await open(context, `${url}/docs/examples/sandbox-direct-queries/host.html`);
+  await page.waitForFunction(() => document.getElementById('log').childElementCount > 0);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  step('a card with compare and sparkline-by, added to the frame');
+  await frame.evaluate(() => {
+    window.dashboard.filters.setDateRange(['2026-01-01', '2026-03-31']);
+    document.body.insertAdjacentHTML('beforeend', '<score-card id="rich" title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>');
+  });
+  await frame.waitForFunction(() => document.getElementById('rich')?.dataset.state === 'ready');
+  await settle(frame);
+  const sums = (sql) => page.evaluate(async (query) => (await window.dashboard.sql(query))[0], sql);
+  const expected = async ([start, end], [previousStart, previousEnd]) => ({
+    ...(await sums(`select sum(revenue) as value, count(distinct month) as months from orders where date between '${start}' and '${end}'`)),
+    ...(await sums(`select sum(revenue) as previous from orders where date between '${previousStart}' and '${previousEnd}'`)),
+  });
+  let wanted = await expected(['2026-01-01', '2026-03-31'], ['2025-10-03', '2025-12-31']);
+  let card = await scoreCard(frame, 'rich');
+  assert.deepEqual([card.value, card.previous, card.trend], [wanted.value, wanted.previous, wanted.months]);
+  assert.equal(card.delta, variation(wanted.value, wanted.previous));
+  assert.deepEqual(card.points, [3]);
+
+  step('the period changed twice in a row');
+  await frame.evaluate(() => {
+    window.dashboard.filters.setDateRange(['2026-04-01', '2026-04-30']);
+    window.dashboard.filters.setDateRange(['2026-07-01', '2026-10-31']);
+  });
+  await settle(frame);
+  await page.waitForTimeout(500);  // an answer to the first change, arriving late, must not come back
+  assert.deepEqual(await frame.evaluate(() => window.dashboard.filters.getDateRange()), ['2026-07-01', '2026-10-31']);
+  wanted = await expected(['2026-07-01', '2026-10-31'], ['2026-02-28', '2026-06-30']);
+  card = await scoreCard(frame, 'rich');
+  assert.equal(card.state, 'ready');
+  assert.deepEqual([card.value, card.previous, card.trend], [wanted.value, wanted.previous, wanted.months]);
+  assert.equal(card.delta, variation(wanted.value, wanted.previous));
+  assert.equal(card.label, 'vs previous period');
+  assert.deepEqual(card.points, [4]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

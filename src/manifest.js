@@ -114,10 +114,20 @@ export const MANIFEST = {
     },
     'score-card': {
       kind: 'value',
-      summary: 'A key figure with its title and, with compare, its variation.',
-      example: '<score-card measure="revenue" compare="yoy"></score-card>',
+      summary: 'A key figure with its title and, on demand, its variation, its trend and its progress to a target.',
+      example: '<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline="month"></score-card>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...QUERY, style_value: { type: 'text', internal: true, description: 'Historical: CSS of the value.' } },
+      attributes: {
+        ...QUERY,
+        compare: { type: 'enum', values: [...COMPARISONS, 'auto'], description: 'A badge with the variation against another period. Without a value (or "auto"), follows the period_comparison_method option of the page. With table, it needs a selected period and a date column.' },
+        'compare-label': { type: 'text', description: 'A short text after the badge: compare-label="vs last year".' },
+        good: { type: 'enum', values: ['up', 'down', 'none'], description: 'Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.' },
+        sparkline: { type: 'enum', values: [...GRANULARITIES, 'auto'], only: 'semantic', description: 'A small line under the value: the measure over time, per day, week, month, quarter or year. Without a value (or "auto"), follows the date_granularity option of the page (month).' },
+        'sparkline-by': { type: 'sql', only: 'table', description: 'A small line under the value: the measure for each value of this SQL expression, such as date_trunc(\'month\', date).' },
+        target: { type: 'text', description: 'A number to reach: a progress bar and "82% of target" under the value.' },
+        'target-label': { type: 'text', description: 'The name of the target: target-label="Budget".' },
+        style_value: { type: 'text', internal: true, description: 'Historical: CSS of the value.' },
+      },
     },
     'simple-value': {
       kind: 'value',

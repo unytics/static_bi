@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Score cards: comparison, sparkline and target on a static page</title>
+</head>
+<body>
+  <source-table name="orders" url="../data/orders_sample.parquet" date-column="date"></source-table>
+  <!-- The same file with no date column: the card names it -->
+  <source-table name="sales" url="../data/orders_sample.parquet"></source-table>
+
+  <score-card id="plain" title="Plain" table="orders" measure="sum(revenue)"></score-card>
+  <score-card id="compared" table="sales" measure="sum(revenue) as revenue" date-column="date"
+              compare="prev_period" compare-label="vs previous period" sparkline-by="date_trunc('month', date)"></score-card>
+  <score-card id="down" title="Down is good" table="orders" measure="sum(revenue)" compare="prev_period" good="down"></score-card>
+  <score-card id="neutral" title="No judgement" table="orders" measure="sum(revenue)" compare="prev_period" good="none"></score-card>
+  <score-card id="auto" title="Follows the page" table="orders" measure="sum(revenue)" compare></score-card>
+  <score-card id="no-date" title="No date column" table="sales" measure="sum(revenue)" compare="prev_period"></score-card>
+  <score-card id="broken" title="Broken sparkline" table="orders" measure="count(*)" compare="prev_period" sparkline-by="no_such_column"></score-card>
+  <score-card id="target" title="Orders" table="orders" measure="count(*)" target="400" target-label="Budget"></score-card>
+  <score-card id="reached" title="Orders" table="orders" measure="count(*)" target="200"></score-card>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/score_cards.js"></script>
+</body>
+</html>

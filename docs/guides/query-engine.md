@@ -113,6 +113,24 @@ A `<data-table measures="revenue, orders" attributes="city">` asks for several m
 
 A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
+With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="yoy">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
+
+``` json
+{ "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2026-06-01", "2026-11-29"], "limit": 1 }
+{ "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2025-06-01", "2025-11-29"], "limit": 1 }
+```
+
+It only does so when a period is selected: without one there is nothing to compare with, and the card shows no badge. Your server must apply `date_range` to a date column, the one of `date_column` or the one it knows for the table: otherwise both answers are the same and the variation is always 0.
+
+### A sparkline
+
+A score card with `sparkline` or `sparkline-by` sends one more query for the line under its value, with the filters and the period of the card:
+
+- with named measures, `sparkline="month"` sends a [time series](#a-time-series): `date_granularity: "month"`, no dimension and no comparison. The card reads `meta.time_col`, and draws the rows in the order of the answer;
+- with `table`, `sparkline-by="date_trunc('month', date)"` sends the expression as the only dimension, sorted ascending.
+
+So a card sends up to three queries: its value, the comparison and the sparkline. They leave together: one request with `<source-api>`. An error on the comparison or on the sparkline leaves the value in place, without that part.
+
 ### The values of a dimension
 
 `<ui-filter dimension="channel">` without `options` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period. Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
