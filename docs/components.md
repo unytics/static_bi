@@ -435,6 +435,8 @@ One small chart per dimension, all filtering each other. Without `by`, every tex
 
 With SQL expressions, each chart shows shares of the total, and the tool at its top right breaks the other charts down by its dimension.
 
+`time-by` adds line charts above the bars, one per value: a date column with SQL expressions (`time-by="date"`), a granularity with named measures (`time-by="month"`).
+
 ### Tables and columns
 
 In a static page, `<tables-list-chart>` lists the tables of the page and `<table-description-chart>` the columns of one:

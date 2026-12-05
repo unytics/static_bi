@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 9 · Export
 
-Priority 9 of the [roadmap](index.md). Size: M. Needs nothing.
+Priority 9 of the [roadmap](index.md). Size: M. Needs [item 1](01-agent-reference.md), which is merged.
 
 ## Why
 
@@ -92,7 +92,7 @@ A frame cannot prove that the viewer clicked. The rate limit is the answer to th
 | `tests/export.test.mjs` | Quoting, byte order mark, formula cells, numbers untouched, file names |
 | `tests/host_bridge.test.mjs`, `tests/iframe_bridge.test.mjs` | Refused when the option is off; wrong type; fake PNG; too large; rate limit; name rebuilt |
 | `tests/e2e/pages/export.html`, `tests/e2e/run.mjs` | Playwright's `page.waitForEvent('download')`: the CSV of a table in a page, and of a sandboxed table with `downloads: true`; no button with `downloads` off |
-| `src/manifest.js` | The attribute, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The attribute. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | `download` in "Common attributes" |
 | `docs/guides/api.md` | `downloads` in the options of `embedDashboard`; `DOWNLOAD_REQ` in the table of messages; `dashboard.download` |
 | `docs/guides/security.md` | The paragraph above |

@@ -71,7 +71,7 @@ So the server is the guard, as in the backend setup: `run_queries` validates eve
 
 - Node, the official MCP SDK, the data of the playground (`docs/examples/data/`) in DuckDB, or the semantic engine rewritten in thirty lines of JavaScript with `sanitizeSpec`, `restrictFilters` and `compileSQL`.
 - `show_dashboard` validates the HTML with `validateDashboard` ([item 2](02-validator.md)) with `setup: 'sandbox'` and the dictionary; on errors it answers with the errors as text, so the model corrects itself, and shows nothing.
-- The description of the tool carries what the model needs to write a dashboard: `dist/components-reference.md` ([item 1](01-agent-reference.md)) and the dictionary of measures. Without item 1, use the "Components" section of `docs/examples/playground/core/system_prompt.md`.
+- The description of the tool carries what the model needs to write a dashboard: `dist/components-reference.txt` ([item 1](01-agent-reference.md)) and the dictionary of measures. Without item 1, use the "Components" section of `docs/examples/playground/core/system_prompt.md`.
 - Styles: the playground gives its dashboards Tailwind and daisyUI (`docs/examples/playground/core/bundler.py` and `dashboard.css`). Read how, and give the same to this document, so that a dashboard written for one works in the other.
 - A `README.md`: how to run it, how to connect it to one application, a screenshot.
 

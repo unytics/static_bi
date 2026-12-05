@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 5 · A richer data table
 
-Priority 5 of the [roadmap](index.md). Size: M. Needs nothing. The five parts below are independent: one pull request each is fine.
+Priority 5 of the [roadmap](index.md). Size: M. Needs [item 1](01-agent-reference.md), which is merged. The five parts below are independent: one pull request each is fine.
 
 ## Why
 
@@ -79,7 +79,7 @@ The row index used for the click (`data-index`, `this.row_values`) must keep poi
 | `src/components/datatable.js` | The five parts |
 | `tests/table_helpers.test.mjs` | New |
 | `tests/e2e/pages/data_table.html`, `tests/e2e/run.mjs` | Total equals what DuckDB returns for the whole table; search narrows the rows; next page; a click on a row of page 2 filters on the right value |
-| `src/manifest.js` | The new attributes, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The new attributes. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Section "Data table": the attributes and one live example with all of them |
 | `docs/guides/query-engine.md` | Under "What each component expects": the total query (no dimension, one row) |
 | `CHANGELOG.md` | One entry under "Added" |

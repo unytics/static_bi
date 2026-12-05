@@ -18,7 +18,7 @@ BI Components is made for dashboards written by a model. A model learns the tags
 One description of every tag and attribute, in the code, checked by a test, and three files generated from it or from the site:
 
 - `dist/bi-components.manifest.json`: the tags and attributes, for tools.
-- `dist/components-reference.md`: the same, as a short text to paste in a system prompt.
+- `dist/components-reference.txt`: the same, as a short text to paste in a system prompt (`.txt`: the site publishes `dist/`, and mkdocs would take a Markdown file for a page).
 - `llms.txt` and `llms-full.txt` at the root of the site.
 
 ## Design
@@ -55,6 +55,7 @@ export const MANIFEST = {
 - `aliases` for the historical spellings the code still reads (`breakdown_by`, `sort_by`, `order-by`, `order_by`, `date_column`, `value` for `measure`...). Generated texts never show aliases.
 - `deprecated: true` on historical tags (`table-chart`, `date-range-picker`, `unytics-app`) and `internal: true` on attributes that are read but not documented (`select_tool`, `style_value`). Generated texts skip both.
 - Share the common attributes between tags with plain objects spread in each tag (`...QUERY_ATTRIBUTES`, `...CHART_ATTRIBUTES`), not with inheritance logic.
+- `requires` on a tag: a list of groups, one attribute of each group must be present. `requires: [['measure', 'value']]` on a chart, `[['dimension', 'option']]` on `<ui-filter>`. The validator of [item 2](02-validator.md) reads it.
 - `param-*` attributes are free: say so once, in a top-level `MANIFEST.patterns` entry.
 
 Fill it from the code, not from the documentation. The tags are every `customElements.define` in `src/components/` and `src/connectors/http-api.js`. The attributes are what the classes read: `getAttribute`, `hasAttribute`, `this.attr(...)`, and `get`, `flag`, `choice` in `src/query_spec.js`.
@@ -75,7 +76,7 @@ The third check will find attributes missing from `docs/components.md`. Document
 In `scripts/build.mjs`, after the bundles:
 
 - write `dist/bi-components.manifest.json` (the manifest plus `version` from `package.json`);
-- write `dist/components-reference.md` with a function `componentsReference(MANIFEST)` exported by `src/manifest.js`: one line of example per tag, then its attributes with allowed values. Keep it under 150 lines: it goes in a prompt. Take the "Components" section of `docs/examples/playground/core/system_prompt.md` as the model for tone and density.
+- write `dist/components-reference.txt` with a function `componentsReference(MANIFEST)` exported by `src/manifest.js`: one line of example per tag, then its attributes with allowed values. Keep it under 150 lines: it goes in a prompt. Take the "Components" section of `docs/examples/playground/core/system_prompt.md` as the model for tone and density.
 
 `dist/` is published on npm, so both files get an address on jsDelivr.
 
@@ -107,15 +108,15 @@ No new Python dependency: the two workflows of `.github/workflows/` install only
 ## Out of scope
 
 - Generating `docs/components.md` from the manifest. The page has prose and live examples; the test is enough.
-- Changing the prompt of the playground. It can read `dist/components-reference.md` later.
+- Changing the prompt of the playground. It can read `dist/components-reference.txt` later.
 - A documentation server (MCP). `llms.txt` covers the need for now.
 
 ## Done when
 
 - `npm test` passes with the new test, and removing an attribute from the manifest makes it fail.
-- `npm run build` writes `dist/bi-components.manifest.json` and `dist/components-reference.md`.
+- `npm run build` writes `dist/bi-components.manifest.json` and `dist/components-reference.txt`.
 - `mkdocs build --strict` writes `site/llms.txt` and `site/llms-full.txt`, and neither mentions `todo/` or `compare/`.
-- A model given only `dist/components-reference.md` and a list of measures can write a dashboard that renders: try it once and paste the result in the pull request.
+- A model given only `dist/components-reference.txt` and a list of measures can write a dashboard that renders: try it once and paste the result in the pull request.
 
 ## Rules of the repository
 

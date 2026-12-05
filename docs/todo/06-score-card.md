@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 6 · A richer score card
 
-Priority 6 of the [roadmap](index.md). Size: M. Needs nothing.
+Priority 6 of the [roadmap](index.md). Size: M. Needs [item 1](01-agent-reference.md), which is merged.
 
 ## Why
 
@@ -88,7 +88,7 @@ Give each its own key (`{ key: `${this.uid}:previous` }`, `{ key: `${this.uid}:t
 | `src/components/score_cards.js` | The five parts |
 | `tests/periods.test.mjs`, `tests/sparkline.test.mjs` | New. Leap years, ends of months, a period of one day |
 | `tests/e2e/pages/score_card.html`, `tests/e2e/run.mjs` | On `orders_sample.parquet`: the variation equals the one computed by two SQL queries; the sparkline has one point per month; `good="down"` swaps the classes |
-| `src/manifest.js` | The new attributes, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The new attributes. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Section "Score card" |
 | `docs/guides/query-engine.md` | Section "A comparison": what a card asks in table mode |
 | `docs/examples/sales-dashboard/` | Add `compare` and `sparkline-by` to its cards: the static example then shows them |

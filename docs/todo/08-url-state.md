@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 8 · The selection in the address
 
-Priority 8 of the [roadmap](index.md). Size: S. Needs nothing.
+Priority 8 of the [roadmap](index.md). Size: S. Needs [item 1](01-agent-reference.md), which is merged.
 
 ## Why
 
@@ -89,7 +89,7 @@ The address holds two dates. "Last 30 days" opened a month later still shows the
 | `src/bi-components.js`, `src/bi-components-host.js` | Import and exports |
 | `tests/url_state.test.mjs` | Round trips (strings, numbers, booleans, lists, a value with `&`, `=`, `json:`), limits, prefix, foreign parameters kept |
 | `tests/e2e/pages/url_state.html`, `tests/e2e/run.mjs` | Open with a query string and read the charts; click a bar and read `location.search`; the address wins over a `default` |
-| `src/manifest.js` | The tag, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The tag. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | A short section "Selection in the address" under "Filters" |
 | `docs/guides/sandbox.md`, `docs/guides/api.md` | The two functions for a Host |
 | `docs/examples/sales-dashboard/` | Add `<url-state></url-state>` |

@@ -2,6 +2,15 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## 1.5.0
+
+Not released yet.
+
+### Added
+
+- A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
+- `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+
 ## 1.4.0
 
 Dashboards answered by your own backend with `<source-api>`, and components that follow their attributes, so they work in React, Vue and Svelte as in a plain page. Nothing to change in dashboards, pages or Hosts written for 1.3.

@@ -16,6 +16,7 @@
   "exports": {
     ".": "./dist/bi-components-host.js",
     "./components": "./dist/bi-components.js",
+    "./manifest": "./src/manifest.js",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
   },

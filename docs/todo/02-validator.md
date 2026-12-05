@@ -13,7 +13,7 @@ Priority 2 of the [roadmap](index.md). Size: M. Needs the manifest of [item 1](0
 
 A dashboard written by a model can be wrong in ways nobody sees before a viewer does:
 
-- a tag that does not exist (`<area-chart>`): the browser shows nothing, without any error;
+- a tag that does not exist (`<scatter-chart>`): the browser shows nothing, without any error;
 - a self-closed tag (`<bar-chart measure="revenue" />`): HTML does not close custom elements this way, so the rest of the page ends up inside the chart and disappears;
 - an attribute that does not exist (`group-by`, `metric`): ignored silently;
 - a measure the server does not know: a red box in the place of the chart, once displayed.
@@ -67,7 +67,7 @@ Errors (`ok` is false):
 | `unclosed-tag` | An opening tag of the manifest without its closing tag. |
 | `unknown-attribute` | Not in the manifest for this tag. `param-*`, `class`, `style`, `id`, `hidden`, `slot`, `role`, `tabindex`, `data-*` and `aria-*` are always accepted (same list as `IGNORED_ATTRIBUTES` in `src/components/base_chart.js`). Suggest the closest name. |
 | `invalid-value` | An `enum` attribute with another value, an `integer` that is not one, a `json` that does not parse. |
-| `missing-attribute` | A chart or value without `measure`; a table without `measures`, `by` or `attributes`; a `<ui-filter>` without `dimension` or `option`. |
+| `missing-attribute` | None of the attributes of a `requires` group of the tag in the manifest is present: `requires: [['measure', 'value']]` on a chart, `[['dimension', 'option']]` on a `<ui-filter>`. The rule lives in the manifest, never in the validator: an item that adds another way to give a measure (`measures` on charts, `measure-option`) only extends the group. |
 | `several-measures` | `measures="a, b"` or a comma at top level in `measure` on a tag whose manifest type is `measure`. Use `splitList` to split. |
 | `wrong-mode` | An attribute marked `only: 'table'` without `table`, or `only: 'semantic'` with `table`. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, on tags without `table`: a name of `measure`, `measures`, `by`, `breakdown-by`, `attributes`, `sort-by` or `dimension` that is not in it. List the allowed names in the message when there are fewer than 30. |

@@ -10,11 +10,12 @@
 // The modules of src/ stay usable as they are, without any build, in a page of your own: they import
 // their libraries from jsDelivr. Here the same addresses are taken from node_modules, so the built file
 // holds exactly the versions written in the code.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { MANIFEST, componentsReference } from '../src/manifest.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'package.json'));
@@ -64,10 +65,14 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     format: 'esm',
     banner: { js: banner('embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js') },
   });
+  // For models and tools: the tags and attributes as data, and as a short text for a system prompt.
+  // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
+  writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST }, null, 2)}\n`);
+  writeFileSync(path.join(outdir, 'components-reference.txt'), componentsReference(MANIFEST, { version }));
   return outdir;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outdir = await buildAll();
-  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js and bi-components-host.js`);
+  console.log(`Built ${path.relative(ROOT, outdir)}/bi-components.js, bi-components-host.js, bi-components.manifest.json and components-reference.txt`);
 }

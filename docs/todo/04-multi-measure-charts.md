@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 4 · Several measures in a chart
 
-Priority 4 of the [roadmap](index.md). Size: M. Needs nothing.
+Priority 4 of the [roadmap](index.md). Size: M. Needs [item 1](01-agent-reference.md), which is merged.
 
 ## Why
 
@@ -74,6 +74,7 @@ Compute it in the browser, on the series that were just built: for each label, d
 Then:
 
 - `get multi_measures()` returns `true` for the four tags, `false` for pies;
+- in `src/manifest.js`, these tags get `measures` (type `measures`) and it joins the `requires` group of `measure`;
 - `class AreaChart extends LineChart` and `customElements.define('area-chart', AreaChart)`;
 - nothing to change in `src/query_spec.js`: `buildQuerySpec` already splits `measures` when `multi` is true. Check that `sort-by` on an alias still works with several measures.
 
@@ -85,7 +86,7 @@ Then:
 | `src/components/echarts.js` | Several series, second axis, areas, reference lines, `<area-chart>` |
 | `tests/series.test.mjs` | New: one measure (same output as before), several, with comparison, `lines`, `right-axis`, percent with nulls and zeros |
 | `tests/e2e/pages/multi_measures.html`, `tests/e2e/run.mjs` | A page with the four examples of "Goal" on `tests/e2e/data/orders_sample.parquet`; check the number of series and axes, and that a click still filters |
-| `src/manifest.js` | The new attributes and tag, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The new attributes and tag. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Sections "Bar chart" and "Line chart": the attributes, a live example of bars with a line; new section "Area chart" |
 | `docs/examples/playground/core/system_prompt.md` | Replace "One measure per chart" by the new line of syntax |
 | `CHANGELOG.md` | One entry under "Added" |

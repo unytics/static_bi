@@ -17,7 +17,7 @@ No page of the site links here. Each item has its own page, written as a brief: 
 2. **Then what blocks adoption.** Most teams that would embed a dashboard have a Python backend. Today they copy a 250-line example.
 3. **Then what a viewer misses in the first five minutes**: a chart with two measures, a table with totals, a key figure with a trend, a period such as "last month".
 4. **Then what makes a dashboard travel**: a link to a filtered view, a CSV, a place inside Claude or ChatGPT.
-5. **A dependency goes before what needs it**: the manifest (1) is used by the validator (2).
+5. **A dependency goes before what needs it**: the manifest (1) is used by the validator (2), and every item that adds an attribute declares it there.
 
 ## The list
 
@@ -26,12 +26,12 @@ No page of the site links here. Each item has its own page, written as a brief: 
 | 1 | [A reference a model can read](01-agent-reference.md): manifest of tags and attributes, `llms.txt` | Evidence, Mosaic, Streamlit, nao | S | |
 | 2 | [A validator](02-validator.md): the errors of a dashboard, before it is shown | Evidence, Mosaic, Streamlit, nao | M | 1 |
 | 3 | [A Python package](03-python-package.md): answer the queries without copying an example | Evidence, Streamlit, nao | L | |
-| 4 | [Several measures in a chart](04-multi-measure-charts.md): combined bars and lines, areas, reference lines | Evidence, Streamlit | M | |
-| 5 | [A richer data table](05-data-table.md): totals, search, pages, bars and colors in cells | Evidence, Mosaic, Streamlit, nao | M | |
-| 6 | [A richer score card](06-score-card.md): trend line, target, comparison on any table | Evidence, Streamlit | M | |
-| 7 | [More filters](07-filters.md): calendar periods, measure switch, searchable and dependent lists | Evidence, Mosaic, Streamlit | M | |
-| 8 | [The selection in the address](08-url-state.md): share a filtered view | Evidence, Streamlit | S | |
-| 9 | [Export](09-export.md): CSV of a component, chart as an image | Evidence, Streamlit, nao | M | |
+| 4 | [Several measures in a chart](04-multi-measure-charts.md): combined bars and lines, areas, reference lines | Evidence, Streamlit | M | 1 |
+| 5 | [A richer data table](05-data-table.md): totals, search, pages, bars and colors in cells | Evidence, Mosaic, Streamlit, nao | M | 1 |
+| 6 | [A richer score card](06-score-card.md): trend line, target, comparison on any table | Evidence, Streamlit | M | 1 |
+| 7 | [More filters](07-filters.md): calendar periods, measure switch, searchable and dependent lists | Evidence, Mosaic, Streamlit | M | 1, 6 |
+| 8 | [The selection in the address](08-url-state.md): share a filtered view | Evidence, Streamlit | S | 1 |
+| 9 | [Export](09-export.md): CSV of a component, chart as an image | Evidence, Streamlit, nao | M | 1 |
 | 10 | [MCP Apps](10-mcp-app.md): a dashboard inside Claude or ChatGPT | nao, Streamlit | L | |
 
 Sizes: S is about a day for an agent with a review, M two to three days, L a week.

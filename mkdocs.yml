@@ -113,6 +113,9 @@ extra:
       link: https://www.linkedin.com/in/paul-marcombes
       name: Paul Marcombes on LinkedIn
 # The playground is a Python application, deployed on its own (see .github/workflows)
+# Writes llms.txt and llms-full.txt: the documentation as plain text, for agents
+hooks:
+  - scripts/mkdocs_hooks.py
 exclude_docs: |
   /examples/playground/
   /examples/streamlit-basic/

@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # 7 · More filters
 
-Priority 7 of the [roadmap](index.md). Size: M. Needs nothing. The four parts are independent.
+Priority 7 of the [roadmap](index.md). Size: M. Start after [item 6](06-score-card.md) is merged: it creates `src/periods.js`, which this item extends. The four parts are independent.
 
 ## Why
 
@@ -52,7 +52,7 @@ New presets, next to the existing ones (`all`, `<N>d`, `mtd`, `ytd`), all comput
 | `last_year` | 1 January to 31 December of the previous year | Last year | Année dernière |
 | `<N>m` | the last N months, ending today | Last N months | N derniers mois |
 
-- Move the computation to a pure function `presetRange(preset, today)` in a new `src/periods.js` (create it, or add to it if [item 6](06-score-card.md) made it). `range_of` calls it.
+- Move the computation to a pure function `presetRange(preset, today)` in `src/periods.js`, created by [item 6](06-score-card.md). `range_of` calls it.
 - A label can be given in the attribute, as for `options`: `presets="last_month:Previous month, ytd"`.
 - An unknown preset is ignored with a `console.warn`, not shown as a broken entry.
 - The default list (`all,7d,30d,90d,365d,mtd,ytd`) does not change.
@@ -61,7 +61,7 @@ New presets, next to the existing ones (`all`, `<N>d`, `mtd`, `ytd`), all comput
 
 Options of the page already exist: `<ui-filter option="...">` calls `dashboard.filters.setOption`, and components render again when an option changes. `granularity` and `compare` already follow an option when left empty (`choice()` in `src/query_spec.js`).
 
-- New attributes on every chart, value and table: `measure-option="metric"`. The measure is the value of that option. While the option has no value, `measure` is used if present; otherwise the component waits in its loading state.
+- New attributes on every chart, value and table: `measure-option="metric"`. Add `measure-option` to the `requires` group of `measure` in `src/manifest.js`, so a tag with `measure-option` alone is valid. The measure is the value of that option. While the option has no value, `measure` is used if present; otherwise the component waits in its loading state.
 - Same for `by-option` and `breakdown-by-option`, so a viewer can also choose the dimension.
 - Implement it in `buildQuerySpec`: it receives `state.options` already. Resolve the three attributes at the top of the function, before `rawMeasures` and `dimensions` are read. `ChartElement.by` (`src/components/base_chart.js`) is used for the click that filters: it must return the resolved dimension too.
 - With `table="..."`, the option holds an SQL expression (`options="sum(revenue) as Revenue, count(*) as Orders"`). In the sandbox it is checked like any expression, since it arrives in the query.
@@ -87,14 +87,14 @@ Options of the page already exist: `<ui-filter option="...">` calls `dashboard.f
 
 | File | Change |
 |---|---|
-| `src/periods.js` | New or extended, pure: `presetRange` |
+| `src/periods.js` | Extended: `presetRange` |
 | `src/query_spec.js` | `measure-option`, `by-option`, `breakdown-by-option` |
 | `src/components/base_chart.js` | `get by()` resolves `by-option` |
 | `src/components/filters.js` | Presets, `searchable`, `depends-on` |
 | `tests/periods.test.mjs` | Every preset on fixed dates: a Monday, a 31 March, a 1 January, a 29 February |
 | `tests/query_spec.test.mjs` | The three `*-option` attributes, with and without a value in the options |
 | `tests/e2e/pages/filters.html`, `tests/e2e/run.mjs` | Switch the measure and read the chart; type in a searchable filter and select with the keyboard; choose a country and read the cities |
-| `src/manifest.js` | The new attributes, if [item 1](01-agent-reference.md) is done |
+| `src/manifest.js` | The new attributes. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Sections "Period", "Dimension filter", "Option of the page", and `measure-option` in "Common attributes" |
 | `docs/examples/playground/core/system_prompt.md` | The new presets and one line for the measure switch |
 | `CHANGELOG.md` | One entry under "Added" |
