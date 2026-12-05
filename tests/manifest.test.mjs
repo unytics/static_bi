@@ -15,15 +15,16 @@ const sources = [
 const documentation = read('../docs/components.md');
 
 // Names the extraction below takes for attributes and that are not: options of the page given as the second
-// argument of choice() in query_spec.js with their default, and the tag looked up with customElements.get()
-const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month', 'source-api']);
+// argument of choice() in query_spec.js, with their default
+const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month']);
 
 // Every attribute a component reads: getAttribute('x'), hasAttribute('x'), this.attr('x', 'y'), and in
 // query_spec.js get('x', 'y'), flag('x'), choice('x', 'y'). (as tests/components_properties.test.mjs)
 function attributesRead() {
   const names = new Set();
   for (const source of sources) {
-    for (const [, args] of source.matchAll(/\b(?:getAttribute|hasAttribute|attr|get|flag|choice)\(((?:\s*'[\w-]+'\s*,?)+)\)/g)) {
+    // (get, flag and choice are the helpers of buildQuerySpec: `map.get('x')` or `customElements.get('x')` reads no attribute)
+    for (const [, args] of source.matchAll(/(?:\b(?:getAttribute|hasAttribute|attr)|(?<![.\w])(?:get|flag|choice))\(((?:\s*'[\w-]+'\s*,?)+)\)/g)) {
       for (const [, name] of args.matchAll(/'([\w-]+)'/g)) {
         names.add(name);
       }
@@ -141,4 +142,22 @@ test('the reference for a model is short and leaves out what is deprecated, inte
     assert.ok(!reference.includes(hidden), hidden);
   }
   assert.match(reference, /^- compare \(yoy \| mom \| prev_period \| auto\)/m);
+});
+
+test('the reference is the same from the published JSON manifest', () => {
+  const published = JSON.parse(JSON.stringify(MANIFEST));
+  assert.equal(componentsReference(published), componentsReference(MANIFEST));
+});
+
+test('a tag only lists the attributes it honours', () => {
+  const has = (tag, attribute) => attribute in MANIFEST.tags[tag].attributes;
+  // a table formats each column (formats) and has no time column; a value alone has no title and no variation
+  assert.deepEqual(['format', 'granularity'].filter((name) => has('data-table', name)), []);
+  assert.deepEqual(['title', 'compare'].filter((name) => has('simple-value', name)), []);
+  // only key figures run spreadsheet patterns
+  assert.doesNotMatch(MANIFEST.tags['bar-chart'].attributes.format.description, /pattern/);
+  assert.match(MANIFEST.tags['score-card'].attributes.format.description, /pattern/);
+  // the grid forwards these names only
+  assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
+  assert.equal(MANIFEST.tags['bar-chart-grid'].attributes.measure.aliases, undefined);
 });
