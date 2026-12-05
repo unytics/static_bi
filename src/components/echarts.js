@@ -299,7 +299,7 @@ class Chart extends ChartElement {
     const references = options.references;
     const first_on = (index) => drawn.find((item) => axis_of(item) === index);
     const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
-    const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index).metric));
+    const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.metric));
     const value_axis = (index) => {
       // A reference line beyond the values would be out of the chart: the axis goes as far as it
       const beyond = index === 0 && references.length > 0 && !is_percent(index);
