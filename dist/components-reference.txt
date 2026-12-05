@@ -11,7 +11,7 @@ Clicking a bar, a point, a slice or a table row filters the other components: no
 - by: The dimension to split by. Clicking one of its values filters the other components.
 - sort-by: A measure or a dimension, with an optional direction: sort-by="revenue desc".
 - limit: The number of rows.
-- format: eur, pct, int or dec, or a spreadsheet pattern such as #,##0.
+- format: eur, pct, int or dec.
 - title: A title above the component.
 - where: An SQL condition for this component only. Refused in a sandboxed dashboard. Only with table.
 - date-column: The column the period of the page applies to, when it is not the one of the table. Only with table.
@@ -50,17 +50,19 @@ Shared attributes: table, measure, by, sort-by, limit, format, title, where, dat
 
 <score-card measure="revenue" compare="yoy"></score-card>
 <score-card>: A key figure with its title and, with compare, its variation.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, granularity, compare.
+Shared attributes: table, measure, by, sort-by, limit, title, where, date-column, granularity, compare.
+- format: eur, pct, int or dec, or a spreadsheet pattern such as #,##0.
 
 <simple-value measure="revenue" format="eur"></simple-value>
 <simple-value>: A value alone, to put in a sentence.
-Shared attributes: table, measure, by, sort-by, limit, format, title, where, date-column, granularity, compare.
+Shared attributes: table, measure, by, sort-by, limit, where, date-column, granularity.
+- format: eur, pct, int or dec, or a spreadsheet pattern such as #,##0.
 
 ## Tables
 
 <data-table by="store" measures="revenue, orders" sort-by="revenue desc" limit="20"></data-table>
 <data-table>: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters.
-Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, granularity, compare.
+Shared attributes: table, measure, sort-by, limit, title, where, date-column, compare.
 - by: One or several dimensions: by="country, channel". A click on a row filters on the first.
 - measures: Several measures, separated by commas.
 - attributes: Columns that describe a dimension: attributes="city, manager".
@@ -112,10 +114,13 @@ Shared attributes: table, measure, sort-by, limit, format, title, where, date-co
 
 <bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>
 <bar-chart-grid>: One bar chart per dimension, to explore a table.
-Shared attributes: table, measure, sort-by, limit, format, where, date-column, compare.
+Shared attributes: table, limit, format, title, where, compare.
+- measure: What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it.
 - by: The dimensions, one chart each. With table and without by: every text column.
 - time-by: One line chart per value: a time column with table, a granularity without.
+- sort-by: A measure or a dimension, with an optional direction: sort-by="revenue desc".
 - horizontal: Horizontal bars: a ranking, the biggest values first.
+- date-column: The column the period of the page applies to, when it is not the one of the table. Only with table.
 
 <tables-list-chart></tables-list-chart>
 <tables-list-chart>: Static page: the tables of the page.

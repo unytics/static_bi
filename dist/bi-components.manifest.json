@@ -54,7 +54,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
         },
         "title": {
           "type": "text",
@@ -190,7 +190,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
         },
         "title": {
           "type": "text",
@@ -322,7 +322,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
         },
         "title": {
           "type": "text",
@@ -435,7 +435,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
         },
         "title": {
           "type": "text",
@@ -549,7 +549,7 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
         },
         "title": {
           "type": "text",
@@ -796,10 +796,6 @@
           "type": "format",
           "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
         },
-        "title": {
-          "type": "text",
-          "description": "A title above the component."
-        },
         "where": {
           "type": "sql",
           "only": "table",
@@ -825,17 +821,6 @@
           ],
           "only": "semantic",
           "description": "A time series, with no by. Without a value (or \"auto\"), follows the date_granularity option of the page."
-        },
-        "compare": {
-          "type": "enum",
-          "values": [
-            "yoy",
-            "mom",
-            "prev_period",
-            "auto"
-          ],
-          "only": "semantic",
-          "description": "A comparison with another period. Without a value (or \"auto\"), follows the period_comparison_method option of the page."
         }
       }
     },
@@ -889,10 +874,6 @@
           "type": "integer",
           "description": "The number of rows."
         },
-        "format": {
-          "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
-        },
         "title": {
           "type": "text",
           "description": "A title above the component."
@@ -909,19 +890,6 @@
             "date_column"
           ],
           "description": "The column the period of the page applies to, when it is not the one of the table."
-        },
-        "granularity": {
-          "type": "enum",
-          "values": [
-            "day",
-            "week",
-            "month",
-            "quarter",
-            "year",
-            "auto"
-          ],
-          "only": "semantic",
-          "description": "A time series, with no by. Without a value (or \"auto\"), follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
@@ -1004,10 +972,6 @@
           "type": "integer",
           "description": "The number of rows."
         },
-        "format": {
-          "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
-        },
         "title": {
           "type": "text",
           "description": "A title above the component."
@@ -1024,19 +988,6 @@
             "date_column"
           ],
           "description": "The column the period of the page applies to, when it is not the one of the table."
-        },
-        "granularity": {
-          "type": "enum",
-          "values": [
-            "day",
-            "week",
-            "month",
-            "quarter",
-            "year",
-            "auto"
-          ],
-          "only": "semantic",
-          "description": "A time series, with no by. Without a value (or \"auto\"), follows the date_granularity option of the page."
         },
         "compare": {
           "type": "enum",
@@ -1266,8 +1217,7 @@
       "example": "<bar-chart-grid table=\"orders\" measure=\"count(*)\" by=\"channel, country\" horizontal limit=\"8\"></bar-chart-grid>",
       "requires": [
         [
-          "measure",
-          "value"
+          "measure"
         ]
       ],
       "attributes": {
@@ -1277,9 +1227,6 @@
         },
         "measure": {
           "type": "measure",
-          "aliases": [
-            "value"
-          ],
           "description": "What to compute, one only: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it."
         },
         "by": {
@@ -1296,8 +1243,6 @@
         "sort-by": {
           "type": "text",
           "aliases": [
-            "sort_by",
-            "order-by",
             "order_by"
           ],
           "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
@@ -1312,7 +1257,11 @@
         },
         "format": {
           "type": "format",
-          "description": "eur, pct, int or dec, or a spreadsheet pattern such as #,##0."
+          "description": "eur, pct, int or dec."
+        },
+        "title": {
+          "type": "text",
+          "description": "A title above the component."
         },
         "where": {
           "type": "sql",
@@ -1322,9 +1271,6 @@
         "date-column": {
           "type": "sql",
           "only": "table",
-          "aliases": [
-            "date_column"
-          ],
           "description": "The column the period of the page applies to, when it is not the one of the table."
         },
         "compare": {
@@ -1366,13 +1312,9 @@
       "kind": "source",
       "deprecated": true,
       "summary": "Historical: the page of a Unytics application.",
-      "example": "<unytics-app dataset=\"sales\" location=\"EU\"></unytics-app>",
+      "example": "<unytics-app dataset=\"sales\"></unytics-app>",
       "attributes": {
         "dataset": {
-          "type": "text",
-          "description": "Historical."
-        },
-        "location": {
           "type": "text",
           "description": "Historical."
         },

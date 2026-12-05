@@ -650,6 +650,8 @@
 <li><code>depends-on="*"</code> means every other filter and the period.</li>
 <li>A filter must never depend on its own dimension: remove it from the list.</li>
 </ul>
+<h3 id="a-bug-to-fix-on-the-way">A bug to fix on the way<a class="headerlink" href="#a-bug-to-fix-on-the-way" title="Permanent link">¶</a></h3>
+<p>Found while building <a href="../08-url-state/">item 8</a>, present before it. A page with two <code>&lt;ui-filter dimension="..."&gt;</code> that both have <code>default</code> logs <code>TypeError: Cannot read properties of undefined (reading 'querySelectorAll')</code>: the default of the second fires <code>update()</code> on the first while its control is still loading. Reproduce it in a browser test first, then make <code>update()</code> wait for (or skip until) the control is built.</p>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
 <table>
 <thead>
