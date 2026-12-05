@@ -68,7 +68,7 @@ Shared by charts, key figures and tables. An attribute changed after the first r
 | `date-column` | The column the period applies to, when it is not the one of the table. | ✓ | |
 | `breakdown-limit` | With `breakdown-by`: how many series to keep, the biggest first (6). | ✓ | |
 | `granularity` | A time series: `day`, `week`, `month`, `quarter` or `year`, with no `by`. | | ✓ |
-| `compare` | A comparison with another period: `yoy`, `mom` or `prev_period`. | | ✓ |
+| `compare` | A comparison with another period: `yoy`, `mom` or `prev_period`. With `table`: on a [score card](#score-card) only. | | ✓ |
 | `attributes` | Columns that describe a dimension, for a table: `attributes="city, manager"`. | ✓ | ✓ |
 | `param-*` | Anything else your server understands: `param-scope="like_for_like"`. | ✓ | ✓ |
 
@@ -230,11 +230,47 @@ One figure with its title. Without `title`, the name of the measure is used, or 
     <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"></score-card>
     ```
 
-With named measures, `compare` adds a colored badge with the variation against the other period:
+`compare` adds a colored badge with the variation against another period, `sparkline-by` a small line with the measure over time, `target` the progress to a number. The badges need a period: select one in the [filter of this page](#period).
+
+=== "Result"
+    <div class="grid cards kpis" markdown>
+
+    -   <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
+
+    -   <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur" compare="prev_period" good="none" sparkline-by="month"></score-card>
+
+    -   <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000" target-label="the goal"></score-card>
+
+    </div>
+
+=== "HTML"
+    ``` html
+    <score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"
+                compare="prev_period" compare-label="vs previous period" sparkline-by="month"></score-card>
+    <score-card title="Average order" table="orders" measure="avg(revenue)" format="eur"
+                compare="prev_period" good="none" sparkline-by="month"></score-card>
+    <score-card title="Orders" table="orders" measure="count(*)" format="int" target="5000" target-label="the goal"></score-card>
+    ```
+
+| Attribute | |
+|---|---|
+| `compare` | `yoy` (one year earlier), `mom` (one month earlier) or `prev_period` (the same number of days, just before). Alone, it follows the option `period_comparison_method` of the page. |
+| `compare-label` | A short text after the badge: `compare-label="vs last year"`. |
+| `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
+| `sparkline` | With named measures: the measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). |
+| `sparkline-by` | With `table`: the SQL expression of the time axis, such as `sparkline-by="date_trunc('month', date)"`. |
+| `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. |
+| `target-label` | The name of the target: `target-label="Budget"` gives "82% of Budget". |
+
+With named measures the tags are shorter, and your server computes the comparison:
 
 ``` html
-<score-card measure="revenue" compare="yoy"></score-card>
+<score-card measure="revenue" compare="yoy" compare-label="vs last year" sparkline="month"></score-card>
+<score-card measure="revenue" target="1200000" target-label="Budget"></score-card>
+<score-card measure="churn_rate" compare="mom" good="down"></score-card>
 ```
+
+With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
 `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 

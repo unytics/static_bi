@@ -37,9 +37,9 @@
   </div>
 
   <div class="grid cards">
-    <div class="card"><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur"></score-card></div>
-    <div class="card"><score-card title="Orders" table="orders" measure="count(*)" format="int"></score-card></div>
-    <div class="card"><score-card title="Average basket" table="orders" measure="avg(revenue)" format="eur"></score-card></div>
+    <div class="card"><score-card title="Revenue" table="orders" measure="sum(revenue)" format="eur" compare="prev_period" sparkline-by="month"></score-card></div>
+    <div class="card"><score-card title="Orders" table="orders" measure="count(*)" format="int" compare="prev_period" sparkline-by="month"></score-card></div>
+    <div class="card"><score-card title="Average basket" table="orders" measure="avg(revenue)" format="eur" compare="prev_period" sparkline-by="month"></score-card></div>
     <div class="card"><score-card title="Best month" table="orders" value="strftime(month, '%b %Y')" by="month" order_by="sum(revenue) desc"></score-card></div>
   </div>
 

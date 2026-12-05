@@ -10,6 +10,7 @@ Not released yet.
 
 - A description of every tag and attribute, as data: `src/manifest.js` (`import { MANIFEST } from 'bi-components/manifest'`), with types, allowed values, required attributes and which attributes work with `table="..."` or with named measures. `npm run build` writes it as `dist/bi-components.manifest.json`, and as `dist/components-reference.txt`, a text of about 120 lines to paste in the system prompt of a model. A test fails when a component reads an attribute the manifest or `docs/components.md` does not mention.
 - `llms.txt` and `llms-full.txt` at the root of the site: the documentation as plain text, for coding agents.
+- `<score-card>`: `compare` now works with `table="..."` (the card asks the same figure for the period of comparison, computed by the new `src/periods.js`, and needs a selected period and a date column), `compare-label` adds a text after the badge, `good="down"` makes a decrease green (`good="none"`: a neutral badge), `sparkline="month"` (named measures) or `sparkline-by="date_trunc('month', date)"` (with `table`) draws a small line under the value, and `target="1200000" target-label="Budget"` a progress bar with "82% of Budget". A card sends up to three queries, together: one request with `<source-api>`. A card without these attributes renders as before, with one query.
 
 ## 1.4.0
 
