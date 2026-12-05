@@ -10,13 +10,18 @@
   },
   "homepage": "https://unytics.io/bi-components/",
   "files": [
+    "bin",
     "dist",
     "src"
   ],
+  "bin": {
+    "bi-components": "bin/bi-components.mjs"
+  },
   "exports": {
     ".": "./dist/bi-components-host.js",
     "./components": "./dist/bi-components.js",
     "./manifest": "./src/manifest.js",
+    "./validate": "./src/validate.js",
     "./dist/*": "./dist/*",
     "./src/*": "./src/*"
   },
