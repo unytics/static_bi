@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildQuerySpec } from '../src/query_spec.js';
 import { compileSQL } from '../src/connectors/sql_compiler.js';
 import { sanitizeSpec } from '../src/connectors/host-bridge.js';
-import { foldText, searchRows, totalsSpec } from '../src/components/table_helpers.js';
+import { foldText, pageOf, searchRows, totalsSpec } from '../src/components/table_helpers.js';
 
 const state = { filters: { country: 'France', channel: ['Web'] }, dateRange: ['2026-01-01', '2026-11-30'] };
 
@@ -112,4 +112,36 @@ test('searchRows: no text, every row, in the same order', () => {
   }
   // Only the columns given are searched
   assert.deepEqual(searchRows(STORES, ['store'], 'flotte', display), []);
+});
+
+test('pageOf: the rows of a page and what the pager says', () => {
+  const rows = Array.from({ length: 143 }, (_, index) => index + 1);
+  const first = pageOf(rows, 0, 20);
+  assert.deepEqual(first.rows, rows.slice(0, 20));
+  assert.deepEqual({ ...first, rows: null }, { rows: null, page: 0, pages: 8, from: 1, to: 20, total: 143 });
+  const last = pageOf(rows, 7, 20);
+  assert.deepEqual(last.rows, [141, 142, 143]);
+  assert.deepEqual([last.from, last.to], [141, 143]);
+  // A full last page
+  assert.deepEqual(pageOf(rows.slice(0, 40), 1, 20).rows, rows.slice(20, 40));
+  assert.equal(pageOf(rows.slice(0, 40), 1, 20).pages, 2);
+});
+
+test('pageOf: a page that does not exist becomes the nearest one', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'];
+  assert.deepEqual(pageOf(rows, 9, 2), { rows: ['e'], page: 2, pages: 3, from: 5, to: 5, total: 5 });
+  assert.equal(pageOf(rows, -1, 2).page, 0);
+  assert.equal(pageOf(rows, undefined, 2).page, 0);
+  assert.equal(pageOf(rows, NaN, 2).page, 0);
+  // The search found nothing: one empty page
+  assert.deepEqual(pageOf([], 3, 2), { rows: [], page: 0, pages: 1, from: 0, to: 0, total: 0 });
+});
+
+test('pageOf: without a size, every row on one page', () => {
+  const rows = ['a', 'b', 'c'];
+  for (const size of [0, undefined, NaN, -5]) {
+    const page = pageOf(rows, 4, size);
+    assert.equal(page.rows, rows);
+    assert.deepEqual({ ...page, rows: null }, { rows: null, page: 0, pages: 1, from: 1, to: 3, total: 3 });
+  }
 });

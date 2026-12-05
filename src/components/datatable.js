@@ -1,7 +1,7 @@
 import { ChartElement, escapeHtml, formatValue, t } from './base_chart.js';
 import { parseFormats } from '../format.js';
 import { displayName } from '../query_spec.js';
-import { searchRows, totalsSpec } from './table_helpers.js';
+import { pageOf, searchRows, totalsSpec } from './table_helpers.js';
 
 
 // <data-table by="store_code" attributes="city, brand" measures="revenue, gross_margin" formats="revenue:eur">
@@ -10,6 +10,7 @@ import { searchRows, totalsSpec } from './table_helpers.js';
 //   (Ctrl / Cmd + click to select several rows)
 // - totals: a total row, computed by the engine with a second query
 // - search: a search box, which filters the rows already loaded
+// - page-size: the rows loaded are shown by pages
 
 // A flag is on when the attribute is there, unless it says "false"
 const on = (value) => value !== undefined && value !== 'false';
@@ -22,7 +23,7 @@ class DataTable extends ChartElement {
   }
 
   get css() {
-    // With a search box, the table scrolls under it: the box stays in view
+    // With a search box or pages, the table scrolls between them: they stay in view
     return `
       ${this.has_tools ? '.bic-scroll' : '.bic-content'} { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
       table { width: 100%; border-collapse: collapse; font-size: .9em; }
@@ -41,9 +42,16 @@ class DataTable extends ChartElement {
         color: inherit; background: transparent; border: 1px solid var(--bic-border, #ddd); border-radius: .4em;
       }
       .bic-search:focus-visible { outline: 2px solid var(--bic-primary, #00bdd6); outline-offset: -1px; }
-      .bic-foot { margin-top: .5em; font-size: .85em; }
+      .bic-foot { display: flex; align-items: center; gap: 1em; margin-top: .5em; font-size: .85em; }
       .bic-note { opacity: .7; }
-      .bic-tools[hidden], .bic-foot[hidden] { display: none; }
+      .bic-pager { display: flex; align-items: center; gap: .6em; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .bic-pager button {
+        padding: .3em .7em; font: inherit; line-height: 1; color: inherit; background: transparent;
+        border: 1px solid var(--bic-border, #ddd); border-radius: .4em; cursor: pointer;
+      }
+      .bic-pager button:hover:not(:disabled) { color: var(--bic-primary, #00bdd6); border-color: currentColor; }
+      .bic-pager button:disabled { opacity: .4; cursor: default; }
+      .bic-tools[hidden], .bic-foot[hidden], .bic-pager[hidden] { display: none; }
       tfoot td { position: sticky; bottom: 0; background: var(--bic-bg, #fff); font-weight: 600; border-bottom: 0; box-shadow: inset 0 1px 0 var(--bic-border, #ddd); }
     `;
   }
@@ -53,10 +61,17 @@ class DataTable extends ChartElement {
     this.contentElement.addEventListener('click', (event) => {
       const header = event.target.closest('th');
       const row = event.target.closest('tbody tr');
-      if (header) {
+      const pager = event.target.closest('.bic-pager button');
+      if (pager) {
+        this.page = (this.page || 0) + (pager.classList.contains('bic-next') ? 1 : -1);
+        this.redraw();
+        this.contentElement.querySelector('.bic-scroll').scrollTop = 0;
+      }
+      else if (header) {
         // Same column again: reverse the order
         const ascending = this.sort?.sort_by === header.dataset.column ? !this.sort.sort_ascending : false;
         this.sort = { sort_by: header.dataset.column, sort_ascending: ascending };
+        this.page = 0;
         this.render();
       }
       else if (row && this.by && this.row_values?.[row.dataset.index] !== undefined) {
@@ -68,6 +83,7 @@ class DataTable extends ChartElement {
     this.contentElement.addEventListener('input', (event) => {
       if (event.target.matches('.bic-search')) {
         this.search_text = event.target.value;
+        this.page = 0;
         this.redraw();
       }
     });
@@ -92,9 +108,15 @@ class DataTable extends ChartElement {
     return on(this.attr('search'));
   }
 
+  // 0: every row on one page
+  get page_size() {
+    const size = parseInt(this.getAttribute('page-size'), 10);
+    return size > 0 ? size : 0;
+  }
+
   // What is drawn around the table
   get has_tools() {
-    return this.has_search;
+    return this.has_search || this.page_size > 0;
   }
 
   // The rows, and with `totals` the total row: two queries sent together (one request with <source-api>).
@@ -126,6 +148,9 @@ class DataTable extends ChartElement {
 
   generate_html(result, spec) {
     const { rows, meta = {}, totals } = result;
+    if (result !== this.drawn?.[0]) {
+      this.page = 0;  // another answer (a filter, another order): back to its first page
+    }
     this.drawn = [result, spec];
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
     const names = declared.length ? declared : Object.keys(rows[0]);
@@ -139,8 +164,13 @@ class DataTable extends ChartElement {
     const by = this.by;
     const selection = [].concat(by ? (this.dashboard.filters.get(by) ?? []) : []).map(String);
     const text = (row, column) => formatValue(row[column.name], column.format);
-    const shown = this.has_search ? searchRows(rows, columns, this.search_text, text) : rows;
-    // The index of a row is its place among the rows drawn: a click finds the right value once the rows are searched
+    // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
+    const found = this.has_search ? searchRows(rows, columns, this.search_text, text) : rows;
+    const page = pageOf(found, this.page, this.page_size);
+    const shown = page.rows;
+    this.page = page.page;
+    // The index of a row is its place among the rows drawn: a click finds the right value once the rows are
+    // searched and paged
     this.row_values = shown.map((row) => (by ? row[by] : undefined));
 
     const cell = (row, column) => `<td class="${column.number ? 'number' : ''}">${escapeHtml(text(row, column))}</td>`;
@@ -164,23 +194,35 @@ class DataTable extends ChartElement {
     // The search only sees the rows loaded: say so when `limit` cut the result
     const cut = this.has_search && spec.limit && rows.length >= spec.limit;
     parts.note.textContent = cut ? t(`La recherche porte sur les ${formatValue(rows.length)} premières lignes`, `Search covers the first ${formatValue(rows.length)} rows`) : '';
-    parts.foot.hidden = !cut;
+    parts.pager.hidden = !this.page_size;
+    const count = (value) => formatValue(value);
+    parts.range.textContent = `${page.total ? `${count(page.from)}–${count(page.to)}` : '0'} ${t('sur', 'of')} ${count(page.total)}`;
+    parts.previous.disabled = page.page === 0;
+    parts.next.disabled = page.page >= page.pages - 1;
+    parts.foot.hidden = !cut && !this.page_size;
   }
 
   // The elements around the table. They are made once and kept from one drawing to the next: the search
-  // box must keep its text and the focus while the rows change under it.
+  // box must keep its text and the focus while the rows change under it, the buttons of the pages too.
   tools() {
-    const find = (name) => this.contentElement.querySelector(`:scope > .bic-${name}, :scope > .bic-foot > .bic-${name}, :scope > .bic-tools > .bic-${name}`);
+    const find = (name) => this.contentElement.querySelector(`.bic-${name}`);
     if (!find('scroll')) {
-      const label = escapeHtml(t('Rechercher', 'Search'));
+      const label = (french, english) => escapeHtml(t(french, english));
       this.contentElement.innerHTML = `
-        <div class="bic-tools"><input class="bic-search" type="search" placeholder="${label}" aria-label="${label}"></div>
+        <div class="bic-tools"><input class="bic-search" type="search" placeholder="${label('Rechercher', 'Search')}" aria-label="${label('Rechercher', 'Search')}"></div>
         <div class="bic-scroll"></div>
-        <div class="bic-foot"><span class="bic-note"></span></div>
+        <div class="bic-foot">
+          <span class="bic-note"></span>
+          <span class="bic-pager">
+            <button type="button" class="bic-previous" aria-label="${label('Page précédente', 'Previous page')}">‹</button>
+            <span class="bic-range"></span>
+            <button type="button" class="bic-next" aria-label="${label('Page suivante', 'Next page')}">›</button>
+          </span>
+        </div>
       `;
       find('search').value = this.search_text || '';
     }
-    return { tools: find('tools'), scroll: find('scroll'), foot: find('foot'), note: find('note') };
+    return Object.fromEntries(['tools', 'scroll', 'foot', 'note', 'pager', 'previous', 'range', 'next'].map((name) => [name, find(name)]));
   }
 
   // The total row: "Total" in the first column, nothing under the other dimensions and attributes

@@ -704,7 +704,7 @@ await check('data table · totals: one row computed by the engine, in the three 
   assert.deepEqual((await states(page)).filter((state) => !state.endsWith(':ready')), []);
   assert.deepEqual(await totalRow(page, '#columns'), []);
   assert.deepEqual(await totalRow(page, '#tables'), []);
-  assert.match(await text(page, '#columns'), /revenue/);
+  assert.match(await text(page, '#columns'), /country ?VARCHAR/);
   assert.match(await text(page, '#tables'), /orders/);
 
   step('sandbox: the Host accepts the total query');
@@ -803,14 +803,14 @@ await check('data table · search: narrows the rows loaded, without a query and 
 
   step('the box emptied: every row again; the search asked nothing');
   await box.fill('');
-  assert.equal((await firstCells()).length, 5);
+  assert.ok((await tableRows(page, '#full')).length > france);
   // (nor did the click on a row: both tables are by country, and leave the filter on it out of their query)
   assert.equal(await page.evaluate(() => window.asked), 0);
 
   step('a table of another kind of query, with no limit: no note');
   await page.locator('#columns .bic-search').fill('REVEN');
   assert.deepEqual(await tableRows(page, '#columns'), [['revenue', 'DOUBLE']]);
-  assert.equal(await page.evaluate(() => document.getElementById('columns').shadowRoot.querySelector('.bic-foot').hidden), true);
+  assert.equal(await page.evaluate(() => document.getElementById('columns').shadowRoot.querySelector('.bic-note').textContent), '');
   assert.equal(await page.evaluate(() => document.getElementById('tables').shadowRoot.querySelector('.bic-search')), null);
 
   step('search removed: the rows come back, the box goes');
@@ -823,6 +823,94 @@ await check('data table · search: narrows the rows loaded, without a query and 
   await settle(frame);
   await frame.locator('data-table .bic-search').fill('spain');
   assert.deepEqual(await firstCells(frame, 'data-table'), ['Spain']);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('data table · pages: next page, a click on a row of page 2, sort, search', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/data_table.html`);
+  await settle(page);
+  const range = (frame = page, selector = '#full') => frame.evaluate((s) => window.bic.find(s).shadowRoot.querySelector('.bic-range').textContent, selector);
+  const disabled = (frame = page, selector = '#full') => frame.evaluate((s) => ['previous', 'next'].map((name) => window.bic.find(s).shadowRoot.querySelector(`.bic-${name}`).disabled), selector);
+  const loaded = () => page.evaluate(() => document.getElementById('full').last_result.rows.map((row) => [row.country, row.category]));
+  const drawn = async (frame = page, selector = '#full') => (await tableRows(frame, selector)).map((cells) => cells.slice(0, 2));
+  const total = await totalRow(page, '#full');
+  const all = await loaded();
+  assert.equal(all.length, 15);
+
+  step('first page');
+  assert.deepEqual(await drawn(), all.slice(0, 6));
+  assert.equal(await range(), '1–6 of 15');
+  assert.deepEqual(await disabled(), [true, false]);
+
+  step('next page: the following rows, the same total row');
+  await page.locator('#full .bic-next').click();
+  assert.deepEqual(await drawn(), all.slice(6, 12));
+  assert.equal(await range(), '7–12 of 15');
+  assert.deepEqual(await disabled(), [false, false]);
+  assert.deepEqual(await totalRow(page, '#full'), total);
+
+  step('a click on a row of page 2 filters on its value, and the table stays on its page');
+  await page.locator('#full tbody tr').nth(1).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), all[7][0]);
+  assert.equal(await range(), '7–12 of 15');
+  assert.equal(await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('tbody tr:nth-child(2)').className), 'selected');
+  await page.evaluate(() => window.dashboard.filters.set('country', null));
+
+  step('last page, then back');
+  await page.locator('#full .bic-next').click();
+  assert.deepEqual(await drawn(), all.slice(12));
+  assert.equal(await range(), '13–15 of 15');
+  assert.deepEqual(await disabled(), [false, true]);
+  await page.locator('#full .bic-previous').click();
+  assert.equal(await range(), '7–12 of 15');
+
+  step('sorting on a header asks the engine again and goes back to the first page');
+  await page.locator('#full th').nth(0).click();
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('th').textContent.includes('▼'));
+  await settle(page);
+  assert.equal(await range(), '1–6 of 15');
+  const sorted = await loaded();
+  assert.deepEqual(sorted.map((row) => row[0]), sorted.map((row) => row[0]).sort().reverse());
+  assert.deepEqual(await drawn(), sorted.slice(0, 6));
+
+  step('a search counts and pages what it found');
+  await page.locator('#full .bic-next').click();
+  await page.locator('#full .bic-search').fill('glasses');  // Glasses and Sunglasses
+  const found = sorted.filter((row) => /glasses/i.test(row[1]));
+  assert.ok(found.length > 6 && found.length <= 10, String(found.length));
+  assert.equal(await range(), `1–6 of ${found.length}`);
+  assert.deepEqual(await drawn(), found.slice(0, 6));
+  await page.locator('#full .bic-next').click();
+  assert.deepEqual(await drawn(), found.slice(6));
+  await page.locator('#full tbody tr').nth(0).click();
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.dashboard.filters.get('country')), found[6][0]);
+  await page.locator('#full .bic-search').fill('no such thing');
+  assert.equal(await range(), '0 of 0');
+  assert.deepEqual(await disabled(), [true, true]);
+  await page.locator('#full .bic-search').fill('');
+
+  step('another page size, then none');
+  await page.evaluate(() => document.getElementById('full').setAttribute('page-size', '10'));
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelector('.bic-range').textContent === '1–10 of 15');
+  await page.evaluate(() => document.getElementById('full').removeAttribute('page-size'));
+  await page.waitForFunction(() => document.getElementById('full').shadowRoot.querySelectorAll('tbody tr').length === 15);
+  assert.equal(await page.evaluate(() => document.getElementById('full').shadowRoot.querySelector('.bic-pager').hidden), true);
+
+  step('a table of another kind of query');
+  assert.equal(await range(page, '#columns'), '1–3 of 7');
+  await page.locator('#columns .bic-next').click();
+  assert.equal(await range(page, '#columns'), '4–6 of 7');
+
+  step('sandbox');
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.equal(await range(frame, 'data-table'), '1–6 of 15');
+  await frame.locator('data-table .bic-next').click();
+  assert.equal(await range(frame, 'data-table'), '7–12 of 15');
+  assert.equal((await drawn(frame, 'data-table')).length, 6);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

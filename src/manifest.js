@@ -63,6 +63,7 @@ const DATA_TABLE = {
   'max-height': { type: 'css-length', description: 'The height from which the table scrolls, under a fixed header.' },
   totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded.' },
   search: { type: 'boolean', description: 'A search box above the table. It filters the rows loaded, on the text of their cells.' },
+  'page-size': { type: 'integer', description: 'The rows loaded are shown by pages of this size, with previous and next buttons.' },
 };
 
 const DATE_RANGE_FILTER = {

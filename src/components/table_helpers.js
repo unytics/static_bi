@@ -57,3 +57,19 @@ export function searchRows(rows, columns, text, format) {
     return words.every((word) => cells.some((cell) => cell.includes(word)));
   });
 }
+
+
+// The rows of a page of `size` rows (pages are counted from 0), and what the pager says: "21–40 of 143" is
+// { from: 21, to: 40, total: 143 }. A page that no longer exists (the rows changed) becomes the nearest one.
+// Without a size, one page holds every row.
+export function pageOf(rows, page, size) {
+  const total = rows.length;
+  if (!(size > 0)) {
+    return { rows, page: 0, pages: 1, from: Math.min(1, total), to: total, total };
+  }
+  const pages = Math.max(1, Math.ceil(total / size));
+  const current = Math.min(Math.max(0, Math.trunc(page) || 0), pages - 1);
+  const start = current * size;
+  const end = Math.min(start + size, total);
+  return { rows: rows.slice(start, end), page: current, pages, from: Math.min(start + 1, total), to: end, total };
+}
